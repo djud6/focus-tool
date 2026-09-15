@@ -1,0 +1,20 @@
+; This module exists specifically so that nothing else has to trust the system
+; clock. It must not trust it either.
+;
+; Every countdown, schedule evaluation and audit timestamp in the product
+; resolves through here, and the whole point is that setting the Windows clock
+; forward has no effect. A single DateTime.UtcNow in this assembly would quietly
+; undo that.
+P:System.DateTime.UtcNow; this module is the reason nothing else trusts the system clock
+P:System.DateTime.Now; this module is the reason nothing else trusts the system clock
+P:System.DateTime.Today; this module is the reason nothing else trusts the system clock
+P:System.DateTimeOffset.UtcNow; this module is the reason nothing else trusts the system clock
+P:System.DateTimeOffset.Now; this module is the reason nothing else trusts the system clock
+
+; Excludes time spent asleep. Closing the lid for six hours of a seven-day wait
+; would silently erase six hours. Use IMonotonicClock, which is backed by the
+; biased interrupt time.
+P:System.Environment.TickCount; excludes sleep, use IMonotonicClock
+P:System.Environment.TickCount64; excludes sleep, use IMonotonicClock
+
+N:FocusTool.Personal; blocker code and personal-data code share no types

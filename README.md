@@ -21,7 +21,7 @@ Nothing is enforced yet, and no privileged code exists.
 | 0. API contract | Frozen. OpenAPI plus generated TypeScript types in [contracts/](contracts/) |
 | 0. Separation guard | Done. Banned symbols, architecture tests, and a test that proves a violation fails the build |
 | 1. Rule Engine & Store | Domain model and change classifier done. Storage implementation still to do |
-| 2. Trusted Time | Not started |
+| 2. Trusted Time | Done. Agreement, monotonic clock, countdown accounting, and network sources. Verified live |
 | 3. Remote State Store | Not started. Moved up from position 8 |
 | 4. Browser Enforcement | Not started. Chrome and Edge only |
 | 5. App Enforcement | Not started |
@@ -67,6 +67,21 @@ Open a new terminal afterwards so the PATH updates.
 ```powershell
 dotnet test
 ```
+
+## Checking the clock
+
+The seven-day wait is only as good as the clock behind it, so there is a
+diagnostic that shows whether this machine can reach agreement on the time.
+
+```powershell
+dotnet run --project src/FocusTool.TimeCheck
+dotnet run --project src/FocusTool.TimeCheck -- --capture-pins
+```
+
+The second form collects certificate pins, which harden the clock against an
+administrator who installs their own root certificate authority. Capture them
+only at a moment you believe the machine is not being interfered with, because a
+pin captured through an attacker's certificate pins the attacker.
 
 ---
 
