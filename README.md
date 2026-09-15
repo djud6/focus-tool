@@ -20,7 +20,7 @@ Nothing is enforced yet, and no privileged code exists.
 | --- | --- |
 | 0. API contract | Frozen. OpenAPI plus generated TypeScript types in [contracts/](contracts/) |
 | 0. Separation guard | Done. Banned symbols, architecture tests, and a test that proves a violation fails the build |
-| 1. Rule Engine & Store | Domain model and change classifier done. Storage implementation still to do |
+| 1. Rule Engine & Store | Done. Domain model, change classifier, and SQLite store with append-only revisions |
 | 2. Trusted Time | Done. Agreement, monotonic clock, countdown accounting, and network sources. Verified live |
 | 3. Remote State Store | Not started. Moved up from position 8 |
 | 4. Browser Enforcement | Not started. Chrome and Edge only |

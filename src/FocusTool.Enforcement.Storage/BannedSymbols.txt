@@ -1,0 +1,13 @@
+; Mirror of the enforcement ban list. Storage sits on the blocker side.
+N:FocusTool.Personal; blocker code and personal-data code share no types
+N:FocusTool.Personal.Storage; blocker code and personal-data code share no types
+
+T:FocusTool.Contracts.Insight.IInsightReader; the Insight Log is write-only from this side
+
+; Revision timestamps come from the trusted clock or are left null. A fallback to
+; the system clock would write a number that looks like evidence and is not.
+P:System.DateTime.UtcNow; use ITrustedClock, or store null
+P:System.DateTime.Now; use ITrustedClock, or store null
+P:System.DateTime.Today; use ITrustedClock, or store null
+P:System.DateTimeOffset.UtcNow; use ITrustedClock, or store null
+P:System.DateTimeOffset.Now; use ITrustedClock, or store null

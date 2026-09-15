@@ -3,7 +3,17 @@ using FocusTool.Core.Rules;
 namespace FocusTool.Core.Storage;
 
 /// <summary>A stored rule set together with the version token needed to replace it.</summary>
-public sealed record RuleSetSnapshot(RuleSet Rules, string Version, DateTimeOffset SavedAtUtc);
+/// <param name="SavedAtUtc">
+/// When the revision was written, or null if trusted time was unavailable at the
+/// moment of writing.
+/// </param>
+/// <remarks>
+/// The timestamp is nullable rather than falling back to the system clock, which
+/// would be a lie dressed as data. Tightening a rule is allowed even while time is
+/// untrusted, because refusing to let someone restrict themselves harder would be
+/// the wrong way to fail, so genuinely undated revisions can exist.
+/// </remarks>
+public sealed record RuleSetSnapshot(RuleSet Rules, string Version, DateTimeOffset? SavedAtUtc);
 
 /// <summary>
 /// Where the rules live.

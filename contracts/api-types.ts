@@ -977,8 +977,18 @@ export interface components {
             rules: components["schemas"]["Rule"][];
             /** @description Pass this back when proposing a change, so a concurrent write fails loudly. */
             version: string;
-            /** Format: date-time */
-            savedAtUtc: string;
+            /**
+             * Format: date-time
+             * @description When the revision was written, or null if trusted time was unavailable
+             *     at that moment.
+             *
+             *     Nullable rather than falling back to the system clock, which would put
+             *     a number here that looks like evidence and is not. Tightening a rule is
+             *     permitted while time is untrusted, since refusing to let someone
+             *     restrict themselves harder would be the wrong way to fail, so genuinely
+             *     undated revisions exist and the UI should expect them.
+             */
+            savedAtUtc: string | null;
         };
         RuleSetProposal: {
             /** @description The complete desired rule set, not a patch. */

@@ -562,7 +562,18 @@ components:
         version:
           type: string
           description: Pass this back when proposing a change, so a concurrent write fails loudly.
-        savedAtUtc: { type: string, format: date-time }
+        savedAtUtc:
+          type: [string, "null"]
+          format: date-time
+          description: |
+            When the revision was written, or null if trusted time was unavailable
+            at that moment.
+
+            Nullable rather than falling back to the system clock, which would put
+            a number here that looks like evidence and is not. Tightening a rule is
+            permitted while time is untrusted, since refusing to let someone
+            restrict themselves harder would be the wrong way to fail, so genuinely
+            undated revisions exist and the UI should expect them.
 
     RuleSetProposal:
       type: object
