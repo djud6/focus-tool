@@ -1,0 +1,15 @@
+; Tasks, pomodoro and calendar code may not touch blocker code.
+;
+; The brief forbids shared state between the pomodoro and the blocker. The reason
+; is not tidiness: once the two share a store, "finish a session, unlock ten
+; minutes of YouTube" becomes a twenty-line change some evening when you want it,
+; and that feature was explicitly rejected. Separation means building a bridge
+; has to be deliberate.
+N:FocusTool.Core; blocker code and personal-data code share no types
+N:FocusTool.Core.Rules; blocker code and personal-data code share no types
+N:FocusTool.Core.Storage; blocker code and personal-data code share no types
+N:FocusTool.Enforcement; blocker code and personal-data code share no types
+N:FocusTool.Time; blocker code and personal-data code share no types
+
+; The Insight Log is write-only from here. Only the Insight project reads.
+T:FocusTool.Contracts.Insight.IInsightReader; the Insight Log is write-only from this side

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!--
+    These exist to force build ordering only. ReferenceOutputAssembly is false on
+    purpose: this project inspects the compiled assemblies from disk and must not
+    hold a compile-time reference to both sides, because "no assembly references
+    both sides" is one of the rules being tested. Referencing them normally would
+    make the test project itself a violation.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FocusTool.Contracts.Insight\FocusTool.Contracts.Insight.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\FocusTool.Core\FocusTool.Core.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\FocusTool.Enforcement\FocusTool.Enforcement.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\FocusTool.Personal\FocusTool.Personal.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

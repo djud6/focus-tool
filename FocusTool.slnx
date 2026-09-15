@@ -1,8 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/FocusTool.Contracts.Insight/FocusTool.Contracts.Insight.csproj" />
     <Project Path="src/FocusTool.Core/FocusTool.Core.csproj" />
+    <Project Path="src/FocusTool.Enforcement/FocusTool.Enforcement.csproj" />
+    <Project Path="src/FocusTool.Personal/FocusTool.Personal.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/FocusTool.Architecture.Tests/FocusTool.Architecture.Tests.csproj" />
     <Project Path="tests/FocusTool.Core.Tests/FocusTool.Core.Tests.csproj" />
   </Folder>
 </Solution>

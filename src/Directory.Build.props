@@ -1,0 +1,33 @@
+<Project>
+
+  <!--
+    Applies to every project under src/. A project added beside an existing one
+    inherits the separation guard without anyone remembering to wire it up, which
+    is the point: the rule must not depend on the author noticing it exists.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <!--
+    A project declares what it may not touch by dropping a BannedSymbols.txt
+    beside its .csproj. RS0030 is raised to error in .editorconfig, so a banned
+    reference fails the build rather than producing a warning nobody reads.
+  -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\BannedSymbols.txt')">
+    <AdditionalFiles Include="BannedSymbols.txt" />
+  </ItemGroup>
+
+</Project>

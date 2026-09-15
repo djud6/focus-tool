@@ -1,0 +1,30 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.{cs,csx}]
+indent_size = 4
+
+[*.{json,yml,yaml,ts,tsx,js,jsx,xml,csproj,props,targets}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+
+# RS0030: a banned symbol was used.
+#
+# This is an error, not a warning, on purpose. It is the mechanism that keeps
+# blocker code and personal-data code from sharing types, and that keeps the
+# system clock out of countdown arithmetic. Both of those are decisions from the
+# planning brief that are easy to violate by accident and expensive to discover
+# late. A warning would be ignored; an error cannot be.
+#
+# If this ever needs suppressing, that is a design conversation, not a NoWarn.
+dotnet_diagnostic.RS0030.severity = error

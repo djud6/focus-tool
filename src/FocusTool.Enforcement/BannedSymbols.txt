@@ -1,0 +1,20 @@
+; Enforcement may not touch tasks, pomodoro or calendar code. The mirror of the
+; ban list in FocusTool.Personal.
+N:FocusTool.Personal; blocker code and personal-data code share no types
+N:FocusTool.Personal.Storage; blocker code and personal-data code share no types
+
+; The Insight Log is write-only from here. Only the Insight project reads.
+T:FocusTool.Contracts.Insight.IInsightReader; the Insight Log is write-only from this side
+
+; The system clock is the attacker's to set. Countdowns, schedule evaluation and
+; audit timestamps all go through the trusted clock in FocusTool.Time, which only
+; advances on network-confirmed time and can never move backwards.
+;
+; This is banned rather than documented because "don't use DateTime.UtcNow here"
+; is exactly the kind of rule that holds for six months and then quietly breaks
+; the seven-day wait in a hurry one evening.
+P:System.DateTime.UtcNow; use the trusted clock, never the system clock
+P:System.DateTime.Now; use the trusted clock, never the system clock
+P:System.DateTime.Today; use the trusted clock, never the system clock
+P:System.DateTimeOffset.UtcNow; use the trusted clock, never the system clock
+P:System.DateTimeOffset.Now; use the trusted clock, never the system clock

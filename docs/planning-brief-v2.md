@@ -105,7 +105,8 @@ The driving case is chess. Chess is not the enemy, two hours of chess during a
 work day is. The question raised was whether a daily time budget should exist,
 and whether budgets are a cop-out.
 
-**Decision: no budget in version one. Schedules alone.** A full, most days.
+**Decision: no budget in version one. Schedules alone.** Add a budget later only
+if the Insight Log shows the evening window being consumed in full on most days.
 Let the stored data make this call rather than guessing at it now. The rule
 model carries an optional `budgetMinutes` field from day one so that adding it
 later is a feature, not a refactor.
@@ -150,8 +151,9 @@ Hardcoded as the sole permanent category. Enforcement is layered because no
 single mechanism covers it:
 
 - A maintained adult-domain blocklist, refreshed on a schedule.
-- Forced safe search on Google, Bing, YouTube, and DuckDuckGo, pinned through
-  the supported policy mechanisms and reapplied every reconciliation cycle.
+- Safe search on Google, Bing, YouTube, and DuckDuckGo, pinned through the
+  supported policy mechanisms. Note that this is now window-following rather than
+  always on. See the safe search decision below.
 - Page-level filtering where a site exposes a usable signal. Reddit does, via
   its adult flag.
 
@@ -204,8 +206,8 @@ Two clocks, deliberately separated.
 - **UI: React and TypeScript in a Tauri shell,** talking to the service over a
   local API. Two languages to write. Real charting for the Insight Log. The UI
   is a thin client and killing it does not affect enforcement.
-- **Browser extension: TypeScript,** one codebase targeting Chrome, Edge, and
-  Firefox.
+- **Browser extension: TypeScript,** one codebase targeting Chrome and Edge. See
+  the browser scope decision below.
 
 ### Browser enforcement mechanism **[decided]**
 
@@ -226,6 +228,41 @@ actually does, but with a stronger install path.
 **Known build risk:** force-installing an off-store extension requires a
 self-hosted update feed. Solvable, but budget real time for it and validate it
 early, because several later modules depend on it.
+
+### Browser scope **[decided]**
+
+**Chrome and Edge are managed. Every other browser is terminated on launch.**
+
+Both are Chromium, so one extension package and one policy mechanism covers the
+pair at almost no marginal cost. Edge has to be managed rather than terminated,
+because Windows relaunches it for system functions.
+
+Firefox and Brave are treated as unmanaged browsers and killed by app
+enforcement, which has to exist regardless.
+
+**Why Firefox is excluded.** Release Firefox refuses to install an unsigned
+extension under any policy, and the signature requirement cannot be turned off on
+release builds. Supporting it would have meant a Mozilla unlisted add-on
+submission as a week-one external dependency with a turnaround outside our
+control, plus a separate policy-file mechanism, because a Firefox update wipes
+configuration out of its install directory. Excluding it removes the single
+largest risk in the build with no loss to the requirement, since page-level rules
+still work everywhere they are actually used.
+
+**Practical note:** uninstall Firefox and Brave from the machine. The termination
+path should be a backstop against a fresh download, not a daily occurrence.
+
+### Safe search **[decided]**
+
+**Safe search is a property of a rule and follows that rule's window.** It is
+never a machine-wide setting pinned on at all times.
+
+**Accepted consequence.** Safe search was one enforcement layer for the permanent
+adult category, and that category has no window, so it loses that layer. The
+domain blocklist and the extension's own URL filtering still cover it at all
+times, and those carry the bulk of the enforcement. What is given up is some
+residue in image and video search results. The trade is that ordinary searches
+during work hours are no longer quietly filtered.
 
 ---
 
@@ -264,18 +301,24 @@ Ordered by build sequence. Numbers differ from v1.
    semantics, the tightening asymmetry, state persistence behind an interface
    that a remote backend can later implement.
 2. **Trusted Time** — network time from multiple independent sources, countdown
-   arithmetic, timezone-change policy. A dependency of module 5; build it early.
-3. **Browser Enforcement** — extension, forced-install policy, policy-key
-   guarding, safe-search pinning, adult-list ingestion.
-4. **App Enforcement** — process polling and termination, unmanaged-browser
+   arithmetic, timezone-change policy. A dependency of module 4; build it early.
+3. **Remote State Store** — implements the module 1 interface, and holds pending
+   unlock timestamps with the seven-day rule evaluated server-side. **Moved up
+   from position 8.** Local trusted time cannot be made forgery-proof against an
+   attacker who can edit the binary, and that attacker is the author. A hosted
+   store is the only thing that fixes it, so everything downstream should be
+   built on top of it rather than on a countdown already known to be defeatable.
+4. **Browser Enforcement** — extension, forced-install policy, policy-key
+   guarding, window-following safe search, adult-list ingestion. Chrome and Edge
+   only.
+5. **App Enforcement** — process polling and termination, unmanaged-browser
    termination, hosts and firewall backstop.
-5. **Commitment Lock** — blind code capture, hashing, request-and-wait state
+6. **Commitment Lock** — blind code capture, hashing, request-and-wait state
    machine, reset-on-change, window open and re-lock flow.
-6. **Persistence Layer** — Windows service plus watchdog, mutual restart, Safe
+7. **Persistence Layer** — Windows service plus watchdog, mutual restart, Safe
    Boot registration, service recovery actions, install-directory ACLs.
-7. **Custom Uninstaller** — replaces the default uninstall path, routed through
+8. **Custom Uninstaller** — replaces the default uninstall path, routed through
    the seven-day wait rather than the code.
-8. **Remote State Store** — deferred. Implements the module 1 interface.
 9. **Daily Task List** — add, edit, complete tasks per day. No timer or calendar
    coupling.
 10. **Pomodoro Timer** — standalone work and break timer, logs each session. May

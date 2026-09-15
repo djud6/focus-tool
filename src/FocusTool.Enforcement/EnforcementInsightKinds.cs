@@ -1,0 +1,60 @@
+namespace FocusTool.Enforcement;
+
+/// <summary>
+/// The canonical event names the enforcement side writes to the Insight Log.
+/// </summary>
+/// <remarks>
+/// This list lives here rather than in the shared contract on purpose. Adding a
+/// new tamper reason must not require touching anything the personal modules
+/// compile against. See the remarks on InsightEvent for the full reasoning.
+/// </remarks>
+public static class EnforcementInsightKinds
+{
+    public const string Category = "enforcement";
+
+    // Ordinary operation. These are the numbers the scoreboard trends downward.
+    public const string BlockTriggered = "BlockTriggered";
+    public const string ScheduledWindowOpened = "ScheduledWindowOpened";
+    public const string ScheduledWindowClosed = "ScheduledWindowClosed";
+    public const string RulesTightened = "RulesTightened";
+
+    // Unlock lifecycle.
+    public const string UnlockRequested = "UnlockRequested";
+    public const string UnlockRequestEdited = "UnlockRequestEdited";
+    public const string UnlockRequestAbandoned = "UnlockRequestAbandoned";
+    public const string UnlockRequestCompleted = "UnlockRequestCompleted";
+    public const string ForbiddenChangeRejected = "ForbiddenChangeRejected";
+
+    // Tamper. Recorded rather than merely prevented, because the brief chose
+    // evidence over the pretence of prevention.
+    public const string ServiceTerminatedUnexpectedly = "ServiceTerminatedUnexpectedly";
+    public const string WatchdogTerminatedUnexpectedly = "WatchdogTerminatedUnexpectedly";
+    public const string ServiceConfigAltered = "ServiceConfigAltered";
+    public const string SafeBootRegistrationRemoved = "SafeBootRegistrationRemoved";
+    public const string SafeModeBootDetected = "SafeModeBootDetected";
+    public const string HostsFileAltered = "HostsFileAltered";
+    public const string BrowserPolicyKeyAltered = "BrowserPolicyKeyAltered";
+    public const string ExtensionHeartbeatLost = "ExtensionHeartbeatLost";
+    public const string UnmanagedBrowserTerminated = "UnmanagedBrowserTerminated";
+    public const string BrowserLaunchedWithProhibitedFlag = "BrowserLaunchedWithProhibitedFlag";
+    public const string BlockedApplicationTerminated = "BlockedApplicationTerminated";
+    public const string ApplicationRespawnLoop = "ApplicationRespawnLoop";
+    public const string SystemClockSet = "SystemClockSet";
+    public const string TrustedTimeUnavailable = "TrustedTimeUnavailable";
+    public const string TrustedTimeSourceDisagreement = "TrustedTimeSourceDisagreement";
+    public const string TimeZoneChangeObserved = "TimeZoneChangeObserved";
+    public const string TimeZoneAdoptionDeferred = "TimeZoneAdoptionDeferred";
+    public const string NewRootCertificateInstalled = "NewRootCertificateInstalled";
+    public const string AuditChainVerificationFailed = "AuditChainVerificationFailed";
+    public const string UninstallAttempted = "UninstallAttempted";
+
+    /// <summary>
+    /// A failed code attempt. Carries a timestamp and nothing else, ever.
+    /// </summary>
+    /// <remarks>
+    /// No length, no prefix, no attempt counter, no proximity. The count is
+    /// Insight Log data and must never be surfaced during code entry, because an
+    /// attempt counter is itself a signal about whether a code is even set.
+    /// </remarks>
+    public const string CodeAttemptFailed = "CodeAttemptFailed";
+}
