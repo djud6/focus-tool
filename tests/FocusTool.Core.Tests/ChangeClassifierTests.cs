@@ -18,6 +18,9 @@ public class ChangeClassifierTests
     private static Rule ScheduledWithBudget(string pattern, int budgetMinutes, params TimeWindow[] windows) =>
         new($"s-{pattern}", RuleKind.Website, pattern, RuleTier.Scheduled, windows, budgetMinutes);
 
+    private static Rule ScheduledWithSafeSearch(string pattern, bool safeSearch, params TimeWindow[] windows) =>
+        new($"s-{pattern}", RuleKind.Website, pattern, RuleTier.Scheduled, windows, null, safeSearch);
+
     private static Rule Blocked(string pattern) =>
         new($"b-{pattern}", RuleKind.Website, pattern, RuleTier.Blocked);
 
@@ -194,6 +197,34 @@ public class ChangeClassifierTests
 
         Assert.True(result.AppliesImmediately);
         Assert.False(result.IsForbidden);
+    }
+
+    // --- Safe search. Window-following, so turning it off widens what is reachable. ---
+
+    [Fact]
+    public void EnablingSafeSearch_IsTightening()
+    {
+        var window = Window(DayOfWeek.Monday, 9, 17);
+        var current = Set(ScheduledWithSafeSearch("google.com", false, window));
+        var proposed = Set(ScheduledWithSafeSearch("google.com", true, window));
+
+        var result = ChangeClassifier.Classify(current, proposed);
+
+        Assert.Equal(ChangeOutcome.Tightening, result.Outcome);
+        Assert.Contains(result.Reasons, r => r.Kind == ChangeReasonKind.SafeSearchEnabled);
+    }
+
+    [Fact]
+    public void DisablingSafeSearch_IsLoosening()
+    {
+        var window = Window(DayOfWeek.Monday, 9, 17);
+        var current = Set(ScheduledWithSafeSearch("google.com", true, window));
+        var proposed = Set(ScheduledWithSafeSearch("google.com", false, window));
+
+        var result = ChangeClassifier.Classify(current, proposed);
+
+        Assert.Equal(ChangeOutcome.Loosening, result.Outcome);
+        Assert.Contains(result.Reasons, r => r.Kind == ChangeReasonKind.SafeSearchDisabled);
     }
 
     // --- Budgets. Deferred from version one, but the classifier already handles them. ---

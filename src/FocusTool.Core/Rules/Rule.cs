@@ -43,6 +43,7 @@ public sealed record Rule
         RuleTier tier,
         IEnumerable<TimeWindow>? windows = null,
         int? budgetMinutes = null,
+        bool safeSearch = false,
         DateTimeOffset? createdAtUtc = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
@@ -83,6 +84,24 @@ public sealed record Rule
                 "A budget must be positive. Use a tier of Blocked to permit nothing.");
         }
 
+        // Safe search is pinned while a rule's window is open, so it only means
+        // anything on a rule that has one. It was deliberately made window-following
+        // rather than machine-wide, so that ordinary searches outside the window
+        // are not quietly filtered.
+        if (safeSearch && tier != RuleTier.Scheduled)
+        {
+            throw new ArgumentException(
+                $"Safe search follows a rule's window, so it cannot apply to a {tier} rule, which has none.",
+                nameof(safeSearch));
+        }
+
+        if (safeSearch && kind != RuleKind.Website)
+        {
+            throw new ArgumentException(
+                "Safe search only applies to website rules.",
+                nameof(safeSearch));
+        }
+
         Id = id;
         Kind = kind;
         // Normalised so that target identity is case-insensitive. Domains and
@@ -93,6 +112,7 @@ public sealed record Rule
         Tier = tier;
         Windows = windowList;
         BudgetMinutes = budgetMinutes;
+        SafeSearch = safeSearch;
         CreatedAtUtc = createdAtUtc ?? DateTimeOffset.UnixEpoch;
     }
 
@@ -114,6 +134,18 @@ public sealed record Rule
     /// a feature rather than a rewrite. Null means no budget.
     /// </summary>
     public int? BudgetMinutes { get; }
+
+    /// <summary>
+    /// Whether safe search is pinned while this rule's window is open.
+    /// </summary>
+    /// <remarks>
+    /// Window-following rather than machine-wide. The trade taken was that the
+    /// permanent adult category loses safe search as one of its layers, since it
+    /// has no window, in exchange for ordinary searches during work hours not
+    /// being filtered. The domain blocklist and the extension's own URL filtering
+    /// still cover that category at all times and carry most of the enforcement.
+    /// </remarks>
+    public bool SafeSearch { get; }
 
     public DateTimeOffset CreatedAtUtc { get; }
 

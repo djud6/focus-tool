@@ -27,10 +27,12 @@ public enum ChangeReasonKind
     TimeOpened,
     BudgetIncreased,
     BudgetRemoved,
+    SafeSearchDisabled,
 
     TimeClosed,
     BudgetIntroduced,
-    BudgetDecreased
+    BudgetDecreased,
+    SafeSearchEnabled
 }
 
 /// <summary>
@@ -48,7 +50,8 @@ public sealed record ChangeReason(ChangeReasonKind Kind, TargetKey Target, strin
 
         ChangeReasonKind.TimeOpened
             or ChangeReasonKind.BudgetIncreased
-            or ChangeReasonKind.BudgetRemoved => ChangeOutcome.Loosening,
+            or ChangeReasonKind.BudgetRemoved
+            or ChangeReasonKind.SafeSearchDisabled => ChangeOutcome.Loosening,
 
         _ => ChangeOutcome.Tightening
     };
@@ -101,6 +104,7 @@ public static class ChangeClassifier
             AddPermanentTierReasons(current, proposed, target, reasons);
             AddTimeReasons(current, proposed, target, reasons);
             AddBudgetReasons(current, proposed, target, reasons);
+            AddSafeSearchReasons(current, proposed, target, reasons);
         }
 
         var outcome = ChangeOutcome.Unchanged;
@@ -175,6 +179,28 @@ public static class ChangeClassifier
                 target,
                 $"{target} would lose {closed} permitted minutes each week."));
         }
+    }
+
+    private static void AddSafeSearchReasons(
+        RuleSet current,
+        RuleSet proposed,
+        TargetKey target,
+        ImmutableArray<ChangeReason>.Builder reasons)
+    {
+        var before = current.SafeSearchEnabled(target);
+        var after = proposed.SafeSearchEnabled(target);
+
+        if (before == after) return;
+
+        reasons.Add(after
+            ? new ChangeReason(
+                ChangeReasonKind.SafeSearchEnabled,
+                target,
+                $"{target} would have safe search pinned while its window is open.")
+            : new ChangeReason(
+                ChangeReasonKind.SafeSearchDisabled,
+                target,
+                $"{target} would no longer have safe search pinned during its window."));
     }
 
     private static void AddBudgetReasons(

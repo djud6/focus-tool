@@ -183,6 +183,26 @@ public class RuleTests
     [Theory]
     [InlineData(RuleTier.Blocked)]
     [InlineData(RuleTier.Permanent)]
+    public void SafeSearchOnARuleWithNoWindow_IsRejected(RuleTier tier)
+    {
+        // Safe search follows a window. A rule that permits nothing has none, so
+        // the flag would be silently meaningless rather than wrong-but-visible.
+        var error = Assert.Throws<ArgumentException>(() =>
+            new Rule("r1", RuleKind.Website, "google.com", tier, safeSearch: true));
+
+        Assert.Contains("window", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void SafeSearchOnAnApplicationRule_IsRejected()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            new Rule("r1", RuleKind.Application, "steam.exe", RuleTier.Scheduled, [AnyWindow()], safeSearch: true));
+    }
+
+    [Theory]
+    [InlineData(RuleTier.Blocked)]
+    [InlineData(RuleTier.Permanent)]
     public void RulesThatPermitNothing_HaveAnEmptyMask(RuleTier tier)
     {
         var rule = new Rule("r1", RuleKind.Website, "example.com", tier);

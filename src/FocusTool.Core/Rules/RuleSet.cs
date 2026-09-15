@@ -82,6 +82,12 @@ public sealed class RuleSet : IReadOnlyCollection<Rule>
         return budgets.Length == 0 ? null : budgets.Min();
     }
 
+    /// <summary>
+    /// Whether safe search applies to a target. Any rule enabling it wins, since
+    /// that is the stricter reading and a second rule must only ever narrow.
+    /// </summary>
+    public bool SafeSearchEnabled(TargetKey target) => ForTarget(target).Any(r => r.SafeSearch);
+
     /// <summary>The strictest tier applying to a target, or null when the target is unrestricted.</summary>
     public RuleTier? StrictestTier(TargetKey target)
     {

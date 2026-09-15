@@ -18,14 +18,16 @@ Nothing is enforced yet, and no privileged code exists.
 
 | Module | State |
 | --- | --- |
-| 1. Rule Engine & Store | Domain model and change classifier done, 44 tests passing. Storage implementation still to do. |
+| 0. API contract | Frozen. OpenAPI plus generated TypeScript types in [contracts/](contracts/) |
+| 0. Separation guard | Done. Banned symbols, architecture tests, and a test that proves a violation fails the build |
+| 1. Rule Engine & Store | Domain model and change classifier done. Storage implementation still to do |
 | 2. Trusted Time | Not started |
-| 3. Browser Enforcement | Not started |
-| 4. App Enforcement | Not started |
-| 5. Commitment Lock | Not started |
-| 6. Persistence Layer | Not started |
-| 7. Custom Uninstaller | Not started |
-| 8. Remote State Store | Not started |
+| 3. Remote State Store | Not started. Moved up from position 8 |
+| 4. Browser Enforcement | Not started. Chrome and Edge only |
+| 5. App Enforcement | Not started |
+| 6. Commitment Lock | Not started |
+| 7. Persistence Layer | Not started |
+| 8. Custom Uninstaller | Not started |
 | 9-13. Tasks, Pomodoro, Calendar, Dashboard, Insight Log | Not started |
 
 ---
@@ -86,12 +88,17 @@ paths, but the rule is broader than the file.
 ## Repository layout
 
 ```
-docs/          Planning briefs. v2 is current, v1 is kept for history.
-src/           C# projects: core logic, service, watchdog, local API.
-tests/         xUnit test projects.
+docs/          Planning briefs and the backend implementation plan.
+contracts/     OpenAPI contract and the TypeScript types generated from it.
+src/           C# projects: core logic, enforcement, personal data, service.
+tests/         xUnit test projects, including the architecture guards.
 extension/     Browser extension. Not yet created.
 ui/            React + Tauri desktop UI. Not yet created.
 ```
+
+`docs/planning-brief-v2.md` is the current specification and records every
+decision with its reasoning. `docs/backend-implementation-plan.md` is the build
+order derived from it.
 
 ---
 
