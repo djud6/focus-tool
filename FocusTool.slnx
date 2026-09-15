@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FocusTool.Core/FocusTool.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FocusTool.Core.Tests/FocusTool.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -13,11 +13,12 @@ and every decision taken during planning.
 
 ## Status
 
-Early. Repository scaffolding only. No module is implemented yet.
+Early. Module 1 has a working domain model and change classifier under test.
+Nothing is enforced yet, and no privileged code exists.
 
 | Module | State |
 | --- | --- |
-| 1. Rule Engine & Store | Not started |
+| 1. Rule Engine & Store | Domain model and change classifier done, 44 tests passing. Storage implementation still to do. |
 | 2. Trusted Time | Not started |
 | 3. Browser Enforcement | Not started |
 | 4. App Enforcement | Not started |
@@ -44,11 +45,11 @@ Early. Repository scaffolding only. No module is implemented yet.
 
 | Tool | Status on this machine |
 | --- | --- |
-| Git | Installed |
-| .NET SDK | **Not installed** |
-| Node.js LTS | **Not installed** |
+| Git | 2.55.0 |
+| .NET SDK | 10.0.401 |
+| Node.js LTS | 24.19.0 |
 
-Install the two missing ones with:
+On a fresh machine, such as the test VM, install the toolchain with:
 
 ```powershell
 winget install --id Microsoft.DotNet.SDK.10 -e
@@ -56,6 +57,14 @@ winget install --id OpenJS.NodeJS.LTS -e
 ```
 
 Open a new terminal afterwards so the PATH updates.
+
+---
+
+## Running the tests
+
+```powershell
+dotnet test
+```
 
 ---
 
