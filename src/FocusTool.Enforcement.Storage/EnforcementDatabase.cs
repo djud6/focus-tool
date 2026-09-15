@@ -80,6 +80,16 @@ public sealed class EnforcementDatabase
                 id             INTEGER PRIMARY KEY CHECK (id = 1),
                 high_water_utc TEXT    NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS unlock_request (
+                id                        TEXT    PRIMARY KEY,
+                proposed_rules_json       TEXT    NOT NULL,
+                base_version              TEXT    NOT NULL,
+                proposal_fingerprint      TEXT    NOT NULL,
+                requested_at_trusted_utc  TEXT    NULL,
+                elapsed_seconds           INTEGER NOT NULL,
+                last_credited_trusted_utc TEXT    NULL
+            );
             """,
             cancellationToken).ConfigureAwait(false);
 

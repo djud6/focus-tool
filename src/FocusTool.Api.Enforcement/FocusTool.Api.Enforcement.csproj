@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\FocusTool.Core\FocusTool.Core.csproj" />
+    <ProjectReference Include="..\FocusTool.Time\FocusTool.Time.csproj" />
+    <ProjectReference Include="..\FocusTool.Enforcement\FocusTool.Enforcement.csproj" />
+    <ProjectReference Include="..\FocusTool.Contracts.Insight\FocusTool.Contracts.Insight.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Endpoint definitions live here; the host that runs them is FocusTool.Service. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,176 @@
+using System.Reflection;
+using FocusTool.Core.Storage;
+using FocusTool.Time;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace FocusTool.Api.Enforcement;
+
+public static class EnforcementEndpoints
+{
+    /// <summary>
+    /// Maps every enforcement endpoint.
+    /// </summary>
+    /// <remarks>
+    /// Read the routes and notice what is absent. There is no delete-a-rule route,
+    /// no widen-a-window route, and no lower-a-tier route. The single write path
+    /// for rules is the proposal route, which hands the decision to the classifier.
+    /// A UI bug, or a UI someone else wrote, cannot loosen anything because there
+    /// is nothing to call.
+    /// </remarks>
+    public static IEndpointRouteBuilder MapEnforcementEndpoints(this IEndpointRouteBuilder routes)
+    {
+        var api = routes.MapGroup("/api");
+
+        api.MapGet("/status", GetStatus);
+
+        api.MapGet("/rules", GetRules);
+        api.MapPost("/rules/classify", Classify);
+        api.MapPost("/rules/proposal", Submit);
+
+        api.MapGet("/unlock-requests", ListRequests);
+        api.MapGet("/unlock-requests/{requestId:guid}", GetRequest);
+        api.MapDelete("/unlock-requests/{requestId:guid}", AbandonRequest);
+
+        return routes;
+    }
+
+    private static IResult GetStatus(ITrustedClock clock)
+    {
+        var status = clock.Status;
+
+        return Results.Ok(new ApiStatus(
+            EnforcementActive: true,
+            TrustedTime: status.State == TrustedTimeState.Trusted ? "trusted" : "untrusted",
+            TrustedNowUtc: clock.TryGetNowUtc(),
+            AgreeingTimeSources: status.AgreeingSources,
+            // Delayed timezone adoption is not built yet, so the effective zone is
+            // simply the system one and nothing is ever pending. When that lands,
+            // these two fields start to differ and the UI already handles it.
+            EffectiveTimeZone: TimeZoneInfo.Local.Id,
+            PendingTimeZone: null,
+            PendingTimeZoneAdoptsAtTrustedUtc: null,
+            ServiceVersion: ServiceVersion));
+    }
+
+    private static async Task<IResult> GetRules(RuleProposalService proposals, CancellationToken cancellationToken)
+    {
+        var snapshot = await proposals.GetCurrentAsync(cancellationToken);
+
+        return Results.Ok(snapshot.ToApi());
+    }
+
+    private static async Task<IResult> Classify(
+        ApiRuleSetProposal proposal,
+        RuleProposalService proposals,
+        CancellationToken cancellationToken)
+    {
+        if (!TryMap(proposal, out var rules, out var problem)) return problem;
+
+        var classification = await proposals.ClassifyAsync(rules, cancellationToken);
+
+        return Results.Ok(classification.ToApi());
+    }
+
+    private static async Task<IResult> Submit(
+        ApiRuleSetProposal proposal,
+        RuleProposalService proposals,
+        CancellationToken cancellationToken)
+    {
+        if (!TryMap(proposal, out var rules, out var problem)) return problem;
+
+        var result = await proposals.SubmitAsync(rules, proposal.BaseVersion, cancellationToken);
+
+        return result switch
+        {
+            ProposalResult.Applied applied => Results.Ok(new ApiProposalApplied(
+                "applied",
+                applied.Classification.ToApi(),
+                applied.Snapshot.ToApi())),
+
+            ProposalResult.Pending pending => Results.Accepted(
+                $"/api/unlock-requests/{pending.Request.Id}",
+                new ApiProposalPending(
+                    "pending",
+                    pending.Classification.ToApi(),
+                    ToApi(new PendingRequestView(pending.Request, pending.Classification)))),
+
+            ProposalResult.Rejected rejected => Results.UnprocessableEntity(
+                new ApiProposalRejected("rejected", rejected.Classification.ToApi())),
+
+            ProposalResult.VersionConflict conflict => Results.Conflict(new ApiProblem(
+                "The rules changed since this proposal was built.",
+                StatusCodes.Status409Conflict,
+                $"Expected version '{conflict.ExpectedVersion}' but found '{conflict.ActualVersion}'. "
+                + "Reload the current rules and submit again.")),
+
+            _ => throw new InvalidOperationException($"Unhandled proposal result '{result.GetType().Name}'.")
+        };
+    }
+
+    private static async Task<IResult> ListRequests(
+        RuleProposalService proposals,
+        CancellationToken cancellationToken)
+    {
+        var requests = await proposals.ListRequestsAsync(cancellationToken);
+
+        return Results.Ok(requests.Select(ToApi).ToArray());
+    }
+
+    private static async Task<IResult> GetRequest(
+        Guid requestId,
+        RuleProposalService proposals,
+        CancellationToken cancellationToken)
+    {
+        var view = await proposals.GetRequestAsync(requestId, cancellationToken);
+
+        return view is null ? Results.NotFound() : Results.Ok(ToApi(view));
+    }
+
+    private static async Task<IResult> AbandonRequest(
+        Guid requestId,
+        RuleProposalService proposals,
+        CancellationToken cancellationToken)
+    {
+        var removed = await proposals.AbandonRequestAsync(requestId, cancellationToken);
+
+        return removed ? Results.NoContent() : Results.NotFound();
+    }
+
+    private static ApiUnlockRequest ToApi(PendingRequestView view) => new(
+        view.Request.Id,
+        view.Request.RequestedAtTrustedUtc,
+        view.Request.ElapsedSeconds,
+        (long)UnlockCountdown.Required.TotalSeconds,
+        // A countdown only runs while there is a trusted instant to measure from.
+        // Surfaced so the UI can say "paused" rather than showing a frozen number
+        // that looks like a bug.
+        CountdownRunning: view.Request.LastCreditedTrustedUtc is not null,
+        view.Classification.ToApi(),
+        view.Request.ProposedRules.Rules.ToApi());
+
+    private static bool TryMap(ApiRuleSetProposal proposal, out Core.Rules.RuleSet rules, out IResult problem)
+    {
+        try
+        {
+            rules = proposal.ToDomain();
+            problem = Results.Empty;
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
+        {
+            // The domain constructor is the single authority on what a legal rule
+            // is, so its message is the most accurate thing to return.
+            rules = null!;
+            problem = Results.BadRequest(new ApiProblem(
+                "The proposed rules are not valid.",
+                StatusCodes.Status400BadRequest,
+                ex.Message));
+            return false;
+        }
+    }
+
+    private static string ServiceVersion { get; } =
+        Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0";
+}

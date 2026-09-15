@@ -1,0 +1,277 @@
+using FocusTool.Core.Rules;
+using FocusTool.Core.Storage;
+using FocusTool.Time;
+
+namespace FocusTool.Api.Enforcement;
+
+/// <summary>
+/// A pending request together with what it would do to the rules as they stand now.
+/// </summary>
+/// <remarks>
+/// The classification is recomputed on every read rather than stored with the
+/// request, because the rules can be tightened while a request is waiting. A
+/// request asking to unblock something that has since been tightened further is
+/// asking for something different from what it was, and the user should see the
+/// current answer rather than a week-old one.
+/// </remarks>
+public sealed record PendingRequestView(PendingUnlockRequest Request, ChangeClassification Classification);
+
+public abstract record ProposalResult
+{
+    public sealed record Applied(ChangeClassification Classification, RuleSetSnapshot Snapshot) : ProposalResult;
+
+    public sealed record Pending(ChangeClassification Classification, PendingUnlockRequest Request) : ProposalResult;
+
+    public sealed record Rejected(ChangeClassification Classification) : ProposalResult;
+
+    public sealed record VersionConflict(string ExpectedVersion, string ActualVersion) : ProposalResult;
+}
+
+/// <summary>
+/// The only way rules ever change.
+/// </summary>
+/// <remarks>
+/// Everything about restrictions funnels through <see cref="SubmitAsync"/>, and
+/// the caller does not get to say what should happen to their proposal. The
+/// classifier decides: a proposal permitting nothing new applies at once, one
+/// permitting something new becomes a pending request, and one touching the
+/// permanent tier is refused outright.
+///
+/// There is no method here that writes a loosening directly, and the rule store is
+/// deliberately not exposed, so there is no way to reach around this. That is what
+/// makes the API safe rather than the bearer token, which only keeps other local
+/// processes out and does nothing against the machine's administrator.
+///
+/// <b>One pending request at a time.</b> Submitting a different proposal replaces
+/// the pending one and restarts its seven days, which is the brief's rule that any
+/// change to a request resets the clock. It also stops several loosenings being
+/// queued up to mature together.
+/// </remarks>
+public sealed class RuleProposalService
+{
+    private readonly IRuleStore _ruleStore;
+    private readonly IUnlockRequestStore _requestStore;
+    private readonly ITrustedClock _clock;
+
+    public RuleProposalService(IRuleStore ruleStore, IUnlockRequestStore requestStore, ITrustedClock clock)
+    {
+        _ruleStore = ruleStore ?? throw new ArgumentNullException(nameof(ruleStore));
+        _requestStore = requestStore ?? throw new ArgumentNullException(nameof(requestStore));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    }
+
+    public Task<RuleSetSnapshot> GetCurrentAsync(CancellationToken cancellationToken = default) =>
+        _ruleStore.LoadAsync(cancellationToken);
+
+    /// <summary>
+    /// Reports what a proposal would cost, changing nothing.
+    /// </summary>
+    /// <remarks>
+    /// Records nothing at all, deliberately. This is what the edit screen calls
+    /// while the user is still typing, so opening a form and closing it again must
+    /// be incapable of resetting a countdown someone is six days into.
+    /// </remarks>
+    public async Task<ChangeClassification> ClassifyAsync(
+        RuleSet proposed,
+        CancellationToken cancellationToken = default)
+    {
+        var current = await _ruleStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+
+        return ChangeClassifier.Classify(current.Rules, proposed);
+    }
+
+    public async Task<ProposalResult> SubmitAsync(
+        RuleSet proposed,
+        string baseVersion,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(proposed);
+        ArgumentException.ThrowIfNullOrWhiteSpace(baseVersion);
+
+        var current = await _ruleStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+        var classification = ChangeClassifier.Classify(current.Rules, proposed);
+
+        if (classification.IsForbidden)
+        {
+            return new ProposalResult.Rejected(classification);
+        }
+
+        if (classification.AppliesImmediately)
+        {
+            return await ApplyAsync(proposed, baseVersion, classification, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await HandleLooseningAsync(proposed, baseVersion, classification, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<ProposalResult> ApplyAsync(
+        RuleSet proposed,
+        string baseVersion,
+        ChangeClassification classification,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var snapshot = await _ruleStore.SaveAsync(proposed, baseVersion, cancellationToken).ConfigureAwait(false);
+            return new ProposalResult.Applied(classification, snapshot);
+        }
+        catch (ConcurrentRuleModificationException conflict)
+        {
+            return new ProposalResult.VersionConflict(conflict.ExpectedVersion, conflict.ActualVersion);
+        }
+    }
+
+    private async Task<ProposalResult> HandleLooseningAsync(
+        RuleSet proposed,
+        string baseVersion,
+        ChangeClassification classification,
+        CancellationToken cancellationToken)
+    {
+        var fingerprint = RuleSetFingerprint.Compute(proposed);
+
+        var pending = (await _requestStore.ListAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+
+        if (pending is not null && string.Equals(pending.ProposalFingerprint, fingerprint, StringComparison.Ordinal))
+        {
+            var credited = await CreditAsync(pending, cancellationToken).ConfigureAwait(false);
+
+            // The wait is served. Re-submitting the same proposal now applies it.
+            if (TimeSpan.FromSeconds(credited.ElapsedSeconds) >= UnlockCountdown.Required)
+            {
+                var applied = await ApplyAsync(proposed, baseVersion, classification, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (applied is ProposalResult.Applied)
+                {
+                    await _requestStore.DeleteAsync(credited.Id, cancellationToken).ConfigureAwait(false);
+                }
+
+                return applied;
+            }
+
+            // Unchanged proposal, so the clock keeps running rather than restarting.
+            return new ProposalResult.Pending(classification, credited);
+        }
+
+        // Either nothing was pending, or this asks for something different. Either
+        // way the wait starts from zero.
+        if (pending is not null)
+        {
+            await _requestStore.DeleteAsync(pending.Id, cancellationToken).ConfigureAwait(false);
+        }
+
+        var now = _clock.TryGetNowUtc();
+
+        var request = new PendingUnlockRequest(
+            Guid.NewGuid(),
+            proposed,
+            baseVersion,
+            fingerprint,
+            now,
+            ElapsedSeconds: 0,
+            LastCreditedTrustedUtc: now);
+
+        await _requestStore.SaveAsync(request, cancellationToken).ConfigureAwait(false);
+
+        return new ProposalResult.Pending(classification, request);
+    }
+
+    public async Task<IReadOnlyList<PendingRequestView>> ListRequestsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var requests = await _requestStore.ListAsync(cancellationToken).ConfigureAwait(false);
+        if (requests.Count == 0) return [];
+
+        var current = await _ruleStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+
+        var views = new List<PendingRequestView>(requests.Count);
+        foreach (var request in requests)
+        {
+            var credited = await CreditAsync(request, cancellationToken).ConfigureAwait(false);
+            views.Add(new PendingRequestView(
+                credited,
+                ChangeClassifier.Classify(current.Rules, credited.ProposedRules)));
+        }
+
+        return views;
+    }
+
+    public async Task<PendingRequestView?> GetRequestAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var request = await _requestStore.GetAsync(id, cancellationToken).ConfigureAwait(false);
+        if (request is null) return null;
+
+        var credited = await CreditAsync(request, cancellationToken).ConfigureAwait(false);
+        var current = await _ruleStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+
+        return new PendingRequestView(
+            credited,
+            ChangeClassifier.Classify(current.Rules, credited.ProposedRules));
+    }
+
+    /// <summary>
+    /// Credits every pending request. Called by the background ticker.
+    /// </summary>
+    public async Task CreditAllAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (var request in await _requestStore.ListAsync(cancellationToken).ConfigureAwait(false))
+        {
+            await CreditAsync(request, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Abandons a pending request.
+    /// </summary>
+    /// <remarks>
+    /// Always immediate. Abandoning removes a future loosening, which is a
+    /// tightening, and tightening never waits.
+    /// </remarks>
+    public Task<bool> AbandonRequestAsync(Guid id, CancellationToken cancellationToken = default) =>
+        _requestStore.DeleteAsync(id, cancellationToken);
+
+    /// <summary>
+    /// Advances a request's countdown by however much trusted time has passed.
+    /// </summary>
+    /// <remarks>
+    /// Called both on read and by a background ticker. The ticker is what matters:
+    /// crediting only when someone looks would mean a request that nobody opened
+    /// for a week arrived at one enormous credit, which the single-credit cap would
+    /// then clip. Frequent small credits are never clipped.
+    /// </remarks>
+    public async Task<PendingUnlockRequest> CreditAsync(
+        PendingUnlockRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var now = _clock.TryGetNowUtc();
+
+        // Time is not trusted, so the countdown pauses. Restrictions stay on.
+        if (now is not { } trustedNow) return request;
+
+        var countdown = new UnlockCountdown
+        {
+            Elapsed = TimeSpan.FromSeconds(request.ElapsedSeconds),
+            LastCreditedTrustedUtc = request.LastCreditedTrustedUtc
+        };
+
+        var outcome = countdown.Credit(trustedNow);
+
+        if (outcome.Credited == TimeSpan.Zero
+            && outcome.Countdown.LastCreditedTrustedUtc == request.LastCreditedTrustedUtc)
+        {
+            return request;
+        }
+
+        var updated = request with
+        {
+            ElapsedSeconds = (long)outcome.Countdown.Elapsed.TotalSeconds,
+            LastCreditedTrustedUtc = outcome.Countdown.LastCreditedTrustedUtc,
+            RequestedAtTrustedUtc = request.RequestedAtTrustedUtc ?? trustedNow
+        };
+
+        await _requestStore.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
+
+        return updated;
+    }
+}

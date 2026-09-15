@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -47,10 +48,20 @@ public sealed class NtpTimeSource : ITimeSource
         // Leap indicator 0, version 3, mode 3 (client).
         request[0] = 0x1B;
 
-        using var udp = new UdpClient();
-        udp.Connect(_host, _port);
+        // Resolved explicitly rather than through UdpClient.Connect, which does a
+        // *blocking* DNS lookup. All sources are queried in parallel, so several
+        // blocking lookups at once starve the thread pool and the whole batch
+        // misses its deadline. Observed in the running service: the first several
+        // synchronisations failed with no source responding, while the diagnostic,
+        // which queries one at a time, always succeeded.
+        var addresses = await Dns.GetHostAddressesAsync(_host, cancellationToken).ConfigureAwait(false);
+        if (addresses.Length == 0) return null;
 
-        await udp.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        var endpoint = new IPEndPoint(addresses[0], _port);
+
+        using var udp = new UdpClient(addresses[0].AddressFamily);
+
+        await udp.SendAsync(request, endpoint, cancellationToken).ConfigureAwait(false);
         var response = await udp.ReceiveAsync(cancellationToken).ConfigureAwait(false);
 
         var buffer = response.Buffer;

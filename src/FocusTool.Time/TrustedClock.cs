@@ -98,7 +98,16 @@ public sealed class TrustedClock : ITrustedClock
         _monotonic = monotonicClock ?? throw new ArgumentNullException(nameof(monotonicClock));
         _anchorStore = anchorStore ?? throw new ArgumentNullException(nameof(anchorStore));
         _policy = policy ?? new TimeAgreementPolicy();
-        _sourceTimeout = sourceTimeout ?? TimeSpan.FromSeconds(3);
+
+        // Ten seconds, not three. Every source is queried in parallel under one
+        // deadline, and on a cold start each has to resolve a name and complete a
+        // handshake first. Three seconds was observed failing the very first
+        // synchronisation after the service starts, every time, which left
+        // countdowns paused for a needless minute until the retry.
+        //
+        // A longer deadline costs nothing: synchronisation runs every fifteen
+        // minutes and the countdown does not need sub-second accuracy.
+        _sourceTimeout = sourceTimeout ?? TimeSpan.FromSeconds(10);
     }
 
     public TrustedTimeStatus Status

@@ -1,14 +1,17 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/FocusTool.Api.Enforcement/FocusTool.Api.Enforcement.csproj" />
     <Project Path="src/FocusTool.Contracts.Insight/FocusTool.Contracts.Insight.csproj" />
     <Project Path="src/FocusTool.Core/FocusTool.Core.csproj" />
     <Project Path="src/FocusTool.Enforcement.Storage/FocusTool.Enforcement.Storage.csproj" />
     <Project Path="src/FocusTool.Enforcement/FocusTool.Enforcement.csproj" />
     <Project Path="src/FocusTool.Personal/FocusTool.Personal.csproj" />
+    <Project Path="src/FocusTool.Service/FocusTool.Service.csproj" />
     <Project Path="src/FocusTool.Time/FocusTool.Time.csproj" />
     <Project Path="src/FocusTool.TimeCheck/FocusTool.TimeCheck.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/FocusTool.Api.Enforcement.Tests/FocusTool.Api.Enforcement.Tests.csproj" />
     <Project Path="tests/FocusTool.Architecture.Tests/FocusTool.Architecture.Tests.csproj" />
     <Project Path="tests/FocusTool.Core.Tests/FocusTool.Core.Tests.csproj" />
     <Project Path="tests/FocusTool.Enforcement.Storage.Tests/FocusTool.Enforcement.Storage.Tests.csproj" />

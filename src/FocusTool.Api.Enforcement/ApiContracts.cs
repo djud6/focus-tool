@@ -1,0 +1,69 @@
+namespace FocusTool.Api.Enforcement;
+
+/// <summary>
+/// The wire shapes, matching <c>contracts/openapi.yaml</c> exactly.
+/// </summary>
+/// <remarks>
+/// Kept separate from the domain types on purpose. The contract is published and
+/// the UI compiles against types generated from it, so the wire format must not
+/// shift because someone renamed a domain property. Enum values travel as the
+/// lowercase strings the contract declares rather than as numbers, so reordering
+/// an enum cannot silently reinterpret a request.
+/// </remarks>
+public sealed record ApiTimeWindow(string Day, string Start, string End);
+
+public sealed record ApiRule(
+    string Id,
+    string Kind,
+    string Pattern,
+    string Tier,
+    ApiTimeWindow[] Windows,
+    bool SafeSearch,
+    int? BudgetMinutes,
+    DateTimeOffset CreatedAtUtc);
+
+public sealed record ApiRuleSetSnapshot(ApiRule[] Rules, string Version, DateTimeOffset? SavedAtUtc);
+
+public sealed record ApiRuleSetProposal(ApiRule[] Rules, string BaseVersion);
+
+public sealed record ApiChangeReason(string Kind, string Target, string Description, string Severity);
+
+public sealed record ApiChangeClassification(
+    string Outcome,
+    bool AppliesImmediately,
+    bool RequiresWait,
+    int? WaitDays,
+    ApiChangeReason[] Reasons);
+
+public sealed record ApiProposalApplied(
+    string Status,
+    ApiChangeClassification Classification,
+    ApiRuleSetSnapshot Snapshot);
+
+public sealed record ApiProposalPending(
+    string Status,
+    ApiChangeClassification Classification,
+    ApiUnlockRequest Request);
+
+public sealed record ApiProposalRejected(string Status, ApiChangeClassification Classification);
+
+public sealed record ApiUnlockRequest(
+    Guid Id,
+    DateTimeOffset? RequestedAtTrustedUtc,
+    long ElapsedSeconds,
+    long RequiredSeconds,
+    bool CountdownRunning,
+    ApiChangeClassification Classification,
+    ApiRule[] ProposedRules);
+
+public sealed record ApiStatus(
+    bool EnforcementActive,
+    string TrustedTime,
+    DateTimeOffset? TrustedNowUtc,
+    int AgreeingTimeSources,
+    string EffectiveTimeZone,
+    string? PendingTimeZone,
+    DateTimeOffset? PendingTimeZoneAdoptsAtTrustedUtc,
+    string ServiceVersion);
+
+public sealed record ApiProblem(string Title, int Status, string? Detail = null);

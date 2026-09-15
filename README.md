@@ -18,7 +18,8 @@ Nothing is enforced yet, and no privileged code exists.
 
 | Module | State |
 | --- | --- |
-| 0. API contract | Frozen. OpenAPI plus generated TypeScript types in [contracts/](contracts/) |
+| 0. API contract | Frozen, and now served. OpenAPI plus generated TypeScript types in [contracts/](contracts/) |
+| 0. Local API | Running. Rules, classify, proposal, unlock requests, and status, on loopback with a bearer token |
 | 0. Separation guard | Done. Banned symbols, architecture tests, and a test that proves a violation fails the build |
 | 1. Rule Engine & Store | Done. Domain model, change classifier, and SQLite store with append-only revisions |
 | 2. Trusted Time | Done. Agreement, monotonic clock, countdown accounting, and network sources. Verified live |
@@ -67,6 +68,28 @@ Open a new terminal afterwards so the PATH updates.
 ```powershell
 dotnet test
 ```
+
+## Running the service
+
+```powershell
+dotnet run --project src/FocusTool.Service
+```
+
+It listens on `http://127.0.0.1:47810` and nowhere else. Every request needs a
+bearer token, generated on first run and written to
+`C:\ProgramData\FocusTool\api-token`.
+
+```powershell
+$token = (Get-Content C:\ProgramData\FocusTool\api-token -Raw).Trim()
+Invoke-RestMethod http://127.0.0.1:47810/api/status -Headers @{ Authorization = "Bearer $token" }
+```
+
+The token keeps other local processes and other users out. It does nothing
+against this machine's administrator, which is why the API's safety comes from
+having no endpoint that can loosen a restriction rather than from the token.
+
+To point it at a scratch database instead of the real one, set
+`FocusTool__DatabasePath`.
 
 ## Checking the clock
 
