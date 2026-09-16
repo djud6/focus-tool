@@ -13,8 +13,10 @@ and every decision taken during planning.
 
 ## Status
 
-Early. Module 1 has a working domain model and change classifier under test.
-Nothing is enforced yet, and no privileged code exists.
+Everything that needs no privileges is built and served by the local API: rules,
+trusted time, the commitment lock, tasks, pomodoro, calendar, and the Insight Log.
+Nothing is enforced yet. Enforcement, persistence and the uninstaller need the
+test virtual machine, and the remote state store needs a Cloudflare sign-in.
 
 | Module | State |
 | --- | --- |
@@ -43,7 +45,7 @@ Nothing is enforced yet, and no privileged code exists.
 | --- | --- |
 | Enforcement, service, watchdog, uninstaller, local API | C# / .NET |
 | Desktop UI | React + TypeScript in a Tauri shell |
-| Browser extension | TypeScript, targeting Chrome, Edge, Firefox |
+| Browser extension | TypeScript, targeting Chrome and Edge only |
 | Tests | xUnit |
 
 ---
