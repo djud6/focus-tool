@@ -2,6 +2,7 @@ using FocusTool.Contracts.Insight;
 using FocusTool.Core.Rules;
 using FocusTool.Enforcement;
 using FocusTool.Enforcement.Browser;
+using FocusTool.Time;
 
 namespace FocusTool.Enforcement.Tests;
 
@@ -71,6 +72,20 @@ public class ReconcilerTests
 
     private const string Feed = "http://127.0.0.1:47810/ext/updates.xml";
 
+    /// <summary>
+    /// A trusted schedule reading that lands on the given local time.
+    /// </summary>
+    /// <remarks>
+    /// The reconciler takes an instant and converts it to local time itself, so the
+    /// offset is attached here rather than assuming the test machine runs in UTC.
+    /// Without this the scheduled-window assertions would pass or fail depending on
+    /// where the build ran.
+    /// </remarks>
+    private static ScheduleReading Schedule(DateTime localNow, bool trusted = true) =>
+        new(new DateTimeOffset(localNow, TimeZoneInfo.Local.GetUtcOffset(localNow)), trusted);
+
+    private static readonly ScheduleReading WedNoonSchedule = Schedule(WedNoon);
+
     private static Rule Blocked(string pattern) => new("b", RuleKind.Website, pattern, RuleTier.Blocked);
 
     private static EnforcementReconciler Build(
@@ -89,7 +104,7 @@ public class ReconcilerTests
         var sink = new CollectingSink();
         var reconciler = Build(registry, new FakeProcesses(), NoBrowsers(), sink);
 
-        var outcome = await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoon, Trusted);
+        var outcome = await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoonSchedule, Trusted);
 
         // Chrome and Edge both written on the first pass, from nothing.
         Assert.Equal(2, outcome.BrowsersRepaired);
@@ -103,10 +118,10 @@ public class ReconcilerTests
         var reconciler = Build(registry, new FakeProcesses(), NoBrowsers(), new CollectingSink());
         var rules = new RuleSet([Blocked("youtube.com")]);
 
-        await reconciler.ReconcileAsync(rules, WedNoon, Trusted);
+        await reconciler.ReconcileAsync(rules, WedNoonSchedule, Trusted);
         var writesAfterFirst = registry.Writes;
 
-        var second = await reconciler.ReconcileAsync(rules, WedNoon, Trusted);
+        var second = await reconciler.ReconcileAsync(rules, WedNoonSchedule, Trusted);
 
         Assert.Equal(0, second.BrowsersRepaired);
         Assert.Equal(writesAfterFirst, registry.Writes);
@@ -124,11 +139,11 @@ public class ReconcilerTests
         var reconciler = Build(registry, new FakeProcesses(), NoBrowsers(), sink);
         var rules = new RuleSet([Blocked("youtube.com")]);
 
-        await reconciler.ReconcileAsync(rules, WedNoon, Trusted);
+        await reconciler.ReconcileAsync(rules, WedNoonSchedule, Trusted);
         registry.Corrupt(ManagedBrowser.Chrome);
         sink.Events.Clear();
 
-        var outcome = await reconciler.ReconcileAsync(rules, WedNoon, Trusted);
+        var outcome = await reconciler.ReconcileAsync(rules, WedNoonSchedule, Trusted);
 
         Assert.Equal(1, outcome.BrowsersRepaired);
         Assert.Contains(sink.Events, e => e.Kind == EnforcementInsightKinds.BrowserPolicyKeyAltered);
@@ -144,7 +159,7 @@ public class ReconcilerTests
         var reconciler = Build(new FakeRegistry(), processes, NoBrowsers(), sink);
 
         var rules = new RuleSet([new Rule("a", RuleKind.Application, "steam.exe", RuleTier.Blocked)]);
-        var outcome = await reconciler.ReconcileAsync(rules, WedNoon, Trusted);
+        var outcome = await reconciler.ReconcileAsync(rules, WedNoonSchedule, Trusted);
 
         Assert.Equal(1, outcome.ProcessesTerminated);
         Assert.Equal([100], processes.Terminated);
@@ -159,7 +174,7 @@ public class ReconcilerTests
 
         // Rule says "steam.exe", process reports "Steam". Still a match.
         var rules = new RuleSet([new Rule("a", RuleKind.Application, "steam.exe", RuleTier.Blocked)]);
-        await reconciler.ReconcileAsync(rules, WedNoon, Trusted);
+        await reconciler.ReconcileAsync(rules, WedNoonSchedule, Trusted);
 
         Assert.Equal([1], processes.Terminated);
     }
@@ -177,7 +192,7 @@ public class ReconcilerTests
         var pathClassifier = new PathClassifier(@"C:\Program Files\Google\Chrome\Application\chrome.exe");
         var reconciler = new EnforcementReconciler(new FakeRegistry(), processes, pathClassifier, sink, Feed);
 
-        var outcome = await reconciler.ReconcileAsync(RuleSet.Empty, WedNoon, Trusted);
+        var outcome = await reconciler.ReconcileAsync(RuleSet.Empty, WedNoonSchedule, Trusted);
 
         Assert.Equal(1, outcome.UnmanagedBrowsersTerminated);
         Assert.Equal([1], processes.Terminated);
@@ -194,24 +209,57 @@ public class ReconcilerTests
             new PathClassifier(@"C:\Program Files\Google\Chrome\Application\chrome.exe"),
             new CollectingSink(), Feed);
 
-        var outcome = await reconciler.ReconcileAsync(RuleSet.Empty, WedNoon, Trusted);
+        var outcome = await reconciler.ReconcileAsync(RuleSet.Empty, WedNoonSchedule, Trusted);
 
         Assert.Equal(0, outcome.UnmanagedBrowsersTerminated);
         Assert.Empty(processes.Terminated);
     }
 
     [Fact]
-    public async Task NothingIsRecordedWhileTimeIsUntrusted()
+    public async Task EnforcementEventsAreNotRecordedWithAnUntrustedTimestamp()
     {
         var registry = new FakeRegistry();
         var sink = new CollectingSink();
         var reconciler = Build(registry, new FakeProcesses(), NoBrowsers(), sink);
 
-        // Restrictions still applied, but with no trusted timestamp nothing is logged.
-        var outcome = await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoon, trustedNow: null);
+        // No trusted instant, so schedules fall back to the machine clock. Restrictions
+        // are still applied, but the only thing written is the fallback itself: an
+        // enforcement event carrying a timestamp that could be wrong is worse than none.
+        var outcome = await reconciler.ReconcileAsync(
+            new RuleSet([Blocked("youtube.com")]), Schedule(WedNoon, trusted: false), trustedNow: null);
 
         Assert.Equal(2, outcome.BrowsersRepaired);
-        Assert.Empty(sink.Events);
+        Assert.Equal(
+            [EnforcementInsightKinds.SystemClockUsedForSchedules],
+            sink.Events.Select(e => e.Kind).ToArray());
+    }
+
+    [Fact]
+    public async Task AScheduleOnTheMachineClockIsRecordedEveryCycle()
+    {
+        var sink = new CollectingSink();
+        var reconciler = Build(new FakeRegistry(), new FakeProcesses(), NoBrowsers(), sink);
+        var rules = new RuleSet([Blocked("youtube.com")]);
+
+        await reconciler.ReconcileAsync(rules, Schedule(WedNoon, trusted: false), trustedNow: null);
+        await reconciler.ReconcileAsync(rules, Schedule(WedNoon, trusted: false), trustedNow: null);
+
+        // Every cycle, not just the first. The log is meant to show how long the
+        // machine ran on its own clock, which a single entry would not.
+        Assert.Equal(2, sink.Events.Count(e => e.Kind == EnforcementInsightKinds.SystemClockUsedForSchedules));
+        Assert.All(sink.Events, e => Assert.Equal("system", e.Tags["timestampSource"]));
+    }
+
+    [Fact]
+    public async Task ATrustedScheduleRecordsNoFallback()
+    {
+        var sink = new CollectingSink();
+        var reconciler = Build(new FakeRegistry(), new FakeProcesses(), NoBrowsers(), sink);
+
+        await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoonSchedule, Trusted);
+
+        Assert.DoesNotContain(
+            sink.Events, e => e.Kind == EnforcementInsightKinds.SystemClockUsedForSchedules);
     }
 
     [Fact]
@@ -224,7 +272,7 @@ public class ReconcilerTests
         var rules = new RuleSet([new Rule("a", RuleKind.Application, "steam.exe", RuleTier.Blocked)]);
 
         // Registry write throws, but the blocked process is still terminated.
-        var outcome = await reconciler.ReconcileAsync(rules, WedNoon, Trusted);
+        var outcome = await reconciler.ReconcileAsync(rules, WedNoonSchedule, Trusted);
 
         Assert.Equal([1], processes.Terminated);
         Assert.Equal(1, outcome.ProcessesTerminated);
@@ -236,7 +284,7 @@ public class ReconcilerTests
         var processes = new FakeProcesses { ThrowOnList = true };
         var reconciler = Build(new FakeRegistry(), processes, NoBrowsers(), new CollectingSink());
 
-        var outcome = await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoon, Trusted);
+        var outcome = await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoonSchedule, Trusted);
 
         // Browser pass still counted; process pass degraded to zero rather than crashing.
         Assert.Equal(2, outcome.BrowsersRepaired);

@@ -39,6 +39,17 @@ public static class EnforcementInsightKinds
     public const string BrowserLaunchedWithProhibitedFlag = "BrowserLaunchedWithProhibitedFlag";
     public const string BlockedApplicationTerminated = "BlockedApplicationTerminated";
     public const string ApplicationRespawnLoop = "ApplicationRespawnLoop";
+    /// <summary>
+    /// A schedule was judged using the machine own clock because trusted time was
+    /// not available, which happens after a restart with no network.
+    /// </summary>
+    /// <remarks>
+    /// Recorded, not scored. An offline reboot is ordinary, so counting it as
+    /// tampering would cry wolf and inflate the reliance figure. It is here so that
+    /// if a window ever opened early, there is a row showing the clock was in play.
+    /// </remarks>
+    public const string SystemClockUsedForSchedules = "SystemClockUsedForSchedules";
+
     public const string SystemClockSet = "SystemClockSet";
     public const string TrustedTimeUnavailable = "TrustedTimeUnavailable";
     public const string TrustedTimeSourceDisagreement = "TrustedTimeSourceDisagreement";

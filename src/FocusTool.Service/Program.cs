@@ -43,6 +43,8 @@ builder.Services.AddSingleton<IRuleStore>(services =>
 
 builder.Services.AddSingleton<IUnlockRequestStore>(_ => new SqliteUnlockRequestStore(database));
 
+builder.Services.AddSingleton(services => new ScheduleClock(services.GetRequiredService<ITrustedClock>()));
+
 builder.Services.AddSingleton<ILockStore>(_ => new SqliteLockStore(database));
 
 // Who decides when a seven-day wait is served. The remote store when configured,

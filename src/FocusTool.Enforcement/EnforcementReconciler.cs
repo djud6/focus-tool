@@ -1,6 +1,7 @@
 using FocusTool.Contracts.Insight;
 using FocusTool.Core.Rules;
 using FocusTool.Enforcement.Browser;
+using FocusTool.Time;
 
 namespace FocusTool.Enforcement;
 
@@ -65,17 +66,30 @@ public sealed class EnforcementReconciler
     /// </param>
     public async Task<ReconcileOutcome> ReconcileAsync(
         RuleSet rules,
-        DateTime localNow,
+        ScheduleReading schedule,
         DateTimeOffset? trustedNow,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(schedule);
 
-        // No trusted clock means schedules cannot be evaluated honestly, so fall to
-        // the most restrictive plan rather than guessing a window is open.
-        var plan = trustedNow is null
-            ? EnforcementPlan.FailClosed(rules)
-            : EnforcementPlan.For(rules, localNow);
+        var plan = EnforcementPlan.For(rules, schedule.Utc.ToLocalTime().DateTime);
+
+        // A schedule judged on the machine own clock is recorded every cycle it
+        // happens. Recorded with that same clock and tagged as such, because the
+        // alternative is recording nothing, which would make the fallback invisible
+        // and defeat the reason it is allowed at all.
+        if (!schedule.FromTrustedSource)
+        {
+            await _insight.RecordAsync(
+                new InsightEvent(
+                    Guid.NewGuid(),
+                    schedule.Utc,
+                    EnforcementInsightKinds.Category,
+                    EnforcementInsightKinds.SystemClockUsedForSchedules,
+                    new Dictionary<string, string> { ["timestampSource"] = "system" }),
+                cancellationToken).ConfigureAwait(false);
+        }
 
         var browsersRepaired = await ReconcileBrowserPolicyAsync(rules, plan, trustedNow, cancellationToken)
             .ConfigureAwait(false);

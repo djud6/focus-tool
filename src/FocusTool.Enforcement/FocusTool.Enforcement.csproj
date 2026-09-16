@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\FocusTool.Contracts.Insight\FocusTool.Contracts.Insight.csproj" />
     <ProjectReference Include="..\FocusTool.Core\FocusTool.Core.csproj" />
+    <ProjectReference Include="..\FocusTool.Time\FocusTool.Time.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

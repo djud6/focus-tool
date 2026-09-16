@@ -58,18 +58,15 @@ public static class ExtensionEndpoints
 
     private static async Task<IResult> GetPlan(
         RuleProposalService proposals,
-        ITrustedClock clock,
+        ScheduleClock schedule,
         CancellationToken cancellationToken)
     {
         var snapshot = await proposals.GetCurrentAsync(cancellationToken);
-        var trustedNow = clock.TryGetNowUtc();
 
-        // With no trusted clock, schedules cannot be judged, so the extension is told
-        // the fail-closed set: everything restricted is blocked. Same rule the browser
-        // policy and the reconciler follow, so all three agree during a time outage.
-        var plan = trustedNow is null
-            ? EnforcementPlan.FailClosed(snapshot.Rules)
-            : EnforcementPlan.For(snapshot.Rules, trustedNow.Value.ToLocalTime().DateTime);
+        // The same schedule clock the reconciler uses, so the extension, the browser
+        // policy and the desktop app never disagree about whether a window is open.
+        var reading = schedule.Now();
+        var plan = EnforcementPlan.For(snapshot.Rules, reading.Utc.ToLocalTime().DateTime);
 
         return Results.Ok(new ExtensionView(
             [.. plan.BlockedWebsites],

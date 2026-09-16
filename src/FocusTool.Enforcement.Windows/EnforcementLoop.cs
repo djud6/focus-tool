@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using FocusTool.Contracts.Insight;
 using FocusTool.Core.Storage;
 using FocusTool.Time;
 using Microsoft.Extensions.Hosting;
@@ -22,19 +23,30 @@ public sealed record EnforcementOptions
     /// one cycle.
     /// </summary>
     public TimeSpan Cycle { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// How far the machine clock may be from trusted time before it is recorded as a
+    /// clock change rather than ordinary drift. Two minutes comfortably clears the
+    /// error of a machine that has simply been asleep.
+    /// </summary>
+    public TimeSpan DriftTolerance { get; init; } = TimeSpan.FromMinutes(2);
 }
 
 /// <summary>
 /// Runs the reconciler on a cycle, and wakes early for a window boundary.
 /// </summary>
 /// <remarks>
-/// Two things drive a wake: the fixed cycle, so tampering is undone within ten
-/// seconds, and the next schedule boundary, so a window opens or closes on the minute
-/// rather than up to a cycle late. Whichever comes first wins.
+/// The loop recomputes the whole plan every cycle and reasserts it, so correction
+/// needs no special path and no restart. That is what makes trusted time
+/// authoritative in practice: while offline after a reboot, schedules run on the
+/// machine own clock, and the moment real time is available again the next cycle
+/// judges the same windows against it. A window the system clock wrongly held open
+/// is closed within one cycle, and closing is a tightening, so it applies at once.
 ///
-/// The local time handed to the reconciler is derived from the trusted clock, not the
-/// system clock, so moving the system clock cannot shift a window. The timezone is the
-/// effective one; delayed adoption is not built yet, so for now it is the system zone.
+/// When trusted time returns after a stretch on the system clock, the loop measures
+/// how far the machine clock actually was from real time and records it. That turns
+/// "the fallback was used", which is ordinary after an offline reboot, into "the
+/// clock was four hours ahead", which is the thing actually worth seeing.
 /// </remarks>
 [SupportedOSPlatform("windows")]
 public sealed class EnforcementLoop : BackgroundService
@@ -42,19 +54,28 @@ public sealed class EnforcementLoop : BackgroundService
     private readonly EnforcementReconciler _reconciler;
     private readonly IRuleStore _rules;
     private readonly ITrustedClock _clock;
+    private readonly ScheduleClock _schedule;
+    private readonly IInsightSink _insight;
     private readonly EnforcementOptions _options;
     private readonly ILogger<EnforcementLoop> _logger;
+
+    /// <summary>Whether the previous cycle fell back to the machine clock.</summary>
+    private bool _wasOnSystemClock;
 
     public EnforcementLoop(
         EnforcementReconciler reconciler,
         IRuleStore rules,
         ITrustedClock clock,
+        ScheduleClock schedule,
+        IInsightSink insight,
         EnforcementOptions options,
         ILogger<EnforcementLoop> logger)
     {
         _reconciler = reconciler;
         _rules = rules;
         _clock = clock;
+        _schedule = schedule;
+        _insight = insight;
         _options = options;
         _logger = logger;
     }
@@ -94,16 +115,14 @@ public sealed class EnforcementLoop : BackgroundService
         {
             var snapshot = await _rules.LoadAsync(cancellationToken).ConfigureAwait(false);
             var trustedNow = _clock.TryGetNowUtc();
+            var schedule = _schedule.Now();
 
-            // The effective local time. When untrusted, the reconciler fails closed
-            // and ignores this, so the system-clock fallback here is only ever used to
-            // pick a wake interval, never to decide what is blocked.
-            var localNow = (trustedNow?.ToLocalTime().DateTime) ?? DateTime.Now;
+            await ReportClockRecoveryAsync(schedule, trustedNow, cancellationToken).ConfigureAwait(false);
 
-            await _reconciler.ReconcileAsync(snapshot.Rules, localNow, trustedNow, cancellationToken)
+            await _reconciler.ReconcileAsync(snapshot.Rules, schedule, trustedNow, cancellationToken)
                 .ConfigureAwait(false);
 
-            return NextWake(snapshot.Rules, trustedNow, localNow);
+            return NextWake(snapshot.Rules, schedule);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -118,12 +137,55 @@ public sealed class EnforcementLoop : BackgroundService
         }
     }
 
-    private TimeSpan NextWake(Core.Rules.RuleSet rules, DateTimeOffset? trustedNow, DateTime localNow)
+    /// <summary>
+    /// Notices trusted time coming back, and records how wrong the machine clock was
+    /// while it was gone.
+    /// </summary>
+    private async Task ReportClockRecoveryAsync(
+        ScheduleReading schedule,
+        DateTimeOffset? trustedNow,
+        CancellationToken cancellationToken)
+    {
+        if (!schedule.FromTrustedSource)
+        {
+            _wasOnSystemClock = true;
+            return;
+        }
+
+        if (!_wasOnSystemClock || trustedNow is not { } trusted) return;
+
+        _wasOnSystemClock = false;
+
+        var drift = _schedule.DriftFrom(trusted);
+
+        if (drift.Duration() <= _options.DriftTolerance)
+        {
+            _logger.LogInformation("Trusted time recovered. The machine clock was accurate.");
+            return;
+        }
+
+        _logger.LogWarning(
+            "Trusted time recovered. The machine clock was {Drift} from real time while schedules ran on it.",
+            drift);
+
+        await _insight.RecordAsync(
+            new InsightEvent(
+                Guid.NewGuid(),
+                trusted,
+                EnforcementInsightKinds.Category,
+                EnforcementInsightKinds.SystemClockSet,
+                new Dictionary<string, string>
+                {
+                    ["driftSeconds"] = ((long)drift.TotalSeconds).ToString(),
+                    ["while"] = "schedules ran on the machine clock"
+                }),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private TimeSpan NextWake(Core.Rules.RuleSet rules, ScheduleReading schedule)
     {
         var cycle = _options.Cycle;
-
-        // Only trust a boundary wake when time is trusted; otherwise just cycle.
-        if (trustedNow is null) return cycle;
+        var localNow = schedule.Utc.ToLocalTime().DateTime;
 
         var boundary = EnforcementPlan.NextChange(rules, localNow);
         if (boundary is null) return cycle;

@@ -126,32 +126,4 @@ public class EnforcementPlanTests
 
         Assert.Null(EnforcementPlan.NextChange(rules, WedNoon));
     }
-
-    [Fact]
-    public void FailClosedBlocksEveryRestrictedTarget()
-    {
-        var rules = new RuleSet([
-            Blocked("youtube.com"),
-            new Rule("p", RuleKind.Website, "adult.example", RuleTier.Permanent),
-            Scheduled("reddit.com", 10, 14),                       // open at noon normally
-            new Rule("app", RuleKind.Application, "steam.exe", RuleTier.Blocked)
-        ]);
-
-        var plan = EnforcementPlan.FailClosed(rules);
-
-        // Even the currently-open scheduled site is blocked, because time is untrusted.
-        Assert.Equal(["adult.example", "reddit.com", "youtube.com"], plan.BlockedWebsites.ToArray());
-        Assert.Equal(["steam.exe"], plan.BlockedProcesses.ToArray());
-        Assert.Empty(plan.SafeSearchWebsites.ToArray());
-        Assert.Empty(plan.ScheduledWebsites.ToArray());
-    }
-
-    [Fact]
-    public void FailClosedLeavesUnrestrictedTargetsAlone()
-    {
-        // A target with no restricting rule never appears, even fail-closed.
-        var plan = EnforcementPlan.FailClosed(new RuleSet([Blocked("youtube.com")]));
-
-        Assert.DoesNotContain("wikipedia.org", plan.BlockedWebsites.ToArray());
-    }
 }
