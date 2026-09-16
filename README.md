@@ -154,7 +154,7 @@ docs/          Planning briefs and the backend implementation plan.
 contracts/     OpenAPI contract and the TypeScript types generated from it.
 src/           C# projects: core logic, enforcement, personal data, service.
 tests/         xUnit test projects, including the architecture guards.
-extension/     Browser extension. Not yet created.
+extension/     Chrome/Edge extension: page-level blocking, safe search, heartbeat.
 ui/            React + Tauri desktop UI. Not yet created.
 ```
 

@@ -1,0 +1,92 @@
+/**
+ * The extension service worker.
+ *
+ * Its whole job is to keep the browser's blocking rules matching what the service says
+ * is blocked right now, and to prove it is alive. It holds no schedule logic: it asks
+ * the service for the current plan, translates it, and applies it. The service decides;
+ * the extension carries out.
+ *
+ * The liveness heartbeat matters as much as the blocking. The service counts running
+ * browser processes against heartbeats it has received, so a browser somehow running
+ * without this extension shows up as a process with no heartbeat and is terminated.
+ * A silent extension is therefore not a quiet failure; it gets the browser closed.
+ */
+import { computeUpdate } from "./apply";
+import { buildRules, type EnforcementView } from "./rules";
+
+// The service on loopback. The plan and heartbeat endpoints are loopback-only and
+// carry nothing secret, so they need no token the extension could not hold anyway.
+const SERVICE = "http://127.0.0.1:47810";
+const PLAN_URL = `${SERVICE}/ext/plan`;
+const HEARTBEAT_URL = `${SERVICE}/ext/heartbeat`;
+
+const SYNC_ALARM = "focus-tool-sync";
+const SYNC_MINUTES = 0.5; // Thirty seconds, so a closed window takes effect promptly.
+
+// A per-install id, random and persisted, so the service can match this extension's
+// heartbeats to one browser without learning anything else about it.
+async function installId(): Promise<string> {
+  const stored = await chrome.storage.local.get("installId");
+  if (typeof stored.installId === "string") return stored.installId;
+  const id = crypto.randomUUID();
+  await chrome.storage.local.set({ installId: id });
+  return id;
+}
+
+async function currentDynamicRuleIds(): Promise<number[]> {
+  const rules = await chrome.declarativeNetRequest.getDynamicRules();
+  return rules.map((r) => r.id);
+}
+
+/** Fetches the plan and brings the dynamic rules in line with it. */
+async function sync(): Promise<void> {
+  let view: EnforcementView;
+  try {
+    const response = await fetch(PLAN_URL, { cache: "no-store" });
+    if (!response.ok) return; // Leave existing rules in place; do not fail open.
+    view = (await response.json()) as EnforcementView;
+  } catch {
+    // The service is unreachable. Keep whatever rules are already applied rather than
+    // clearing them, so a stopped service does not unblock everything.
+    return;
+  }
+
+  const desired = buildRules(view);
+  const update = computeUpdate(await currentDynamicRuleIds(), desired);
+
+  await chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: update.removeRuleIds,
+    // The chrome type is structurally the same as DnrRule; cast at the boundary.
+    addRules: update.addRules as unknown as chrome.declarativeNetRequest.Rule[]
+  });
+}
+
+async function heartbeat(): Promise<void> {
+  try {
+    await fetch(HEARTBEAT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ installId: await installId(), family: "chromium" })
+    });
+  } catch {
+    // A missed heartbeat is self-correcting: the next one lands, and until then the
+    // service simply has one fewer recent beat, which errs toward caution.
+  }
+}
+
+async function tick(): Promise<void> {
+  await sync();
+  await heartbeat();
+}
+
+// Re-run on every lifecycle event a service worker gets, since it is not long-lived.
+chrome.runtime.onInstalled.addListener(() => {
+  void chrome.alarms.create(SYNC_ALARM, { periodInMinutes: SYNC_MINUTES });
+  void tick();
+});
+
+chrome.runtime.onStartup.addListener(() => void tick());
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === SYNC_ALARM) void tick();
+});

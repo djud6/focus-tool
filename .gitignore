@@ -67,3 +67,7 @@ local-state/
 .wrangler/
 # Local secrets for `wrangler dev`. The real secret lives in Cloudflare only.
 .dev.vars
+
+# --- Browser extension ---
+extension/node_modules/
+extension/dist/

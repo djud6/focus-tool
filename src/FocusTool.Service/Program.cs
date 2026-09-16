@@ -133,6 +133,9 @@ builder.Services.AddSingleton<FocusTool.Contracts.Insight.IInsightReader>(
 
 builder.Services.AddSingleton<FocusTool.Insight.Scoreboard>();
 
+// Tracks extension liveness for the process-versus-heartbeat check.
+builder.Services.AddSingleton<FocusTool.Api.Enforcement.HeartbeatTracker>();
+
 // The adapter lives here because this is the only assembly allowed to see both
 // sides. The personal modules get the same trusted clock without ever naming it.
 builder.Services.AddSingleton<FocusTool.Personal.IPersonalClock>(
@@ -174,6 +177,16 @@ var token = ApiToken.LoadOrCreate(app.Logger);
 // endpoint that can loosen a restriction, not from this check.
 app.Use(async (context, next) =>
 {
+    // The extension endpoints are exempt: the extension cannot hold the admin-only
+    // token, they expose only what is already being enforced, and they are loopback.
+    // They contain no endpoint that loosens anything, which is what makes that safe.
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/ext"))
+    {
+        await next(context);
+        return;
+    }
+
     if (!ApiToken.IsPresented(context.Request.Headers.Authorization, token))
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -186,6 +199,7 @@ app.Use(async (context, next) =>
 app.MapEnforcementEndpoints();
 app.MapPersonalEndpoints();
 app.MapInsightEndpoints();
+app.MapExtensionEndpoints();
 
 await app.RunAsync();
 
