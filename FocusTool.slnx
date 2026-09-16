@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/FocusTool.Api.Enforcement/FocusTool.Api.Enforcement.csproj" />
+    <Project Path="src/FocusTool.Api.Insight/FocusTool.Api.Insight.csproj" />
     <Project Path="src/FocusTool.Api.Personal/FocusTool.Api.Personal.csproj" />
     <Project Path="src/FocusTool.Contracts.Insight/FocusTool.Contracts.Insight.csproj" />
     <Project Path="src/FocusTool.Core/FocusTool.Core.csproj" />
@@ -18,6 +19,7 @@
     <Project Path="tests/FocusTool.Architecture.Tests/FocusTool.Architecture.Tests.csproj" />
     <Project Path="tests/FocusTool.Core.Tests/FocusTool.Core.Tests.csproj" />
     <Project Path="tests/FocusTool.Enforcement.Storage.Tests/FocusTool.Enforcement.Storage.Tests.csproj" />
+    <Project Path="tests/FocusTool.Insight.Tests/FocusTool.Insight.Tests.csproj" />
     <Project Path="tests/FocusTool.Personal.Tests/FocusTool.Personal.Tests.csproj" />
     <Project Path="tests/FocusTool.Time.Tests/FocusTool.Time.Tests.csproj" />
   </Folder>

@@ -33,7 +33,7 @@ Nothing is enforced yet, and no privileged code exists.
 | 10. Pomodoro Timer | Done. Standalone, and incapable of touching the blocker |
 | 11. Calendar View | Done. Local events only |
 | 12. Daily Dashboard | Not started. Composed from the endpoints above |
-| 13. Insight Log | Storage and event recording done. Rollups and trends still to do |
+| 13. Insight Log | Done. Event recording, daily figures, and both trend lines |
 
 ---
 

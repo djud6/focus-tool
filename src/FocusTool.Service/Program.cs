@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using FocusTool.Api.Enforcement;
+using FocusTool.Api.Insight;
 using FocusTool.Api.Personal;
 using FocusTool.Core.Storage;
 using FocusTool.Enforcement.Storage;
@@ -58,6 +59,8 @@ builder.Services.AddSingleton<FocusTool.Contracts.Insight.IInsightSink>(
 builder.Services.AddSingleton<FocusTool.Contracts.Insight.IInsightReader>(
     _ => new FocusTool.Insight.SqliteInsightReader(insightDatabase));
 
+builder.Services.AddSingleton<FocusTool.Insight.Scoreboard>();
+
 // The adapter lives here because this is the only assembly allowed to see both
 // sides. The personal modules get the same trusted clock without ever naming it.
 builder.Services.AddSingleton<FocusTool.Personal.IPersonalClock>(
@@ -98,6 +101,7 @@ app.Use(async (context, next) =>
 
 app.MapEnforcementEndpoints();
 app.MapPersonalEndpoints();
+app.MapInsightEndpoints();
 
 await app.RunAsync();
 

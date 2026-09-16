@@ -6,6 +6,7 @@
     <ProjectReference Include="..\FocusTool.Api.Personal\FocusTool.Api.Personal.csproj" />
     <ProjectReference Include="..\FocusTool.Personal.Storage\FocusTool.Personal.Storage.csproj" />
     <ProjectReference Include="..\FocusTool.Insight\FocusTool.Insight.csproj" />
+    <ProjectReference Include="..\FocusTool.Api.Insight\FocusTool.Api.Insight.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
