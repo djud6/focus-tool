@@ -29,8 +29,8 @@ test virtual machine, and the remote state store needs a Cloudflare sign-in.
 | 4. Browser Enforcement | Decision logic and policy generation done and tested. Registry adapter and VM check pending |
 | 5. App Enforcement | Reconciler logic done and tested. Process and classifier adapters and VM check pending |
 | 6. Commitment Lock | Done. Blind code, uniform-time checks, and the edit window that serving a wait opens |
-| 7. Persistence Layer | Not started |
-| 8. Custom Uninstaller | Not started |
+| 7. Persistence Layer | Restart governor and install descriptors done and tested. Watchdog P/Invoke and VM check pending |
+| 8. Custom Uninstaller | Install/uninstall scripts done. Wait-gated user path pending |
 | 9. Daily Task List | Done. Domain, storage, and endpoints |
 | 10. Pomodoro Timer | Done. Standalone, and incapable of touching the blocker |
 | 11. Calendar View | Done. Local events only |
