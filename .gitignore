@@ -61,3 +61,9 @@ secrets.json
 *.key
 *.pfx
 local-state/
+
+# --- Cloudflare Worker (remote/) ---
+# Local D1 databases and runtime state from `wrangler dev` and the test pool.
+.wrangler/
+# Local secrets for `wrangler dev`. The real secret lives in Cloudflare only.
+.dev.vars
