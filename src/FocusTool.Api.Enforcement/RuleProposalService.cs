@@ -1,5 +1,7 @@
+using FocusTool.Contracts.Insight;
 using FocusTool.Core.Rules;
 using FocusTool.Core.Storage;
+using FocusTool.Enforcement;
 using FocusTool.Time;
 
 namespace FocusTool.Api.Enforcement;
@@ -53,17 +55,20 @@ public sealed class RuleProposalService
     private readonly IUnlockRequestStore _requestStore;
     private readonly ITrustedClock _clock;
     private readonly CommitmentLockService? _lock;
+    private readonly IInsightSink? _insight;
 
     public RuleProposalService(
         IRuleStore ruleStore,
         IUnlockRequestStore requestStore,
         ITrustedClock clock,
-        CommitmentLockService? commitmentLock = null)
+        CommitmentLockService? commitmentLock = null,
+        IInsightSink? insight = null)
     {
         _ruleStore = ruleStore ?? throw new ArgumentNullException(nameof(ruleStore));
         _requestStore = requestStore ?? throw new ArgumentNullException(nameof(requestStore));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _lock = commitmentLock;
+        _insight = insight;
     }
 
     public Task<RuleSetSnapshot> GetCurrentAsync(CancellationToken cancellationToken = default) =>
@@ -99,12 +104,23 @@ public sealed class RuleProposalService
 
         if (classification.IsForbidden)
         {
+            await RecordAsync(EnforcementInsightKinds.ForbiddenChangeRejected, cancellationToken).ConfigureAwait(false);
             return new ProposalResult.Rejected(classification);
         }
 
         if (classification.AppliesImmediately)
         {
-            return await ApplyAsync(proposed, baseVersion, classification, cancellationToken).ConfigureAwait(false);
+            var applied = await ApplyAsync(proposed, baseVersion, classification, cancellationToken)
+                .ConfigureAwait(false);
+
+            // Unchanged proposals are not recorded: saving the same rules is not a
+            // decision to restrict anything further.
+            if (applied is ProposalResult.Applied && classification.Outcome == ChangeOutcome.Tightening)
+            {
+                await RecordAsync(EnforcementInsightKinds.RulesTightened, cancellationToken).ConfigureAwait(false);
+            }
+
+            return applied;
         }
 
         // An open edit window is a wait already served, or a machine not yet locked
@@ -160,6 +176,8 @@ public sealed class RuleProposalService
                 if (applied is ProposalResult.Applied)
                 {
                     await _requestStore.DeleteAsync(credited.Id, cancellationToken).ConfigureAwait(false);
+                    await RecordAsync(EnforcementInsightKinds.UnlockRequestCompleted, cancellationToken)
+                        .ConfigureAwait(false);
 
                     // The wait has been served, so editing opens for a while. This
                     // is the point of the whole cycle: rules can now be changed
@@ -196,6 +214,14 @@ public sealed class RuleProposalService
             LastCreditedTrustedUtc: now);
 
         await _requestStore.SaveAsync(request, cancellationToken).ConfigureAwait(false);
+
+        // A replacement is recorded as an edit rather than a fresh request. Counting
+        // it as new would let tweaking one request twice look like three separate
+        // urges, and inflate the reliance figure with what is really one.
+        await RecordAsync(
+                pending is null ? EnforcementInsightKinds.UnlockRequested : EnforcementInsightKinds.UnlockRequestEdited,
+                cancellationToken)
+            .ConfigureAwait(false);
 
         return new ProposalResult.Pending(classification, request);
     }
@@ -251,8 +277,40 @@ public sealed class RuleProposalService
     /// Always immediate. Abandoning removes a future loosening, which is a
     /// tightening, and tightening never waits.
     /// </remarks>
-    public Task<bool> AbandonRequestAsync(Guid id, CancellationToken cancellationToken = default) =>
-        _requestStore.DeleteAsync(id, cancellationToken);
+    public async Task<bool> AbandonRequestAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var removed = await _requestStore.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
+
+        // One of the more telling signals the scoreboard has: an urge that passed
+        // on its own before the seven days were up.
+        if (removed)
+        {
+            await RecordAsync(EnforcementInsightKinds.UnlockRequestAbandoned, cancellationToken).ConfigureAwait(false);
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// Records an event, or skips it when time is untrusted.
+    /// </summary>
+    /// <remarks>
+    /// A gap in the record is visible. A timestamp borrowed from a clock the user
+    /// controls looks like evidence and is not, so skipping is the honest option.
+    /// </remarks>
+    private async Task RecordAsync(string kind, CancellationToken cancellationToken)
+    {
+        if (_insight is null || _clock.TryGetNowUtc() is not { } now) return;
+
+        await _insight.RecordAsync(
+            new InsightEvent(
+                Guid.NewGuid(),
+                now,
+                EnforcementInsightKinds.Category,
+                kind,
+                new Dictionary<string, string>()),
+            cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Advances a request's countdown by however much trusted time has passed.

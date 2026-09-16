@@ -1,0 +1,12 @@
+; The enforcement API sits on the blocker side. It may not touch personal-data
+; code, and it may write to the Insight Log but never read from it.
+N:FocusTool.Personal; blocker code and personal-data code share no types
+N:FocusTool.Personal.Storage; blocker code and personal-data code share no types
+N:FocusTool.Api.Personal; blocker code and personal-data code share no types
+T:FocusTool.Contracts.Insight.IInsightReader; the Insight Log is write-only from this side
+
+; Countdowns, edit windows and audit timestamps come from the trusted clock.
+P:System.DateTime.UtcNow; use ITrustedClock
+P:System.DateTime.Now; use ITrustedClock
+P:System.DateTimeOffset.UtcNow; use ITrustedClock
+P:System.DateTimeOffset.Now; use ITrustedClock
