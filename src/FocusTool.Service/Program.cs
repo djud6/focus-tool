@@ -30,6 +30,8 @@ builder.Services.AddSingleton<IRuleStore>(services =>
 
 builder.Services.AddSingleton<IUnlockRequestStore>(_ => new SqliteUnlockRequestStore(database));
 
+builder.Services.AddSingleton<ILockStore>(_ => new SqliteLockStore(database));
+builder.Services.AddSingleton<CommitmentLockService>();
 builder.Services.AddSingleton<RuleProposalService>();
 
 builder.Services.AddHostedService<TrustedTimeTicker>();

@@ -1,4 +1,7 @@
 using System.Reflection;
+// Aliased because "FocusTool.Enforcement" and this project's own
+// "FocusTool.Api.Enforcement" are otherwise ambiguous from inside this namespace.
+using EnforcementLock = FocusTool.Enforcement.CommitmentLock;
 using FocusTool.Core.Storage;
 using FocusTool.Time;
 using Microsoft.AspNetCore.Builder;
@@ -28,6 +31,10 @@ public static class EnforcementEndpoints
         api.MapGet("/rules", GetRules);
         api.MapPost("/rules/classify", Classify);
         api.MapPost("/rules/proposal", Submit);
+
+        api.MapGet("/lock", GetLock);
+        api.MapPost("/lock", SetCode);
+        api.MapPost("/lock/attempt", AttemptCode);
 
         api.MapGet("/unlock-requests", ListRequests);
         api.MapGet("/unlock-requests/{requestId:guid}", GetRequest);
@@ -107,6 +114,58 @@ public static class EnforcementEndpoints
 
             _ => throw new InvalidOperationException($"Unhandled proposal result '{result.GetType().Name}'.")
         };
+    }
+
+    private static async Task<IResult> GetLock(CommitmentLockService locks, CancellationToken cancellationToken)
+    {
+        var status = await locks.GetStatusAsync(cancellationToken);
+
+        return Results.Ok(new ApiLockState(
+            status.CodeIsSet,
+            status.EditWindowOpen,
+            status.EditWindowClosesAtTrustedUtc));
+    }
+
+    private static async Task<IResult> SetCode(
+        ApiSetCode body,
+        CommitmentLockService locks,
+        CancellationToken cancellationToken)
+    {
+        var result = await locks.SetCodeAsync(body.Code, cancellationToken);
+
+        return result switch
+        {
+            SetCodeResult.Set => Results.NoContent(),
+
+            SetCodeResult.NoEditWindow => Results.Conflict(new ApiProblem(
+                "Rules are locked.",
+                StatusCodes.Status409Conflict,
+                "A new code can only be set while an edit window is open. Request a change and serve the wait first.")),
+
+            _ => Results.BadRequest(new ApiProblem(
+                "The code is too short.",
+                StatusCodes.Status400BadRequest,
+                $"A commitment code must be at least {EnforcementLock.MinimumCodeLength} characters."))
+        };
+    }
+
+    /// <summary>
+    /// Checks a code.
+    /// </summary>
+    /// <remarks>
+    /// Returns the same body and the same status whatever happens, and the service
+    /// behind it takes the same time either way. There is no attempt counter, no
+    /// hint about how close the attempt was, and no rate-limit message, because a
+    /// rate-limit message is itself a signal.
+    /// </remarks>
+    private static async Task<IResult> AttemptCode(
+        ApiSetCode body,
+        CommitmentLockService locks,
+        CancellationToken cancellationToken)
+    {
+        var accepted = await locks.AttemptAsync(body.Code, cancellationToken);
+
+        return Results.Ok(new ApiCodeAttemptResult(accepted));
     }
 
     private static async Task<IResult> ListRequests(

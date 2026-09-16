@@ -26,7 +26,7 @@ Nothing is enforced yet, and no privileged code exists.
 | 3. Remote State Store | Not started. Moved up from position 8 |
 | 4. Browser Enforcement | Not started. Chrome and Edge only |
 | 5. App Enforcement | Not started |
-| 6. Commitment Lock | Not started |
+| 6. Commitment Lock | Done. Blind code, uniform-time checks, and the edit window that serving a wait opens |
 | 7. Persistence Layer | Not started |
 | 8. Custom Uninstaller | Not started |
 | 9. Daily Task List | Done. Domain, storage, and endpoints |

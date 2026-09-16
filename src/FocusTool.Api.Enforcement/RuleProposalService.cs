@@ -52,12 +52,18 @@ public sealed class RuleProposalService
     private readonly IRuleStore _ruleStore;
     private readonly IUnlockRequestStore _requestStore;
     private readonly ITrustedClock _clock;
+    private readonly CommitmentLockService? _lock;
 
-    public RuleProposalService(IRuleStore ruleStore, IUnlockRequestStore requestStore, ITrustedClock clock)
+    public RuleProposalService(
+        IRuleStore ruleStore,
+        IUnlockRequestStore requestStore,
+        ITrustedClock clock,
+        CommitmentLockService? commitmentLock = null)
     {
         _ruleStore = ruleStore ?? throw new ArgumentNullException(nameof(ruleStore));
         _requestStore = requestStore ?? throw new ArgumentNullException(nameof(requestStore));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _lock = commitmentLock;
     }
 
     public Task<RuleSetSnapshot> GetCurrentAsync(CancellationToken cancellationToken = default) =>
@@ -97,6 +103,15 @@ public sealed class RuleProposalService
         }
 
         if (classification.AppliesImmediately)
+        {
+            return await ApplyAsync(proposed, baseVersion, classification, cancellationToken).ConfigureAwait(false);
+        }
+
+        // An open edit window is a wait already served, or a machine not yet locked
+        // for the first time. Either way the seven days do not apply again. Note
+        // that the forbidden check above still ran: permanent stays permanent even
+        // here, which is the one thing no window ever reopens.
+        if (_lock is not null && await _lock.IsEditingOpenAsync(cancellationToken).ConfigureAwait(false))
         {
             return await ApplyAsync(proposed, baseVersion, classification, cancellationToken).ConfigureAwait(false);
         }
@@ -145,6 +160,14 @@ public sealed class RuleProposalService
                 if (applied is ProposalResult.Applied)
                 {
                     await _requestStore.DeleteAsync(credited.Id, cancellationToken).ConfigureAwait(false);
+
+                    // The wait has been served, so editing opens for a while. This
+                    // is the point of the whole cycle: rules can now be changed
+                    // freely, and are re-locked by setting a new blind code.
+                    if (_lock is not null)
+                    {
+                        await _lock.OpenEditWindowAsync(cancellationToken).ConfigureAwait(false);
+                    }
                 }
 
                 return applied;

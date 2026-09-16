@@ -66,4 +66,30 @@ public sealed record ApiStatus(
     DateTimeOffset? PendingTimeZoneAdoptsAtTrustedUtc,
     string ServiceVersion);
 
+public sealed record ApiLockState(
+    bool CodeIsSet,
+    bool EditWindowOpen,
+    DateTimeOffset? EditWindowClosesAtTrustedUtc);
+
+/// <summary>
+/// A submitted code.
+/// </summary>
+/// <remarks>
+/// Never logged, never echoed, and never returned in any response. It exists in
+/// memory for as long as one request takes and no longer. Note honestly that
+/// neither a .NET string nor a JavaScript one can be reliably wiped, so short
+/// lifetime is the mitigation rather than erasure.
+/// </remarks>
+public sealed record ApiSetCode(string Code);
+
+/// <summary>
+/// The outcome of an attempt, and deliberately nothing else.
+/// </summary>
+/// <remarks>
+/// No attempt count, no remaining tries, no indication of how close it was, and no
+/// hint as to whether a code is even set. All of those are information the brief
+/// requires not to leak.
+/// </remarks>
+public sealed record ApiCodeAttemptResult(bool Accepted);
+
 public sealed record ApiProblem(string Title, int Status, string? Detail = null);

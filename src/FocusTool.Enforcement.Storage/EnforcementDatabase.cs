@@ -81,6 +81,14 @@ public sealed class EnforcementDatabase
                 high_water_utc TEXT    NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS commitment_lock (
+                id                    INTEGER PRIMARY KEY CHECK (id = 1),
+                hash                  BLOB    NULL,
+                salt                  BLOB    NULL,
+                iterations            INTEGER NOT NULL DEFAULT 0,
+                edit_window_closes_at TEXT    NULL
+            );
+
             CREATE TABLE IF NOT EXISTS unlock_request (
                 id                        TEXT    PRIMARY KEY,
                 proposed_rules_json       TEXT    NOT NULL,
