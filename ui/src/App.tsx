@@ -5,6 +5,9 @@ import { Disconnected } from "./components";
 import { Now } from "./screens/Now";
 import { Lock } from "./screens/Lock";
 import { Rules } from "./screens/Rules";
+import { Timer } from "./screens/Timer";
+import { Calendar } from "./screens/Calendar";
+import { Insight } from "./screens/Insight";
 
 export default function App() {
   const [status, setStatus] = useState<Status | null>(null);
@@ -45,29 +48,16 @@ export default function App() {
           <Now />
         ) : screen === "rules" ? (
           <Rules />
-        ) : screen === "lock" ? (
-          <Lock status={status} />
+        ) : screen === "timer" ? (
+          <Timer />
+        ) : screen === "calendar" ? (
+          <Calendar />
+        ) : screen === "insight" ? (
+          <Insight />
         ) : (
-          <NotBuilt screen={screen} />
+          <Lock />
         )}
       </main>
     </div>
-  );
-}
-
-function NotBuilt({ screen }: { screen: Screen }) {
-  return (
-    <section className="panel">
-      <header>
-        <span className="label">{screen}</span>
-        <span className="chip">Next</span>
-      </header>
-      <div className="body">
-        <p className="prose" style={{ margin: 0 }}>
-          Not built yet. Now, Rules and Lock come first because they carry the behaviour that
-          the design could not express on its own.
-        </p>
-      </div>
-    </section>
   );
 }

@@ -25,14 +25,28 @@ function serviceState(status: Status | null): { text: string; tone: string } {
     : { text: "Running · not enforcing", tone: "var(--amber)" };
 }
 
-function timeState(status: Status | null): { text: string; tone: string } {
+function timeState(status: Status | null): { text: string; tone: string; title?: string } {
   if (!status) return { text: "—", tone: "var(--text-4)" };
 
   if (status.trustedTime !== "trusted") {
     // Not "paused". The remote store measures the wait on its own clock, so time
     // keeps passing whether or not this machine can see it. What is unknown here is
     // the current reading, not whether the clock is running.
-    return { text: "Unconfirmed", tone: "var(--amber)" };
+    //
+    // The two halves behave differently while this lasts, and the difference is
+    // worth stating outright rather than leaving to be discovered: a wait is
+    // unaffected, a schedule is running on a clock this machine controls.
+    return {
+      text: "Unconfirmed",
+      tone: "var(--amber)",
+      title:
+        "This machine cannot confirm the time right now.\n\n"
+        + "Waits are unaffected. They are measured by the server, so they keep "
+        + "running whether or not this machine is online.\n\n"
+        + "Scheduled windows are running on this machine's own clock until the "
+        + "time is confirmed again. Every minute of that is recorded in the "
+        + "Insight Log, along with how far the clock turned out to be off.",
+    };
   }
 
   return { text: `Trusted · ${status.agreeingTimeSources}`, tone: "var(--ok)" };
@@ -117,7 +131,7 @@ export function Chrome({
         }}
       >
         <Stat k="Service" v={service.text} tone={service.tone} />
-        <Stat k="Time" v={time.text} tone={time.tone} />
+        <Stat k="Time" v={time.text} tone={time.tone} title={time.title} />
         <Stat
           k="Zone"
           v={status?.effectiveTimeZone ?? "—"}

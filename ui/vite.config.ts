@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type ProxyOptions } from "vite";
 
 /**
  * The service's bearer token lives in ProgramData and is readable only by
@@ -37,12 +37,10 @@ function readToken(): string | null {
 export default defineConfig(() => {
   const token = readToken();
 
-  const withToken = {
+  const withToken: ProxyOptions = {
     target: SERVICE,
     changeOrigin: false,
-    configure: (proxy: {
-      on: (event: string, cb: (proxyReq: { setHeader: (k: string, v: string) => void }) => void) => void;
-    }) => {
+    configure: (proxy) => {
       proxy.on("proxyReq", (proxyReq) => {
         if (token) proxyReq.setHeader("Authorization", `Bearer ${token}`);
       });

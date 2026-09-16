@@ -19,13 +19,12 @@ import {
   getLock,
   getUnlockRequests,
   type LockState,
-  type Status,
   type UnlockRequest,
 } from "../api";
 import { Chip, Digit, Empty, Panel, Row } from "../components";
 import { shortUtc, splitDuration } from "../time";
 
-export function Lock({ status }: { status: Status | null }) {
+export function Lock() {
   const [requests, setRequests] = useState<UnlockRequest[] | null>(null);
   const [lock, setLock] = useState<LockState | null>(null);
 

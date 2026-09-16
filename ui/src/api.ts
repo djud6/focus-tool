@@ -28,13 +28,14 @@ export type TimeWindow = S["TimeWindow"];
 
 /** The service is not running, or refused the call. Carries enough to show why. */
 export class ServiceError extends Error {
-  constructor(
-    message: string,
-    readonly status: number | null,
-    readonly detail?: string,
-  ) {
+  readonly status: number | null;
+  readonly detail?: string;
+
+  constructor(message: string, status: number | null, detail?: string) {
     super(message);
     this.name = "ServiceError";
+    this.status = status;
+    this.detail = detail;
   }
 }
 
