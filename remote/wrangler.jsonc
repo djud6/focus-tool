@@ -7,9 +7,9 @@
     {
       "binding": "DB",
       "database_name": "focus-tool-remote",
-      // Filled in by `wrangler d1 create focus-tool-remote` once signed in.
-      // A placeholder is enough for local development and tests.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Created with `wrangler d1 create focus-tool-remote`. Not a secret.
+      // Local development and tests use a local copy, never this database.
+      "database_id": "d1d25570-ca3a-4fbd-bf99-9502e7ed8376",
       "migrations_dir": "migrations"
     }
   ]

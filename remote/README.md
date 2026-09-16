@@ -34,26 +34,55 @@ npm run typecheck
 
 ## Deploy
 
-Needs `wrangler login` first.
+**Already deployed** to `https://focus-tool-remote.focus-tool-remote.workers.dev`,
+with its D1 database created and migrated. The steps below are for redeploying or
+setting up again from scratch. All of them need `wrangler login` first.
 
 ```powershell
 npx wrangler d1 create focus-tool-remote
 ```
 
-Copy the `database_id` it prints into `wrangler.jsonc`, replacing the placeholder.
+Copy the `database_id` it prints into `wrangler.jsonc`. It is not a secret.
 
 ```powershell
 npx wrangler d1 migrations apply focus-tool-remote --remote
-npx wrangler secret put API_SECRET
 npm run deploy
 ```
 
-For the secret, use a long random value, and put the same value into the local
-service's configuration. Generate one with a cryptographic random source, not
-`Get-Random`, which is predictable:
+Deploying before the secret exists is safe. With no secret the Worker refuses
+every request with 503, so there is no moment where it is open.
+
+### Setting the secret
+
+Two traps here, both hit for real while deploying this. Avoid both.
+
+1. **Do not use the static `RandomNumberGenerator.GetBytes(48)`.** It does not
+   exist in Windows PowerShell 5.1. It fails, the variable ends up empty, and an
+   empty secret gets uploaded. The Worker treats empty as unconfigured and fails
+   closed, so nothing opens, but nothing works either.
+2. **Do not pipe the secret into `wrangler secret put`.** PowerShell appends a
+   line break when piping to a program, the stored secret silently gains it, and
+   every correct request is then refused with 401.
+
+This works in Windows PowerShell 5.1 and PowerShell 7. It generates the secret,
+checks it, writes the local service configuration, and uploads the exact value
+through a temporary file that is always deleted:
 
 ```powershell
-[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$bytes = New-Object byte[] 48
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes); $rng.Dispose()
+$secret = [Convert]::ToBase64String($bytes)
+if ($secret.Length -ne 64) { throw "Secret generation failed." }
+
+$config = @{ FocusTool = @{ Remote = @{
+    BaseUrl = "https://focus-tool-remote.focus-tool-remote.workers.dev"
+    Secret  = $secret } } } | ConvertTo-Json -Depth 4
+[IO.File]::WriteAllText("C:\ProgramData\FocusTool\remote.json", $config)
+
+$tmp = Join-Path $env:TEMP ("ft-secret-" + [guid]::NewGuid().ToString("N") + ".json")
+[IO.File]::WriteAllText($tmp, (@{ API_SECRET = $secret } | ConvertTo-Json -Compress))
+try { npx wrangler secret bulk $tmp } finally { Remove-Item -Force $tmp }
 ```
 
 ## Connecting the local service

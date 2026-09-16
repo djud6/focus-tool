@@ -25,7 +25,7 @@ test virtual machine, and the remote state store needs a Cloudflare sign-in.
 | 0. Separation guard | Done. Banned symbols, architecture tests, and a test that proves a violation fails the build |
 | 1. Rule Engine & Store | Done. Domain model, change classifier, and SQLite store with append-only revisions |
 | 2. Trusted Time | Done. Agreement, monotonic clock, countdown accounting, and network sources. Verified live |
-| 3. Remote State Store | Built and integrated. Verified end to end against the Worker running locally. Not deployed: needs `wrangler login` |
+| 3. Remote State Store | Deployed to Cloudflare and verified live end to end |
 | 4. Browser Enforcement | Not started. Chrome and Edge only |
 | 5. App Enforcement | Not started |
 | 6. Commitment Lock | Done. Blind code, uniform-time checks, and the edit window that serving a wait opens |

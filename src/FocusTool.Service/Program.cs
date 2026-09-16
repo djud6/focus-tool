@@ -9,6 +9,19 @@ using FocusTool.Time;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// The remote store's address and shared secret, written during deployment (see
+// remote/README.md). Read from ProgramData rather than the repository because it
+// holds the secret. Environment variables are re-applied afterwards so they still
+// win, which is how tests and one-off runs point the service somewhere else.
+builder.Configuration.AddJsonFile(
+    Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        "FocusTool",
+        "remote.json"),
+    optional: true,
+    reloadOnChange: false);
+builder.Configuration.AddEnvironmentVariables();
+
 // Loopback only, on a fixed port so the UI and the contract agree without
 // discovery. Binding anything else would put the rules on the network.
 builder.WebHost.UseUrls("http://127.0.0.1:47810");
@@ -54,7 +67,11 @@ if (remoteConfigured)
     builder.Services.AddSingleton<IUnlockAuthority>(services => new RemoteUnlockAuthority(
         new Uri(remoteUrl!),
         remoteSecret!,
-        DeviceIdentity.LoadOrCreate(),
+        // Overridable so verification runs against the live store use a throwaway
+        // device and never write test events into the real device's history.
+        builder.Configuration["FocusTool:Remote:DeviceId"] is { Length: >= 8 } overrideId
+            ? overrideId
+            : DeviceIdentity.LoadOrCreate(),
         services.GetRequiredService<IUnlockRequestStore>()));
 }
 else
