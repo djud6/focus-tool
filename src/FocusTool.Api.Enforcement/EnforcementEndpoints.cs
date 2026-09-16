@@ -2,6 +2,7 @@ using System.Reflection;
 // Aliased because "FocusTool.Enforcement" and this project's own
 // "FocusTool.Api.Enforcement" are otherwise ambiguous from inside this namespace.
 using EnforcementLock = FocusTool.Enforcement.CommitmentLock;
+using EnforcementSwitch = FocusTool.Enforcement.EnforcementSwitch;
 using FocusTool.Core.Storage;
 using FocusTool.Time;
 using Microsoft.AspNetCore.Builder;
@@ -43,12 +44,12 @@ public static class EnforcementEndpoints
         return routes;
     }
 
-    private static IResult GetStatus(ITrustedClock clock)
+    private static IResult GetStatus(ITrustedClock clock, EnforcementSwitch enforcement)
     {
         var status = clock.Status;
 
         return Results.Ok(new ApiStatus(
-            EnforcementActive: true,
+            EnforcementActive: enforcement.Enabled,
             TrustedTime: status.State == TrustedTimeState.Trusted ? "trusted" : "untrusted",
             TrustedNowUtc: clock.TryGetNowUtc(),
             AgreeingTimeSources: status.AgreeingSources,

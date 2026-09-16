@@ -96,6 +96,7 @@ var enforcementOptions = new FocusTool.Enforcement.Windows.EnforcementOptions
 };
 
 builder.Services.AddSingleton(enforcementOptions);
+builder.Services.AddSingleton(new FocusTool.Enforcement.EnforcementSwitch(enforcementOptions.Enabled));
 builder.Services.AddSingleton<FocusTool.Enforcement.IPolicyRegistry, FocusTool.Enforcement.Windows.WindowsPolicyRegistry>();
 builder.Services.AddSingleton<FocusTool.Enforcement.IProcessController, FocusTool.Enforcement.Windows.WindowsProcessController>();
 builder.Services.AddSingleton<FocusTool.Enforcement.IBrowserClassifier, FocusTool.Enforcement.Windows.WindowsBrowserClassifier>();
