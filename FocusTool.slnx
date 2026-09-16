@@ -19,6 +19,7 @@
     <Project Path="tests/FocusTool.Architecture.Tests/FocusTool.Architecture.Tests.csproj" />
     <Project Path="tests/FocusTool.Core.Tests/FocusTool.Core.Tests.csproj" />
     <Project Path="tests/FocusTool.Enforcement.Storage.Tests/FocusTool.Enforcement.Storage.Tests.csproj" />
+    <Project Path="tests/FocusTool.Enforcement.Tests/FocusTool.Enforcement.Tests.csproj" />
     <Project Path="tests/FocusTool.Insight.Tests/FocusTool.Insight.Tests.csproj" />
     <Project Path="tests/FocusTool.Personal.Tests/FocusTool.Personal.Tests.csproj" />
     <Project Path="tests/FocusTool.Time.Tests/FocusTool.Time.Tests.csproj" />

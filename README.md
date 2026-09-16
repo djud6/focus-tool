@@ -26,8 +26,8 @@ test virtual machine, and the remote state store needs a Cloudflare sign-in.
 | 1. Rule Engine & Store | Done. Domain model, change classifier, and SQLite store with append-only revisions |
 | 2. Trusted Time | Done. Agreement, monotonic clock, countdown accounting, and network sources. Verified live |
 | 3. Remote State Store | Deployed to Cloudflare and verified live end to end |
-| 4. Browser Enforcement | Not started. Chrome and Edge only |
-| 5. App Enforcement | Not started |
+| 4. Browser Enforcement | Decision logic and policy generation done and tested. Registry adapter and VM check pending |
+| 5. App Enforcement | Reconciler logic done and tested. Process and classifier adapters and VM check pending |
 | 6. Commitment Lock | Done. Blind code, uniform-time checks, and the edit window that serving a wait opens |
 | 7. Persistence Layer | Not started |
 | 8. Custom Uninstaller | Not started |
