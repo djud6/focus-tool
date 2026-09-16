@@ -2,9 +2,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FocusTool.Enforcement\FocusTool.Enforcement.csproj" />
+    <ProjectReference Include="..\FocusTool.Time\FocusTool.Time.csproj" />
+    <ProjectReference Include="..\FocusTool.Core\FocusTool.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
     <PackageReference Include="System.Management" Version="10.0.12" />
   </ItemGroup>
 

@@ -71,7 +71,11 @@ public sealed class EnforcementReconciler
     {
         ArgumentNullException.ThrowIfNull(rules);
 
-        var plan = EnforcementPlan.For(rules, localNow);
+        // No trusted clock means schedules cannot be evaluated honestly, so fall to
+        // the most restrictive plan rather than guessing a window is open.
+        var plan = trustedNow is null
+            ? EnforcementPlan.FailClosed(rules)
+            : EnforcementPlan.For(rules, localNow);
 
         var browsersRepaired = await ReconcileBrowserPolicyAsync(rules, plan, trustedNow, cancellationToken)
             .ConfigureAwait(false);

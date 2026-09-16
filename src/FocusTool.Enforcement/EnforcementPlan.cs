@@ -99,6 +99,50 @@ public sealed record EnforcementPlan
         };
     }
 
+    /// <summary>
+    /// The most restrictive plan: everything ever restricted is blocked now.
+    /// </summary>
+    /// <remarks>
+    /// Used when trusted time is unavailable. A schedule is wall-clock, so without a
+    /// clock that can be trusted there is no honest way to say a window is open, and
+    /// guessing open is the wrong direction to be wrong in. So every scheduled target
+    /// is treated as closed and blocked alongside the always-blocked ones. Blocked and
+    /// permanent tiers never needed a clock, so they are unaffected. Restrictions
+    /// stay on through a time outage; they only ever get stricter, never looser.
+    /// </remarks>
+    public static EnforcementPlan FailClosed(RuleSet rules)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        var blockedSites = ImmutableArray.CreateBuilder<string>();
+        var blockedProcesses = ImmutableArray.CreateBuilder<string>();
+
+        foreach (var target in rules.Targets)
+        {
+            // A fully permitted target has no rule that restricts it. Anything else
+            // is restricted at some time, so during an outage it is blocked.
+            if (rules.PermittedMask(target).IsFull) continue;
+
+            switch (target.Kind)
+            {
+                case RuleKind.Website:
+                    blockedSites.Add(target.Pattern);
+                    break;
+                case RuleKind.Application:
+                    blockedProcesses.Add(target.Pattern);
+                    break;
+            }
+        }
+
+        return new EnforcementPlan
+        {
+            BlockedWebsites = Sorted(blockedSites),
+            BlockedProcesses = Sorted(blockedProcesses),
+            SafeSearchWebsites = [],
+            ScheduledWebsites = []
+        };
+    }
+
     /// <summary>The next instant at or after <paramref name="localNow"/> when the plan changes.</summary>
     /// <remarks>
     /// Lets the reconciliation loop wake exactly at a window boundary instead of

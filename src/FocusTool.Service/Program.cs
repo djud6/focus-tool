@@ -85,6 +85,27 @@ builder.Services.AddSingleton<RuleProposalService>();
 
 builder.Services.AddHostedService<TrustedTimeTicker>();
 
+// --- Enforcement. Off unless FocusTool:Enforcement:Enabled is true, so running the
+// service on a development machine never writes browser policy or kills a process. ---
+
+var enforcementOptions = new FocusTool.Enforcement.Windows.EnforcementOptions
+{
+    Enabled = builder.Configuration.GetValue("FocusTool:Enforcement:Enabled", false)
+};
+
+builder.Services.AddSingleton(enforcementOptions);
+builder.Services.AddSingleton<FocusTool.Enforcement.IPolicyRegistry, FocusTool.Enforcement.Windows.WindowsPolicyRegistry>();
+builder.Services.AddSingleton<FocusTool.Enforcement.IProcessController, FocusTool.Enforcement.Windows.WindowsProcessController>();
+builder.Services.AddSingleton<FocusTool.Enforcement.IBrowserClassifier, FocusTool.Enforcement.Windows.WindowsBrowserClassifier>();
+builder.Services.AddSingleton(services => new FocusTool.Enforcement.EnforcementReconciler(
+    services.GetRequiredService<FocusTool.Enforcement.IPolicyRegistry>(),
+    services.GetRequiredService<FocusTool.Enforcement.IProcessController>(),
+    services.GetRequiredService<FocusTool.Enforcement.IBrowserClassifier>(),
+    services.GetRequiredService<FocusTool.Contracts.Insight.IInsightSink>(),
+    // The extension update feed, served from the local API host on loopback.
+    "http://127.0.0.1:47810/ext/updates.xml"));
+builder.Services.AddHostedService<FocusTool.Enforcement.Windows.EnforcementLoop>();
+
 // --- Personal side. Separate databases, and no shared types with the above. ---
 
 var personalDatabase = new FocusTool.Personal.Storage.PersonalDatabase(
