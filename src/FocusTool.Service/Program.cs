@@ -31,6 +31,38 @@ builder.Services.AddSingleton<IRuleStore>(services =>
 builder.Services.AddSingleton<IUnlockRequestStore>(_ => new SqliteUnlockRequestStore(database));
 
 builder.Services.AddSingleton<ILockStore>(_ => new SqliteLockStore(database));
+
+// Who decides when a seven-day wait is served. The remote store when configured,
+// because a countdown on this machine can be edited by the person it restrains.
+// Local otherwise, so the tool works before the Worker is deployed.
+var remoteUrl = builder.Configuration["FocusTool:Remote:BaseUrl"];
+var remoteSecret = builder.Configuration["FocusTool:Remote:Secret"];
+var remoteConfigured = !string.IsNullOrWhiteSpace(remoteUrl) && !string.IsNullOrWhiteSpace(remoteSecret);
+
+if (string.IsNullOrWhiteSpace(remoteUrl) != string.IsNullOrWhiteSpace(remoteSecret))
+{
+    // Half-configured is a mistake made at install time, not an outage. Quietly
+    // falling back to the local countdown would silently downgrade the one
+    // protection this configuration exists to turn on, so refuse to start instead.
+    throw new InvalidOperationException(
+        "The remote store is half-configured. Set both FocusTool:Remote:BaseUrl and "
+        + "FocusTool:Remote:Secret, or neither.");
+}
+
+if (remoteConfigured)
+{
+    builder.Services.AddSingleton<IUnlockAuthority>(services => new RemoteUnlockAuthority(
+        new Uri(remoteUrl!),
+        remoteSecret!,
+        DeviceIdentity.LoadOrCreate(),
+        services.GetRequiredService<IUnlockRequestStore>()));
+}
+else
+{
+    builder.Services.AddSingleton<IUnlockAuthority>(services => new LocalUnlockAuthority(
+        services.GetRequiredService<IUnlockRequestStore>(),
+        services.GetRequiredService<ITrustedClock>()));
+}
 builder.Services.AddSingleton<CommitmentLockService>();
 builder.Services.AddSingleton<RuleProposalService>();
 
@@ -85,6 +117,18 @@ if (seeded > 0)
     app.Logger.LogInformation("Seeded {Count} permanent rule(s).", seeded);
 }
 
+if (remoteConfigured)
+{
+    app.Logger.LogInformation("Seven-day waits are measured by the remote store at {Url}.", remoteUrl);
+}
+else
+{
+    app.Logger.LogWarning(
+        "No remote store is configured, so seven-day waits are measured on this machine, where the "
+        + "countdown can be edited. Deploy the Worker in remote/ and set FocusTool:Remote:BaseUrl and "
+        + "FocusTool:Remote:Secret to close that.");
+}
+
 var token = ApiToken.LoadOrCreate(app.Logger);
 
 // Keeps other local processes and other users out. It does nothing against this
@@ -124,6 +168,34 @@ internal sealed class TrustedClockAdapter : FocusTool.Personal.IPersonalClock
     public TrustedClockAdapter(ITrustedClock clock) => _clock = clock;
 
     public DateTimeOffset? TryGetNowUtc() => _clock.TryGetNowUtc();
+}
+
+/// <summary>
+/// A stable, meaningless identifier for this installation, used by the remote store.
+/// </summary>
+/// <remarks>
+/// Random rather than derived from the machine or the user, so the server learns
+/// nothing about who or what it is talking to. Kept beside the API token.
+/// </remarks>
+internal static class DeviceIdentity
+{
+    public static string LoadOrCreate()
+    {
+        var path = Path.Combine(Path.GetDirectoryName(EnforcementDatabase.DefaultPath)!, "device-id");
+
+        if (File.Exists(path))
+        {
+            var existing = File.ReadAllText(path).Trim();
+            if (existing.Length >= 8) return existing;
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
+        var id = Guid.NewGuid().ToString("N");
+        File.WriteAllText(path, id);
+
+        return id;
+    }
 }
 
 internal static class ApiToken

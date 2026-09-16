@@ -25,7 +25,7 @@ test virtual machine, and the remote state store needs a Cloudflare sign-in.
 | 0. Separation guard | Done. Banned symbols, architecture tests, and a test that proves a violation fails the build |
 | 1. Rule Engine & Store | Done. Domain model, change classifier, and SQLite store with append-only revisions |
 | 2. Trusted Time | Done. Agreement, monotonic clock, countdown accounting, and network sources. Verified live |
-| 3. Remote State Store | Not started. Moved up from position 8 |
+| 3. Remote State Store | Built and integrated. Verified end to end against the Worker running locally. Not deployed: needs `wrangler login` |
 | 4. Browser Enforcement | Not started. Chrome and Edge only |
 | 5. App Enforcement | Not started |
 | 6. Commitment Lock | Done. Blind code, uniform-time checks, and the edit window that serving a wait opens |
@@ -96,6 +96,24 @@ having no endpoint that can loosen a restriction rather than from the token.
 
 To point it at a scratch database instead of the real one, set
 `FocusTool__DatabasePath`.
+
+### Measuring waits remotely
+
+Without further configuration, seven-day waits are measured on this machine,
+where the countdown can be edited, and the service logs a warning saying so.
+Once the Worker in [remote/](remote/) is deployed, set both of these and the
+server decides instead:
+
+```powershell
+$env:FocusTool__Remote__BaseUrl = "https://focus-tool-remote.<your-subdomain>.workers.dev"
+$env:FocusTool__Remote__Secret  = "<the same API_SECRET given to the Worker>"
+```
+
+Setting only one of them stops the service from starting. That is deliberate:
+a half-finished configuration silently falling back to the local countdown
+would quietly disable the protection it was meant to switch on.
+
+If the Worker cannot be reached, waits pause and restrictions stay on.
 
 ## Checking the clock
 

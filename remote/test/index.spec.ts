@@ -1,7 +1,7 @@
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { handle, REQUIRED_SECONDS, type Env } from "../src/index";
+import { handle, REQUIRED_SECONDS, type Env } from "../src/store";
 
 const SECRET = "test-secret";
 const DAY = 24 * 60 * 60 * 1000;
@@ -264,5 +264,18 @@ describe("wiring", () => {
     expect(res.status).toBe(200);
     const body = await res.json<{ utc: string }>();
     expect(Number.isNaN(Date.parse(body.utc))).toBe(false);
+  });
+});
+
+describe("entry module", () => {
+  /**
+   * The Workers runtime treats every named export of the entry module as a possible
+   * entry point and refuses to start if one is not a handler. A helper exported from
+   * here once passed every test above and then stopped the real runtime. This keeps
+   * that from happening again silently.
+   */
+  it("exports nothing but the default handler", async () => {
+    const entry = await import("../src/index");
+    expect(Object.keys(entry)).toEqual(["default"]);
   });
 });

@@ -56,19 +56,26 @@ public sealed class RuleProposalService
     private readonly ITrustedClock _clock;
     private readonly CommitmentLockService? _lock;
     private readonly IInsightSink? _insight;
+    private readonly IUnlockAuthority _authority;
 
+    /// <param name="authority">
+    /// What decides when a wait is served. Defaults to measuring on this machine;
+    /// the remote store replaces it once deployed.
+    /// </param>
     public RuleProposalService(
         IRuleStore ruleStore,
         IUnlockRequestStore requestStore,
         ITrustedClock clock,
         CommitmentLockService? commitmentLock = null,
-        IInsightSink? insight = null)
+        IInsightSink? insight = null,
+        IUnlockAuthority? authority = null)
     {
         _ruleStore = ruleStore ?? throw new ArgumentNullException(nameof(ruleStore));
         _requestStore = requestStore ?? throw new ArgumentNullException(nameof(requestStore));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _lock = commitmentLock;
         _insight = insight;
+        _authority = authority ?? new LocalUnlockAuthority(requestStore, clock);
     }
 
     public Task<RuleSetSnapshot> GetCurrentAsync(CancellationToken cancellationToken = default) =>
@@ -168,7 +175,12 @@ public sealed class RuleProposalService
             var credited = await CreditAsync(pending, cancellationToken).ConfigureAwait(false);
 
             // The wait is served. Re-submitting the same proposal now applies it.
-            if (TimeSpan.FromSeconds(credited.ElapsedSeconds) >= UnlockCountdown.Required)
+            //
+            // Asked as its own question, never read off the cached elapsed figure.
+            // With the remote store, that figure is display only: trusting it while
+            // the server was unreachable would apply a change the server never
+            // confirmed, which is the one thing the remote store exists to prevent.
+            if (await _authority.IsServedAsync(credited, cancellationToken).ConfigureAwait(false))
             {
                 var applied = await ApplyAsync(proposed, baseVersion, classification, cancellationToken)
                     .ConfigureAwait(false);
@@ -176,6 +188,11 @@ public sealed class RuleProposalService
                 if (applied is ProposalResult.Applied)
                 {
                     await _requestStore.DeleteAsync(credited.Id, cancellationToken).ConfigureAwait(false);
+
+                    // Spent after the local change succeeds, not before. If this
+                    // fails, the stale served request left on the server authorises
+                    // nothing new: resubmitting the same rules is already unchanged.
+                    await _authority.ConsumedAsync(credited, cancellationToken).ConfigureAwait(false);
                     await RecordAsync(EnforcementInsightKinds.UnlockRequestCompleted, cancellationToken)
                         .ConfigureAwait(false);
 
@@ -214,6 +231,10 @@ public sealed class RuleProposalService
             LastCreditedTrustedUtc: now);
 
         await _requestStore.SaveAsync(request, cancellationToken).ConfigureAwait(false);
+
+        // With the remote store this opens, or replaces, the request on the server,
+        // which starts its wait on the server's clock from this moment.
+        await _authority.OpenedAsync(request, cancellationToken).ConfigureAwait(false);
 
         // A replacement is recorded as an edit rather than a fresh request. Counting
         // it as new would let tweaking one request twice look like three separate
@@ -279,12 +300,16 @@ public sealed class RuleProposalService
     /// </remarks>
     public async Task<bool> AbandonRequestAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var existing = await _requestStore.GetAsync(id, cancellationToken).ConfigureAwait(false);
+        if (existing is null) return false;
+
         var removed = await _requestStore.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
 
         // One of the more telling signals the scoreboard has: an urge that passed
         // on its own before the seven days were up.
         if (removed)
         {
+            await _authority.AbandonedAsync(existing, cancellationToken).ConfigureAwait(false);
             await RecordAsync(EnforcementInsightKinds.UnlockRequestAbandoned, cancellationToken).ConfigureAwait(false);
         }
 
@@ -321,38 +346,8 @@ public sealed class RuleProposalService
     /// for a week arrived at one enormous credit, which the single-credit cap would
     /// then clip. Frequent small credits are never clipped.
     /// </remarks>
-    public async Task<PendingUnlockRequest> CreditAsync(
+    public Task<PendingUnlockRequest> CreditAsync(
         PendingUnlockRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        var now = _clock.TryGetNowUtc();
-
-        // Time is not trusted, so the countdown pauses. Restrictions stay on.
-        if (now is not { } trustedNow) return request;
-
-        var countdown = new UnlockCountdown
-        {
-            Elapsed = TimeSpan.FromSeconds(request.ElapsedSeconds),
-            LastCreditedTrustedUtc = request.LastCreditedTrustedUtc
-        };
-
-        var outcome = countdown.Credit(trustedNow);
-
-        if (outcome.Credited == TimeSpan.Zero
-            && outcome.Countdown.LastCreditedTrustedUtc == request.LastCreditedTrustedUtc)
-        {
-            return request;
-        }
-
-        var updated = request with
-        {
-            ElapsedSeconds = (long)outcome.Countdown.Elapsed.TotalSeconds,
-            LastCreditedTrustedUtc = outcome.Countdown.LastCreditedTrustedUtc,
-            RequestedAtTrustedUtc = request.RequestedAtTrustedUtc ?? trustedNow
-        };
-
-        await _requestStore.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
-
-        return updated;
-    }
+        CancellationToken cancellationToken = default) =>
+        _authority.RefreshAsync(request, cancellationToken);
 }

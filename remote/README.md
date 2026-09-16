@@ -56,6 +56,19 @@ service's configuration. Generate one with a cryptographic random source, not
 [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
 ```
 
+## Connecting the local service
+
+See "Measuring waits remotely" in the top-level README. In short, set
+`FocusTool__Remote__BaseUrl` and `FocusTool__Remote__Secret` on the service.
+The service only ever asks the server questions. It never tells it how long
+anything has taken, and it treats every failure as "not served".
+
+## Layout
+
+`src/index.ts` holds only the default export. The Workers runtime treats every
+named export of the entry module as a possible entry point and refuses to start
+otherwise, which a test now guards. The logic is in `src/store.ts`.
+
 ## Routes
 
 Every route needs `Authorization: Bearer <API_SECRET>`.
