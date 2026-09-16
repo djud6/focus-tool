@@ -1,0 +1,361 @@
+/**
+ * RULES — the current rules, and the editor that tells you what a change costs
+ * before you commit to it.
+ *
+ * The editor is the best idea in the design, wired to the classify endpoint. It
+ * answers as you type and records nothing, so opening it and closing it can never
+ * reset a countdown. Submitting is the only thing that changes anything, and even
+ * then the service decides the outcome, not this screen.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  classify,
+  getRules,
+  propose,
+  type ChangeClassification,
+  type Rule,
+  type RuleSetSnapshot,
+} from "../api";
+import { Chip, Empty, Panel, Row } from "../components";
+
+type Tier = "scheduled" | "blocked" | "permanent";
+
+const TIER_TONE: Record<string, "on" | "stop" | "closed"> = {
+  scheduled: "on",
+  blocked: "stop",
+  permanent: "closed",
+};
+
+export function Rules() {
+  const [snapshot, setSnapshot] = useState<RuleSetSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function refresh() {
+    setSnapshot(await getRules());
+  }
+
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  return (
+    <div className="stack">
+      <Panel
+        title="Tightening asymmetry"
+        footnote="Permanent tier is closed. Not user-assignable, no in-app removal path"
+      >
+        <div className="screen-split" style={{ gap: 14 }}>
+          <Row k="TIGHTEN">
+            <span style={{ color: "var(--ok)" }}>Instant, free</span>
+          </Row>
+          <Row k="LOOSEN">
+            <span style={{ color: "var(--amber)" }}>Request, then seven days</span>
+          </Row>
+        </div>
+      </Panel>
+
+      <Panel
+        title="Rules"
+        aside={snapshot ? <Chip>{`${snapshot.rules.length}`}</Chip> : undefined}
+      >
+        {snapshot === null ? (
+          <Empty>Loading</Empty>
+        ) : snapshot.rules.length === 0 ? (
+          <Empty>No rules yet</Empty>
+        ) : (
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr>
+                  {["Pattern", "Tier", "Window", "Safe search"].map((h) => (
+                    <th
+                      key={h}
+                      style={{
+                        textAlign: "left",
+                        fontSize: 9.5,
+                        letterSpacing: "0.18em",
+                        textTransform: "uppercase",
+                        color: "var(--text-4)",
+                        fontWeight: 600,
+                        padding: "8px 10px",
+                        borderBottom: "1px solid var(--line-2)",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {snapshot.rules.map((rule) => (
+                  <tr key={rule.id}>
+                    <Td>{rule.pattern}</Td>
+                    <Td>
+                      <Chip tone={TIER_TONE[rule.tier] ?? "plain"}>{rule.tier}</Chip>
+                    </Td>
+                    <Td>
+                      {rule.windows.length === 0 ? (
+                        <span className="dim">—</span>
+                      ) : (
+                        rule.windows
+                          .map((w) => `${w.day.slice(0, 3)} ${w.start}–${w.end}`)
+                          .join(", ")
+                      )}
+                    </Td>
+                    <Td>{rule.safeSearch ? <Chip tone="on">On</Chip> : <span className="dim">—</span>}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      {snapshot ? (
+        <RuleEditor
+          snapshot={snapshot}
+          onApplied={() => {
+            setError(null);
+            void refresh();
+          }}
+          onError={setError}
+        />
+      ) : null}
+
+      {error ? (
+        <Panel title="Could not submit" warn>
+          <p className="prose" style={{ margin: 0 }}>
+            {error}
+          </p>
+        </Panel>
+      ) : null}
+    </div>
+  );
+}
+
+function Td({ children }: { children: React.ReactNode }) {
+  return (
+    <td
+      style={{
+        padding: "9px 10px",
+        borderBottom: "1px solid var(--line-1)",
+        color: "var(--text-1)",
+        fontSize: 11.5,
+      }}
+    >
+      {children}
+    </td>
+  );
+}
+
+/**
+ * The editor. Adding a rule is a tightening and applies at once; anything that
+ * would permit something new becomes a request. The preview says which, in the
+ * service's own words, before you press anything.
+ */
+function RuleEditor({
+  snapshot,
+  onApplied,
+  onError,
+}: {
+  snapshot: RuleSetSnapshot;
+  onApplied: () => void;
+  onError: (message: string) => void;
+}) {
+  const [pattern, setPattern] = useState("");
+  const [tier, setTier] = useState<Tier>("blocked");
+  const [from, setFrom] = useState("19:00");
+  const [to, setTo] = useState("22:00");
+  const [preview, setPreview] = useState<ChangeClassification | null>(null);
+  const [busy, setBusy] = useState(false);
+  const debounce = useRef<number | undefined>(undefined);
+
+  const proposed = useMemo<Rule[] | null>(() => {
+    const trimmed = pattern.trim().toLowerCase();
+    if (!trimmed) return null;
+
+    const rule: Rule = {
+      id: `ui-${trimmed}`,
+      kind: trimmed.endsWith(".exe") ? "application" : "website",
+      pattern: trimmed,
+      tier,
+      windows:
+        tier === "scheduled"
+          ? [{ day: "monday", start: from, end: to }]
+          : [],
+      safeSearch: false,
+      budgetMinutes: null,
+      createdAtUtc: new Date().toISOString(),
+    };
+
+    return [...snapshot.rules, rule];
+  }, [pattern, tier, from, to, snapshot]);
+
+  // Debounced so it answers as you type without a request per keystroke. It
+  // records nothing, so calling it often is free.
+  useEffect(() => {
+    window.clearTimeout(debounce.current);
+
+    if (!proposed) {
+      setPreview(null);
+      return;
+    }
+
+    debounce.current = window.setTimeout(() => {
+      void classify(proposed, snapshot.version).then(setPreview).catch(() => setPreview(null));
+    }, 250);
+
+    return () => window.clearTimeout(debounce.current);
+  }, [proposed, snapshot.version]);
+
+  const loosening = preview?.outcome === "loosening";
+  const forbidden = preview?.outcome === "forbidden";
+
+  async function submit() {
+    if (!proposed) return;
+    setBusy(true);
+    try {
+      const result = await propose(proposed, snapshot.version);
+      if (result.status === "conflict") {
+        onError(result.message);
+      } else {
+        setPattern("");
+        onApplied();
+      }
+    } catch (e) {
+      onError(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel
+      title="New rule"
+      warn={loosening || forbidden}
+      aside={
+        preview ? (
+          <Chip tone={forbidden ? "stop" : loosening ? "warn" : "on"}>{preview.outcome}</Chip>
+        ) : undefined
+      }
+      footnote={
+        loosening
+          ? "Loosening requires the wait. Nothing is recorded until you submit"
+          : "Tightening is instant and free"
+      }
+    >
+      <div className="stack">
+        <div>
+          <label className="label" htmlFor="rule-pattern">
+            URL pattern or process name
+          </label>
+          <input
+            id="rule-pattern"
+            className="input"
+            style={{ marginTop: 6 }}
+            placeholder="youtube.com  ·  reddit.com/r/all  ·  steam.exe"
+            value={pattern}
+            onChange={(e) => setPattern(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <span className="label">Tier</span>
+          <div className="cluster" style={{ marginTop: 6 }}>
+            {(["scheduled", "blocked"] as Tier[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTier(t)}
+                style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }}
+              >
+                <Chip tone={tier === t ? "on" : "plain"}>{t}</Chip>
+              </button>
+            ))}
+            <span title="Seeded by the system for adult content. Not assignable here, by design.">
+              <Chip tone="closed">Permanent — closed</Chip>
+            </span>
+          </div>
+        </div>
+
+        {tier === "scheduled" ? (
+          <div>
+            <span className="label">Window — wall clock</span>
+            <div className="cluster" style={{ marginTop: 6, flexWrap: "nowrap" }}>
+              <input
+                id="rule-from"
+                className="input"
+                style={{ width: 96 }}
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+              <span className="dim">→</span>
+              <input
+                id="rule-to"
+                className="input"
+                style={{ width: 96 }}
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {preview ? (
+          <div
+            style={{
+              border: `1px solid ${
+                forbidden ? "var(--alert-line)" : loosening ? "var(--amber-line)" : "var(--accent-line)"
+              }`,
+              background: forbidden ? "transparent" : loosening ? "var(--amber-bg)" : "var(--accent-bg)",
+              padding: "11px 12px",
+            }}
+          >
+            <div
+              className="label"
+              style={{
+                color: forbidden ? "var(--alert)" : loosening ? "var(--amber)" : "var(--accent)",
+              }}
+            >
+              What this rule will do
+            </div>
+            {preview.reasons.length === 0 ? (
+              <p className="prose" style={{ margin: "7px 0 0", color: "var(--text-0)" }}>
+                Nothing changes.
+              </p>
+            ) : (
+              preview.reasons.map((reason, i) => (
+                <p
+                  key={`${reason.kind}-${i}`}
+                  className="prose"
+                  style={{ margin: "7px 0 0", color: "var(--text-0)" }}
+                >
+                  {reason.description}
+                </p>
+              ))
+            )}
+            {preview.requiresWait ? (
+              <p className="prose" style={{ margin: "9px 0 0", color: "var(--amber)" }}>
+                This starts a {preview.waitDays ?? 7} day wait. Editing the request later restarts it.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        <button
+          type="button"
+          className={loosening ? "btn ghost" : "btn"}
+          disabled={!proposed || busy || forbidden}
+          onClick={() => void submit()}
+        >
+          {forbidden
+            ? "Refused"
+            : loosening
+              ? "Request — starts a seven day wait"
+              : "Apply now"}
+        </button>
+      </div>
+    </Panel>
+  );
+}

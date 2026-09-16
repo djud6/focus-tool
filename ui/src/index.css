@@ -1,0 +1,405 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Design tokens, taken from the Follow-Through design export.
+
+   One lightness ladder at oklch hue 270, chroma 0.004: a near-neutral grey
+   with a faint cool cast. Three chromatic families, used sparingly. Borders
+   are 1px solid everywhere. No radius, no shadow, anywhere, deliberately.
+
+   Two deviations from the export, both agreed:
+     - base row text is 12px rather than 10.5px, since this is read daily.
+       Labels stay at 10px, where tiny-and-spaced is the whole identity.
+     - an amber family for "paused" and "not enforcing", states the running
+       service has and the mockup had no way to show.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Public+Sans:wght@400;500&display=swap");
+
+:root {
+  --bg-0: oklch(0.155 0.004 270);
+  --bg-1: oklch(0.175 0.004 270);
+  --bg-2: oklch(0.195 0.004 270);
+  --bg-3: oklch(0.21 0.004 270);
+
+  --line-1: oklch(0.24 0.004 270);
+  --line-2: oklch(0.28 0.004 270);
+  --line-3: oklch(0.33 0.004 270);
+  --line-4: oklch(0.4 0.004 270);
+
+  --text-4: oklch(0.45 0.004 270);
+  --text-3: oklch(0.6 0.004 270);
+  --text-2: oklch(0.68 0.004 270);
+  --text-1: oklch(0.72 0.004 270);
+  --text-0: oklch(0.86 0.004 270);
+  --text-hi: oklch(0.92 0.004 270);
+
+  --accent: oklch(0.7 0.04 230);
+  --accent-line: oklch(0.45 0.05 230);
+  --accent-bg: oklch(0.26 0.02 230);
+
+  --alert: oklch(0.72 0.14 35);
+  --alert-line: oklch(0.44 0.05 35);
+
+  --amber: oklch(0.9 0.02 60);
+  --amber-line: oklch(0.44 0.05 60);
+  --amber-bg: oklch(0.22 0.02 60);
+
+  --ok: oklch(0.72 0.14 145);
+
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --sans: "Public Sans", system-ui, -apple-system, sans-serif;
+
+  --s-1: 6px;
+  --s-2: 10px;
+  --s-3: 12px;
+  --s-4: 14px;
+  --s-5: 20px;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-0);
+  color: var(--text-1);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Shared idioms ─────────────────────────────────────────────────────── */
+
+.label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.prose {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
+  color: var(--text-2);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.dim {
+  color: var(--text-4);
+}
+
+/* Panel: 1px edge, spaced uppercase header, optional dimmed footnote. */
+.panel {
+  border: 1px solid var(--line-3);
+  background: var(--bg-1);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  border-bottom: 1px solid var(--line-2);
+  background: var(--bg-2);
+}
+
+.panel > .body {
+  padding: var(--s-4);
+  min-width: 0;
+}
+
+.panel > footer {
+  padding: 8px var(--s-4);
+  border-top: 1px solid var(--line-2);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+
+.panel.warn {
+  border-color: var(--amber-line);
+}
+.panel.warn > header {
+  background: var(--amber-bg);
+  border-bottom-color: var(--amber-line);
+}
+.panel.warn > header .label {
+  color: var(--amber);
+}
+
+/* Label-left, value-right row. */
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-1);
+  min-width: 0;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row > .k {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.row > .v {
+  font-size: 12px;
+  color: var(--text-0);
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Chips carry state. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 3px 8px;
+  border: 1px solid var(--line-3);
+  background: var(--bg-2);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.chip.on {
+  border-color: var(--accent-line);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.chip.warn {
+  border-color: var(--amber-line);
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+.chip.stop {
+  border-color: var(--alert-line);
+  color: var(--alert);
+  background: transparent;
+}
+.chip.ok {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: transparent;
+}
+.chip.closed {
+  color: var(--text-4);
+  border-style: dashed;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  display: inline-block;
+  flex: none;
+}
+
+/* Buttons: primary is filled accent, ghost is bordered. */
+.btn {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 8px var(--s-4);
+  cursor: pointer;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.btn:hover:not(:disabled) {
+  color: var(--text-hi);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn.ghost {
+  background: transparent;
+  border-color: var(--line-3);
+  color: var(--text-2);
+}
+
+.btn.danger {
+  background: transparent;
+  border-color: var(--alert-line);
+  color: var(--alert);
+}
+
+.btn:focus-visible,
+.input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.input {
+  border: 1px solid var(--line-3);
+  background: var(--bg-0);
+  color: var(--text-hi);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  padding: 9px 11px;
+  width: 100%;
+  min-width: 0;
+}
+
+.input::placeholder {
+  color: var(--text-4);
+}
+
+/* Tabular-digit boxes: timer and countdown, one component. */
+.digits {
+  display: flex;
+  gap: var(--s-1);
+  flex-wrap: wrap;
+}
+
+.digit {
+  border: 1px solid var(--line-3);
+  background: var(--bg-2);
+  padding: var(--s-2) var(--s-3);
+  text-align: center;
+  min-width: 58px;
+}
+
+.digit > b {
+  display: block;
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--text-hi);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.digit > span {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--text-4);
+}
+
+.digit.paused > b {
+  color: var(--amber);
+}
+
+.digit.lg > b {
+  font-size: 44px;
+}
+
+/* Timestamped log rows. */
+.log-row {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  gap: var(--s-3);
+  align-items: baseline;
+  padding: var(--s-1) 0;
+  border-bottom: 1px solid var(--line-1);
+}
+
+.log-row:last-child {
+  border-bottom: 0;
+}
+
+.log-row > time {
+  font-size: 10.5px;
+  color: var(--text-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.log-row > p {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.log-row > p.tamper {
+  color: var(--alert);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+.cluster {
+  display: flex;
+  gap: var(--s-1);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.empty {
+  padding: var(--s-5) 0;
+  text-align: center;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ── Page layout ───────────────────────────────────────────────────────── */
+
+.page {
+  flex: 1;
+  padding-inline: 16px;
+  padding-block: var(--s-5) 48px;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Two columns that become one at phone width. */
+.screen-split {
+  display: grid;
+  gap: var(--s-4);
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+}

@@ -1,0 +1,200 @@
+/**
+ * The service client.
+ *
+ * Every type here comes from api-types.ts, which is generated from
+ * contracts/openapi.yaml. Nothing is hand-declared, so the UI cannot drift from
+ * the backend without the compiler noticing.
+ *
+ * No credentials appear anywhere in this file. The dev server attaches the
+ * bearer token, and the Tauri shell will do the same, so the UI never holds it.
+ */
+import type { components } from "./api-types";
+
+type S = components["schemas"];
+
+export type Status = S["Status"];
+export type Rule = S["Rule"];
+export type RuleSetSnapshot = S["RuleSetSnapshot"];
+export type ChangeClassification = S["ChangeClassification"];
+export type ChangeReason = S["ChangeReason"];
+export type UnlockRequest = S["UnlockRequest"];
+export type LockState = S["LockState"];
+export type Task = S["Task"];
+export type PomodoroSession = S["PomodoroSession"];
+export type CalendarEvent = S["CalendarEvent"];
+export type InsightDay = S["InsightDay"];
+export type InsightTrends = S["InsightTrends"];
+export type TimeWindow = S["TimeWindow"];
+
+/** The service is not running, or refused the call. Carries enough to show why. */
+export class ServiceError extends Error {
+  constructor(
+    message: string,
+    readonly status: number | null,
+    readonly detail?: string,
+  ) {
+    super(message);
+    this.name = "ServiceError";
+  }
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+
+  try {
+    response = await fetch(path, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    });
+  } catch {
+    // The service is not running at all. This is an ordinary state for a desktop
+    // app whose backend is a separate process, not an exception to shout about.
+    throw new ServiceError("The Focus Tool service is not running.", null);
+  }
+
+  if (response.status === 204) return undefined as T;
+
+  const body = await response.text();
+  const parsed = body ? safeJson(body) : undefined;
+
+  if (!response.ok) {
+    const problem = parsed as { title?: string; detail?: string } | undefined;
+    throw new ServiceError(
+      problem?.title ?? `Request failed (${response.status}).`,
+      response.status,
+      problem?.detail,
+    );
+  }
+
+  return parsed as T;
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+const json = (body: unknown): RequestInit => ({
+  method: "POST",
+  body: JSON.stringify(body),
+});
+
+/* ── Status ──────────────────────────────────────────────────────────────── */
+
+export const getStatus = () => call<Status>("/api/status");
+
+/* ── Rules ───────────────────────────────────────────────────────────────── */
+
+export const getRules = () => call<RuleSetSnapshot>("/api/rules");
+
+/**
+ * Asks what a change would cost, changing nothing.
+ *
+ * This is what the rule editor calls as you type. It records nothing at all, so
+ * opening the editor and closing it can never reset a countdown you are days into.
+ */
+export const classify = (rules: Rule[], baseVersion: string) =>
+  call<ChangeClassification>("/api/rules/classify", json({ rules, baseVersion }));
+
+export type ProposalOutcome =
+  | { status: "applied"; classification: ChangeClassification; snapshot: RuleSetSnapshot }
+  | { status: "pending"; classification: ChangeClassification; request: UnlockRequest }
+  | { status: "rejected"; classification: ChangeClassification }
+  | { status: "conflict"; message: string };
+
+/**
+ * The only way rules ever change.
+ *
+ * The caller does not get to say what should happen. A proposal that permits
+ * nothing new applies at once; one that permits something new becomes a pending
+ * request with a seven day wait; one touching the permanent tier is refused.
+ */
+export async function propose(rules: Rule[], baseVersion: string): Promise<ProposalOutcome> {
+  try {
+    const applied = await call<{ status: "applied"; classification: ChangeClassification; snapshot: RuleSetSnapshot }>(
+      "/api/rules/proposal",
+      json({ rules, baseVersion }),
+    );
+    // 202 also lands here; the body's own status field is what distinguishes them.
+    return applied as unknown as ProposalOutcome;
+  } catch (error) {
+    if (error instanceof ServiceError && error.status === 409) {
+      return { status: "conflict", message: error.detail ?? error.message };
+    }
+    throw error;
+  }
+}
+
+/* ── Unlock requests ─────────────────────────────────────────────────────── */
+
+export const getUnlockRequests = () => call<UnlockRequest[]>("/api/unlock-requests");
+
+export const abandonRequest = (id: string) =>
+  call<void>(`/api/unlock-requests/${id}`, { method: "DELETE" });
+
+/* ── Commitment lock ─────────────────────────────────────────────────────── */
+
+export const getLock = () => call<LockState>("/api/lock");
+
+export const setCode = (code: string) => call<void>("/api/lock", json({ code }));
+
+export const attemptCode = (code: string) =>
+  call<{ accepted: boolean }>("/api/lock/attempt", json({ code }));
+
+/* ── Tasks ───────────────────────────────────────────────────────────────── */
+
+export const getTasks = (date: string) => call<Task[]>(`/api/tasks?date=${date}`);
+
+export const addTask = (date: string, title: string) =>
+  call<Task>("/api/tasks", json({ date, title }));
+
+export const patchTask = (id: string, patch: { title?: string; status?: string }) =>
+  call<Task>(`/api/tasks/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+
+export const deleteTask = (id: string) => call<void>(`/api/tasks/${id}`, { method: "DELETE" });
+
+/* ── Pomodoro ────────────────────────────────────────────────────────────── */
+
+export const getSessions = (from: string, to: string) =>
+  call<PomodoroSession[]>(`/api/pomodoro/sessions?from=${from}&to=${to}`);
+
+export const startSession = (plannedMinutes: number, phase: "work" | "break", taskId?: string) =>
+  call<PomodoroSession>("/api/pomodoro/sessions", json({ plannedMinutes, phase, taskId: taskId ?? null }));
+
+export const finishSession = (id: string, outcome: "completed" | "abandoned") =>
+  call<PomodoroSession>(`/api/pomodoro/sessions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ outcome }),
+  });
+
+/* ── Calendar ────────────────────────────────────────────────────────────── */
+
+export const getEvents = (from: string, to: string) =>
+  call<CalendarEvent[]>(`/api/calendar/events?from=${from}&to=${to}`);
+
+export const addEvent = (event: {
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  allDay?: boolean;
+}) => call<CalendarEvent>("/api/calendar/events", json(event));
+
+export const deleteEvent = (id: string) =>
+  call<void>(`/api/calendar/events/${id}`, { method: "DELETE" });
+
+/* ── Insight ─────────────────────────────────────────────────────────────── */
+
+export const getInsightDaily = (from: string, to: string) =>
+  call<InsightDay[]>(`/api/insight/daily?from=${from}&to=${to}`);
+
+export const getInsightTrends = (from: string, to: string) =>
+  call<InsightTrends>(`/api/insight/trends?from=${from}&to=${to}`);
+
+/* ── The extension's own view, used by the Now screen ────────────────────── */
+
+export type EnforcementView = { blockedWebsites: string[]; safeSearchWebsites: string[] };
+
+export const getEnforcementPlan = () => call<EnforcementView>("/ext/plan");
