@@ -3,6 +3,9 @@
   <ItemGroup>
     <ProjectReference Include="..\FocusTool.Api.Enforcement\FocusTool.Api.Enforcement.csproj" />
     <ProjectReference Include="..\FocusTool.Enforcement.Storage\FocusTool.Enforcement.Storage.csproj" />
+    <ProjectReference Include="..\FocusTool.Api.Personal\FocusTool.Api.Personal.csproj" />
+    <ProjectReference Include="..\FocusTool.Personal.Storage\FocusTool.Personal.Storage.csproj" />
+    <ProjectReference Include="..\FocusTool.Insight\FocusTool.Insight.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -15,15 +15,23 @@ public class SeparationTests
 {
     private const string Contracts = "FocusTool.Contracts.Insight";
 
+    // Every assembly on each side is listed, not just the domain one. A guard that
+    // only covers the projects that existed when it was written stops guarding the
+    // moment someone adds a project beside them.
     private static readonly string[] BlockerAssemblies =
     [
         "FocusTool.Core",
-        "FocusTool.Enforcement"
+        "FocusTool.Enforcement",
+        "FocusTool.Enforcement.Storage",
+        "FocusTool.Api.Enforcement",
+        "FocusTool.Time"
     ];
 
     private static readonly string[] PersonalAssemblies =
     [
-        "FocusTool.Personal"
+        "FocusTool.Personal",
+        "FocusTool.Personal.Storage",
+        "FocusTool.Api.Personal"
     ];
 
     /// <summary>

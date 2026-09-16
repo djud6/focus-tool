@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using FocusTool.Api.Enforcement;
+using FocusTool.Api.Personal;
 using FocusTool.Core.Storage;
 using FocusTool.Enforcement.Storage;
 using FocusTool.Time;
@@ -32,9 +33,41 @@ builder.Services.AddSingleton<RuleProposalService>();
 
 builder.Services.AddHostedService<TrustedTimeTicker>();
 
+// --- Personal side. Separate databases, and no shared types with the above. ---
+
+var personalDatabase = new FocusTool.Personal.Storage.PersonalDatabase(
+    builder.Configuration["FocusTool:PersonalDatabasePath"]
+    ?? FocusTool.Personal.Storage.PersonalDatabase.DefaultPath);
+
+var insightDatabase = new FocusTool.Insight.InsightDatabase(
+    builder.Configuration["FocusTool:InsightDatabasePath"]
+    ?? FocusTool.Insight.InsightDatabase.DefaultPath);
+
+builder.Services.AddSingleton(personalDatabase);
+builder.Services.AddSingleton(insightDatabase);
+
+builder.Services.AddSingleton<FocusTool.Personal.ITaskStore>(
+    _ => new FocusTool.Personal.Storage.SqliteTaskStore(personalDatabase));
+builder.Services.AddSingleton<FocusTool.Personal.IPomodoroStore>(
+    _ => new FocusTool.Personal.Storage.SqlitePomodoroStore(personalDatabase));
+builder.Services.AddSingleton<FocusTool.Personal.ICalendarStore>(
+    _ => new FocusTool.Personal.Storage.SqliteCalendarStore(personalDatabase));
+
+builder.Services.AddSingleton<FocusTool.Contracts.Insight.IInsightSink>(
+    _ => new FocusTool.Insight.SqliteInsightSink(insightDatabase));
+builder.Services.AddSingleton<FocusTool.Contracts.Insight.IInsightReader>(
+    _ => new FocusTool.Insight.SqliteInsightReader(insightDatabase));
+
+// The adapter lives here because this is the only assembly allowed to see both
+// sides. The personal modules get the same trusted clock without ever naming it.
+builder.Services.AddSingleton<FocusTool.Personal.IPersonalClock>(
+    services => new TrustedClockAdapter(services.GetRequiredService<ITrustedClock>()));
+
 var app = builder.Build();
 
 await database.InitialiseAsync();
+await personalDatabase.InitialiseAsync();
+await insightDatabase.InitialiseAsync();
 
 // The permanent tier cannot arrive through the API, because the classifier refuses
 // any proposal that creates one. It has to be installed here instead. Seeding only
@@ -64,8 +97,28 @@ app.Use(async (context, next) =>
 });
 
 app.MapEnforcementEndpoints();
+app.MapPersonalEndpoints();
 
 await app.RunAsync();
+
+/// <summary>
+/// Lets the personal modules read the trusted clock without referencing it.
+/// </summary>
+/// <remarks>
+/// Deliberately trivial, and deliberately here. The personal assemblies are
+/// forbidden from naming anything in the time or enforcement namespaces, so the
+/// bridge has to be built in the composition root, which is the one place allowed
+/// to see both. Two interfaces that look identical is the price of a boundary the
+/// compiler can check.
+/// </remarks>
+internal sealed class TrustedClockAdapter : FocusTool.Personal.IPersonalClock
+{
+    private readonly ITrustedClock _clock;
+
+    public TrustedClockAdapter(ITrustedClock clock) => _clock = clock;
+
+    public DateTimeOffset? TryGetNowUtc() => _clock.TryGetNowUtc();
+}
 
 internal static class ApiToken
 {

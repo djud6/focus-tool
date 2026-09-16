@@ -30,6 +30,12 @@
     <ProjectReference Include="..\..\src\FocusTool.Core\FocusTool.Core.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\FocusTool.Enforcement\FocusTool.Enforcement.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\FocusTool.Personal\FocusTool.Personal.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\FocusTool.Personal.Storage\FocusTool.Personal.Storage.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\FocusTool.Api.Personal\FocusTool.Api.Personal.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\FocusTool.Enforcement.Storage\FocusTool.Enforcement.Storage.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\FocusTool.Api.Enforcement\FocusTool.Api.Enforcement.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\FocusTool.Time\FocusTool.Time.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\FocusTool.Insight\FocusTool.Insight.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

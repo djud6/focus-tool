@@ -29,7 +29,11 @@ Nothing is enforced yet, and no privileged code exists.
 | 6. Commitment Lock | Not started |
 | 7. Persistence Layer | Not started |
 | 8. Custom Uninstaller | Not started |
-| 9-13. Tasks, Pomodoro, Calendar, Dashboard, Insight Log | Not started |
+| 9. Daily Task List | Done. Domain, storage, and endpoints |
+| 10. Pomodoro Timer | Done. Standalone, and incapable of touching the blocker |
+| 11. Calendar View | Done. Local events only |
+| 12. Daily Dashboard | Not started. Composed from the endpoints above |
+| 13. Insight Log | Storage and event recording done. Rollups and trends still to do |
 
 ---
 

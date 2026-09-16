@@ -1,0 +1,11 @@
+﻿; Mirror of the ban list in FocusTool.Personal. This side may not touch blocker
+; code, and the build fails if that changes.
+N:FocusTool.Core; blocker code and personal-data code share no types
+N:FocusTool.Core.Rules; blocker code and personal-data code share no types
+N:FocusTool.Core.Storage; blocker code and personal-data code share no types
+N:FocusTool.Enforcement; blocker code and personal-data code share no types
+N:FocusTool.Enforcement.Storage; blocker code and personal-data code share no types
+N:FocusTool.Time; blocker code and personal-data code share no types
+
+; The Insight Log is write-only from here. Only FocusTool.Insight reads.
+T:FocusTool.Contracts.Insight.IInsightReader; the Insight Log is write-only from this side
