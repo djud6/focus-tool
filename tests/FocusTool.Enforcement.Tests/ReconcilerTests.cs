@@ -24,6 +24,12 @@ internal sealed class FakeRegistry : IPolicyRegistry
     }
 
     public void Corrupt(ManagedBrowser browser) => _state.Remove(browser.Name);
+
+    public void Clear(ManagedBrowser browser, IEnumerable<string> names)
+    {
+        if (!_state.TryGetValue(browser.Name, out var values)) return;
+        foreach (var name in names) values.Remove(name);
+    }
 }
 
 internal sealed class FakeProcesses : IProcessController

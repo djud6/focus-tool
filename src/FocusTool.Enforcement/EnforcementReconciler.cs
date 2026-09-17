@@ -6,6 +6,29 @@ using FocusTool.Time;
 namespace FocusTool.Enforcement;
 
 /// <summary>What one reconciliation cycle did. Returned so it can be asserted in tests.</summary>
+/// <summary>
+/// How much of the plan is actually carried out.
+/// </summary>
+/// <remarks>
+/// A dry run computes the same decisions and reports the same counts, but writes
+/// no policy and terminates nothing. It is how a trial on a real machine starts:
+/// you see exactly what would happen before anything happens.
+/// </remarks>
+/// <param name="LockBrowserWithoutExtension">
+/// Whether a missing extension locks the browser to its extensions page. Always on
+/// for a real install, and off by default for a trial, where the extension may not
+/// be loaded yet and a locked browser would be a surprise rather than a defence.
+/// </param>
+public sealed record EnforcementBehaviour(
+    bool WritePolicy = true,
+    bool TerminateProcesses = true,
+    bool LockBrowserWithoutExtension = true)
+{
+    public static EnforcementBehaviour Enforce { get; } = new();
+
+    public static EnforcementBehaviour DryRun { get; } = new(WritePolicy: false, TerminateProcesses: false);
+}
+
 public sealed record ReconcileOutcome
 {
     public required int BrowsersRepaired { get; init; }
@@ -74,10 +97,13 @@ public sealed class EnforcementReconciler
         RuleSet rules,
         ScheduleReading schedule,
         DateTimeOffset? trustedNow,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        EnforcementBehaviour? behaviour = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(schedule);
+
+        behaviour ??= EnforcementBehaviour.Enforce;
 
         var plan = EnforcementPlan.For(rules, schedule.Utc.ToLocalTime().DateTime);
 
@@ -112,12 +138,19 @@ public sealed class EnforcementReconciler
         }
         _lastPresence = presence;
 
-        var browsersRepaired = await ReconcileBrowserPolicyAsync(rules, plan, presence, trustedNow, cancellationToken)
-            .ConfigureAwait(false);
+        // The reported presence is always the truth; only what the policy does about
+        // it is softened, so the log still says the extension is missing.
+        var policyPresence = behaviour.LockBrowserWithoutExtension || presence != ExtensionPresence.Missing
+            ? presence
+            : ExtensionPresence.Starting;
+
+        var browsersRepaired = await ReconcileBrowserPolicyAsync(
+            rules, plan, policyPresence, trustedNow, behaviour, cancellationToken).ConfigureAwait(false);
 
         var (blocked, unmanaged) = running is null
             ? (0, 0)
-            : await ReconcileProcessesAsync(plan, running, trustedNow, cancellationToken).ConfigureAwait(false);
+            : await ReconcileProcessesAsync(plan, running, trustedNow, behaviour, cancellationToken)
+                .ConfigureAwait(false);
 
         return new ReconcileOutcome
         {
@@ -134,6 +167,7 @@ public sealed class EnforcementReconciler
         EnforcementPlan plan,
         ExtensionPresence presence,
         DateTimeOffset? trustedNow,
+        EnforcementBehaviour behaviour,
         CancellationToken cancellationToken)
     {
         // The permanent tier goes first in URLBlocklist, so the cap never cuts it.
@@ -157,8 +191,13 @@ public sealed class EnforcementReconciler
             {
                 if (PolicyMatches(_registry.Read(browser), desired)) continue;
 
-                _registry.Write(browser, desired);
                 repaired++;
+
+                // A dry run stops here: the difference is counted and reported, and
+                // the registry is left exactly as it was.
+                if (!behaviour.WritePolicy) continue;
+
+                _registry.Write(browser, desired);
 
                 await RecordAsync(
                     EnforcementInsightKinds.BrowserPolicyKeyAltered,
@@ -220,6 +259,7 @@ public sealed class EnforcementReconciler
         EnforcementPlan plan,
         IReadOnlyList<RunningProcess> running,
         DateTimeOffset? trustedNow,
+        EnforcementBehaviour behaviour,
         CancellationToken cancellationToken)
     {
         var blockedNames = plan.BlockedProcesses
@@ -237,6 +277,13 @@ public sealed class EnforcementReconciler
             var browserClass = isBlockedApp ? BrowserClass.NotABrowser : SafeClassify(process);
 
             if (!isBlockedApp && browserClass != BrowserClass.Unmanaged) continue;
+
+            // A dry run counts what it would close and closes nothing.
+            if (!behaviour.TerminateProcesses)
+            {
+                if (isBlockedApp) blocked++; else unmanaged++;
+                continue;
+            }
 
             if (!SafeTerminate(process.Pid)) continue;
 

@@ -84,6 +84,24 @@ public static class BrowserPolicy
     public const string ForceBingSafeSearchValue = "ForceBingSafeSearch";
     public const string ForceYouTubeRestrictValue = "ForceYouTubeRestrict";
 
+    /// <summary>
+    /// Every value this tool writes, and therefore everything it removes when it
+    /// stops. Nothing else under the browser's policy root is touched.
+    /// </summary>
+    public static IReadOnlyList<string> ManagedValueNames { get; } =
+    [
+        UrlBlocklistValue,
+        UrlAllowlistValue,
+        DnsOverHttpsModeValue,
+        DnsOverHttpsTemplatesValue,
+        InPrivateModeAvailabilityValue,
+        GuestModeValue,
+        AddProfileValue,
+        ForceGoogleSafeSearchValue,
+        ForceBingSafeSearchValue,
+        ForceYouTubeRestrictValue
+    ];
+
     /// <summary>Every policy value for a browser, as name/data pairs ready to write.</summary>
     public static IReadOnlyDictionary<string, PolicyValue> AllValues(BrowserPolicyInput input)
     {

@@ -15,6 +15,16 @@ public interface IPolicyRegistry
 
     /// <summary>Writes the given values, replacing what is there.</summary>
     void Write(ManagedBrowser browser, IReadOnlyDictionary<string, PolicyValue> values);
+
+    /// <summary>
+    /// Removes the named values, and any list subkeys with those names.
+    /// </summary>
+    /// <remarks>
+    /// What makes a trial on a real machine safe: stopping the tool puts the browser
+    /// back exactly as it was, without needing to know what it looked like before,
+    /// because the tool only ever adds values of its own.
+    /// </remarks>
+    void Clear(ManagedBrowser browser, IEnumerable<string> names);
 }
 
 public sealed record RunningProcess(int Pid, string Name, string? ExecutablePath);

@@ -1,9 +1,26 @@
 using FocusTool.Enforcement.Browser;
 using FocusTool.Enforcement.Windows;
 
-// Read-only diagnostic for the Windows enforcement adapters. It never writes the
-// registry and never terminates anything. It reports what the adapters see, so the
-// classifier and readers can be judged on the host; writes and kills are the VM's job.
+// Diagnostic for the Windows enforcement adapters. With no arguments it is read only:
+// it reports what the adapters see, and never terminates anything.
+//
+// With --revert it removes every browser policy value this tool writes, and nothing
+// else. That is the rescue path for a trial on a real machine, and it uses the same
+// list the tool writes from, so the two cannot drift apart.
+
+if (args.Contains("--revert", StringComparer.OrdinalIgnoreCase))
+{
+    var policy = new WindowsPolicyRegistry();
+    foreach (var browser in ManagedBrowser.All)
+    {
+        policy.Clear(browser, BrowserPolicy.ManagedValueNames);
+        Console.WriteLine($"Removed Focus Tool's policy values from {browser.Name}.");
+    }
+
+    Console.WriteLine("The browser is back to its own settings. Restart it to be sure.");
+    return;
+}
+
 
 var processes = new WindowsProcessController();
 var classifier = new WindowsBrowserClassifier();

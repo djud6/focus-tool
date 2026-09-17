@@ -99,11 +99,17 @@ builder.Services.AddHostedService<TrustedTimeTicker>();
 
 var enforcementOptions = new FocusTool.Enforcement.Windows.EnforcementOptions
 {
-    Enabled = builder.Configuration.GetValue("FocusTool:Enforcement:Enabled", false)
+    Mode = builder.Configuration.GetValue("FocusTool:Enforcement:Mode", FocusTool.Enforcement.Windows.EnforcementMode.Off),
+    TerminateProcesses = builder.Configuration.GetValue("FocusTool:Enforcement:TerminateProcesses", false),
+    RevertPolicyOnShutdown = builder.Configuration.GetValue("FocusTool:Enforcement:RevertPolicyOnShutdown", false),
+    AutoRevertAfter = builder.Configuration.GetValue<TimeSpan?>("FocusTool:Enforcement:AutoRevertAfter", null),
+    LockBrowserWithoutExtension =
+        builder.Configuration.GetValue("FocusTool:Enforcement:LockBrowserWithoutExtension", false)
 };
 
 builder.Services.AddSingleton(enforcementOptions);
-builder.Services.AddSingleton(new FocusTool.Enforcement.EnforcementSwitch(enforcementOptions.Enabled));
+builder.Services.AddSingleton(new FocusTool.Enforcement.EnforcementSwitch(
+    enforcementOptions.Mode == FocusTool.Enforcement.Windows.EnforcementMode.Enforce));
 builder.Services.AddSingleton<FocusTool.Enforcement.IPolicyRegistry, FocusTool.Enforcement.Windows.WindowsPolicyRegistry>();
 builder.Services.AddSingleton<FocusTool.Enforcement.IProcessController, FocusTool.Enforcement.Windows.WindowsProcessController>();
 builder.Services.AddSingleton<FocusTool.Enforcement.IBrowserClassifier, FocusTool.Enforcement.Windows.WindowsBrowserClassifier>();

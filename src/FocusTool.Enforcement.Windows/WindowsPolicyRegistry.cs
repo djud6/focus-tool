@@ -61,6 +61,27 @@ public sealed class WindowsPolicyRegistry : IPolicyRegistry
         return values;
     }
 
+    public void Clear(ManagedBrowser browser, IEnumerable<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(browser);
+        ArgumentNullException.ThrowIfNull(names);
+
+        var wanted = names.ToArray();
+
+        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+            using var key = baseKey.OpenSubKey(browser.PolicyRoot, writable: true);
+            if (key is null) continue;
+
+            foreach (var name in wanted)
+            {
+                key.DeleteValue(name, throwOnMissingValue: false);
+                key.DeleteSubKeyTree(name, throwOnMissingSubKey: false);
+            }
+        }
+    }
+
     public void Write(ManagedBrowser browser, IReadOnlyDictionary<string, PolicyValue> values)
     {
         ArgumentNullException.ThrowIfNull(browser);
