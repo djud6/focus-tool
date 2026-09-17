@@ -30,7 +30,8 @@ Each of these changes system state or needs a browser, so it is verified in the
 disposable VM (see `tools/vm/`), never on the laptop first.
 
 1. **Enforcement enabled, for real.** Turn on `FocusTool:Enforcement:Enabled` in the
-   VM and confirm a blocked site fails to load in Chrome and Edge within five seconds,
+   VM and confirm a blocked site fails to load in Edge within five seconds, Chrome and
+   Firefox are closed on launch,
    a deleted policy key returns within one cycle, and it all holds after a reboot. The
    logic is tested; this proves the registry writes and process kills land.
 
@@ -41,16 +42,18 @@ disposable VM (see `tools/vm/`), never on the laptop first.
    manager. This is the largest remaining piece and is deliberately left for the VM,
    where the 2s-detect / 5s-restart numbers can actually be measured.
 
-3. **Extension packaging and force-install.** Pack and sign the CRX, point the update
-   feed at it, and confirm the browser force-installs it with Remove and Disable greyed
-   out. Needs a browser, so it is the VM spike.
+3. **Extension force-install from Edge Add-ons.** A self-hosted CRX cannot be
+   force-installed on a PC that is not domain- or Entra-joined, so the extension is
+   published unlisted on Edge Add-ons and its id set in
+   `FocusTool:Extension:EdgeAddOnsId`. Then confirm in the VM that Edge installs it with
+   Remove and Disable greyed out, and that the adult rulesets and Reddit filter work.
 
 4. **Hosts-file and firewall backstop.** The coarse fallback for the permanent tier.
    Writes to a system file, so VM first.
 
-5. **Custom uninstaller, user path.** The install scripts exist; the wait-gated
-   user-facing uninstall flow (an uninstall request that serves its seven days like any
-   other loosening) is still to wire.
+5. **Custom uninstaller, user path.** The wait is built: five days on the machine's
+   own timer, requested and cancelled from LOCK. The uninstaller that runs only once it
+   is served is still to build.
 
 ## Not blocking the frontend
 

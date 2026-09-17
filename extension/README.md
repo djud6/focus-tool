@@ -1,7 +1,9 @@
 # Browser extension
 
-Chrome and Edge extension that carries out blocking, safe search, and the liveness
-heartbeat. Force-installed and locked by browser policy; not user-removable.
+Edge extension that carries out blocking, safe search, and the liveness heartbeat.
+Published unlisted on Edge Add-ons and force-installed from there by policy, so it is
+not user-removable. A self-hosted package cannot be force-installed on a PC that is
+not joined to a domain or Entra ID, which is why it goes through the store.
 
 ## What it does
 
@@ -84,7 +86,7 @@ Reddit URL and flag handling, and the Reddit filter end to end against a simulat
 
 **Not yet verified in a real browser.** Reddit refuses requests from this development
 machine, so neither its live JSON nor its live markup could be checked here. Loading
-`dist/` into Chrome and Edge, confirming the rulesets enable and that Reddit's current
+`dist/` into Edge, confirming the rulesets enable and that Reddit's current
 pages are filtered, is part of the VM work, along with packing and signing the CRX.
 
 ## Layout

@@ -218,7 +218,7 @@ Two clocks, deliberately separated.
 - **UI: React and TypeScript in a Tauri shell,** talking to the service over a
   local API. Two languages to write. Real charting for the Insight Log. The UI
   is a thin client and killing it does not affect enforcement.
-- **Browser extension: TypeScript,** one codebase targeting Chrome and Edge. See
+- **Browser extension: TypeScript,** targeting Edge, published unlisted on Edge Add-ons. See
   the browser scope decision below.
 
 ### Browser enforcement mechanism **[decided]**
@@ -237,17 +237,29 @@ actually does, but with a stronger install path.
   mechanism. Encrypted DNS in modern browsers bypasses the hosts file, and
   blocking resolved IPs is unworkable for shared infrastructure such as Google's.
 
-**Known build risk:** force-installing an off-store extension requires a
-self-hosted update feed. Solvable, but budget real time for it and validate it
-early, because several later modules depend on it.
+**Resolved build risk:** force-installing a self-hosted extension turned out to be
+impossible on this laptop. Chrome and Edge only force-install an extension from
+outside their own store on a PC joined to Active Directory, joined to Entra ID, or
+enrolled in Chrome Enterprise Core. The extension is therefore published unlisted
+on Edge Add-ons, which is free, and force-installed from there. See browser scope.
 
 ### Browser scope **[decided]**
 
-**Chrome and Edge are managed. Every other browser is terminated on launch.**
+**Edge is the one managed browser. Every other browser, Chrome included, is
+terminated on launch.**
 
-Both are Chromium, so one extension package and one policy mechanism covers the
-pair at almost no marginal cost. Edge has to be managed rather than terminated,
-because Windows relaunches it for system functions.
+Revised from "Chrome and Edge". A locked extension on a personal PC has to come
+from the browser's store: Edge Add-ons is free, the Chrome Web Store charges a
+developer fee, and Chrome Enterprise Core needs an owned domain. A Chrome without
+the locked extension would be the way around it, so Chrome is terminated like
+Firefox. Edge has to be the managed one rather than terminated, because Windows
+relaunches it for system functions.
+
+Edge's policy carries layers that do not depend on the extension at all: every
+blocked site in the browser's own URLBlocklist, secure DNS locked to Cloudflare's
+family resolver, and InPrivate and Guest mode disabled, since extensions do not
+run in InPrivate by default. The extension adds the full adult list and the
+Reddit filter on top.
 
 Firefox and Brave are treated as unmanaged browsers and killed by app
 enforcement, which has to exist regardless.
@@ -321,8 +333,7 @@ Ordered by build sequence. Numbers differ from v1.
    store is the only thing that fixes it, so everything downstream should be
    built on top of it rather than on a countdown already known to be defeatable.
 4. **Browser Enforcement** — extension, forced-install policy, policy-key
-   guarding, window-following safe search, adult-list ingestion. Chrome and Edge
-   only.
+   guarding, window-following safe search, adult-list ingestion. Edge only.
 5. **App Enforcement** — process polling and termination, unmanaged-browser
    termination, hosts and firewall backstop.
 6. **Commitment Lock** — blind code capture, hashing, request-and-wait state
@@ -349,8 +360,9 @@ Ordered by build sequence. Numbers differ from v1.
 Each module matches its spec exactly. "Works" means matches spec, not mostly
 does the thing.
 
-- A blocked URL fails to load in Chrome, Firefox, and Edge **within five
-  seconds** of the rule applying, and again after reboot with zero manual steps.
+- A blocked URL fails to load in Edge **within five seconds** of the rule
+  applying, and again after reboot with zero manual steps. Chrome and Firefox are
+  closed on launch.
 - A scheduled rule becomes available at the window boundary and unavailable at
   its close, within one reconciliation cycle either side.
 - A permanent rule has no in-app path to removal. Verified by inspection, not

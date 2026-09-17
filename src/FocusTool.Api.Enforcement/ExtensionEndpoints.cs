@@ -51,7 +51,6 @@ public static class ExtensionEndpoints
 
         group.MapGet("/plan", GetPlan);
         group.MapPost("/heartbeat", Heartbeat);
-        group.MapGet("/updates.xml", UpdateFeed);
 
         return routes;
     }
@@ -83,26 +82,5 @@ public static class ExtensionEndpoints
         if (clock.TryGetNowUtc() is { } now) tracker.Record(body.InstallId, now);
 
         return Results.NoContent();
-    }
-
-    /// <summary>
-    /// The Omaha update manifest the browser polls to install the extension.
-    /// </summary>
-    /// <remarks>
-    /// A stub until the extension is packed and signed in the VM spike, which needs a
-    /// browser to verify anyway. The shape is real so the wiring can be tested; the
-    /// codebase URL and version get filled in when the CRX exists.
-    /// </remarks>
-    private static IResult UpdateFeed()
-    {
-        const string xml =
-            """
-            <?xml version="1.0" encoding="UTF-8"?>
-            <gupdate xmlns="http://www.google.com/update2/response" protocol="2.0">
-              <!-- Populated during the extension packaging spike (VM). -->
-            </gupdate>
-            """;
-
-        return Results.Text(xml, "application/xml");
     }
 }

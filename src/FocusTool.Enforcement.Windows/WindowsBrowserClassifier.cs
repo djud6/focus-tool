@@ -17,9 +17,10 @@ namespace FocusTool.Enforcement.Windows;
 /// 1. Is it browser-class at all? Read the embedded original filename, not the name
 ///    on disk, so a chrome.exe renamed to something innocuous is still seen as a
 ///    browser. If it is not browser-class, leave it alone.
-/// 2. Is it a browser family we manage, Chrome or Edge? Any other browser, Firefox,
-///    Brave, Opera, a portable Chromium, is unmanaged and gets terminated, because
-///    the policy does not reach it.
+/// 2. Is it the browser family we manage, Edge? Any other browser, Chrome, Firefox,
+///    Brave, Opera, a portable Chromium, is unmanaged and gets terminated. Chrome is
+///    in that list by decision: without a Web Store listing it cannot have the
+///    locked extension on a personal PC, so it would be a way around it.
 /// 3. Is it genuinely signed by the expected publisher, with a verified chain? A
 ///    doctored binary claiming to be Chrome fails here.
 /// 4. Is it running from the registered install path? This is the check the brief
@@ -36,10 +37,9 @@ public sealed class WindowsBrowserClassifier : IBrowserClassifier
 {
     private sealed record Family(string OriginalFileName, string PublisherContains, string AppPathsKey);
 
-    // The two families we manage. OriginalFileName is what the PE carries internally.
+    // The one family we manage. OriginalFileName is what the PE carries internally.
     private static readonly Family[] Managed =
     [
-        new("chrome.exe", "Google LLC", "chrome.exe"),
         new("msedge.exe", "Microsoft Corporation", "msedge.exe")
     ];
 
@@ -47,7 +47,7 @@ public sealed class WindowsBrowserClassifier : IBrowserClassifier
     // browsers and terminated, rather than mistaken for ordinary applications.
     private static readonly string[] UnmanagedBrowserFiles =
     [
-        "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "browser.exe", "chromium.exe"
+        "chrome.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "browser.exe", "chromium.exe"
     ];
 
     public BrowserClass Classify(RunningProcess process)

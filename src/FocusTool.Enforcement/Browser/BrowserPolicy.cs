@@ -1,170 +1,188 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace FocusTool.Enforcement.Browser;
 
-/// <summary>A Chromium browser the tool manages.</summary>
+/// <summary>A browser the tool manages.</summary>
 /// <remarks>
-/// Chrome and Edge only, by decision. Both read the same policy schema from their
-/// own registry root, so managing the pair costs one extra root over managing one.
-/// Firefox was dropped because release builds refuse an unsigned extension under any
-/// policy, and every other browser is terminated rather than managed.
+/// Edge only, by decision. On a Windows PC that is not joined to a domain or to
+/// Entra ID, Chrome and Edge refuse to force-install any extension from outside
+/// their own stores, so the locked extension has to come from a store. Edge
+/// Add-ons is free; the Chrome Web Store charges a developer fee. So Edge is the
+/// one browser, fully managed, and Chrome is terminated like every other browser.
 /// </remarks>
-public sealed record ManagedBrowser(string Name, string PolicyRoot, string ExtensionId)
+public sealed record ManagedBrowser(string Name, string PolicyRoot)
 {
-    public static ManagedBrowser Chrome { get; } = new(
-        "Chrome",
-        @"SOFTWARE\Policies\Google\Chrome",
-        // Placeholder id. Set for real from the packed extension's key during the
-        // extension spike; the id is the first 128 bits of the key's SHA-256.
-        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    public static ManagedBrowser Edge { get; } = new("Edge", @"SOFTWARE\Policies\Microsoft\Edge");
 
-    public static ManagedBrowser Edge { get; } = new(
-        "Edge",
-        @"SOFTWARE\Policies\Microsoft\Edge",
-        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
-
-    public static IReadOnlyList<ManagedBrowser> All { get; } = [Chrome, Edge];
+    public static IReadOnlyList<ManagedBrowser> All { get; } = [Edge];
 }
 
+/// <summary>What the browser policy is built from on each cycle.</summary>
+/// <param name="ExtensionId">
+/// The extension's id in Edge Add-ons, or null until it is published. Without it
+/// the extension is not force-installed, and every other layer still applies.
+/// </param>
+/// <param name="PermanentPatterns">The permanent tier, blocked at every moment.</param>
+/// <param name="BlockedNowPatterns">Everything the plan blocks right now, schedules applied.</param>
+/// <param name="PinSafeSearch">Whether any open window asks for safe search.</param>
+public sealed record BrowserPolicyInput(
+    string? ExtensionId,
+    IReadOnlyCollection<string> PermanentPatterns,
+    IReadOnlyCollection<string> BlockedNowPatterns,
+    bool PinSafeSearch);
+
 /// <summary>
-/// Builds the policy values written to a browser's registry root.
+/// Builds the policy values written to Edge's registry root.
 /// </summary>
 /// <remarks>
-/// Pure string generation, so the exact bytes headed for the registry can be
-/// asserted on any machine. The registry write itself is a thin adapter that only
-/// the VM exercises.
+/// Pure, so the exact values headed for the registry can be asserted on any
+/// machine. The registry write itself is a thin adapter that only the VM exercises.
 ///
-/// The load-bearing value is <c>ExtensionSettings</c>: one JSON blob that
-/// force-installs the extension and, critically, greys out its Remove and Disable
-/// controls. There is nothing for the user to click, so the "just turn it off"
-/// failure mode never arises.
+/// The policy is several independent layers, so that no single failure opens
+/// anything up:
 ///
-/// The permanent hosts are backstopped by <c>URLBlocklist</c>, which the browser
-/// enforces itself, so they stay blocked even if the extension is not running.
-/// This previously used the extension's <c>runtime_blocked_hosts</c>, which reads
-/// like a blocklist but is the opposite: it stops the extension from acting on
-/// those hosts, so it would have disabled the extension's own blocking of exactly
-/// the sites it was meant to back up.
+/// - <b>ExtensionSettings</b> force-installs the extension from Edge Add-ons and
+///   greys out Remove and Disable. The extension carries the full adult list and
+///   the Reddit filter.
+/// - <b>URLBlocklist</b> blocks the permanent tier and everything blocked right
+///   now. Edge enforces it itself, so it holds with no extension running, and
+///   restarting the browser does nothing to it.
+/// - <b>Secure DNS</b> through Cloudflare's family resolver, locked on, refuses
+///   adult domains at lookup. Broad rather than exact, and independent of both
+///   the extension and the list above.
+/// - <b>InPrivate and Guest mode off.</b> Extensions do not run in InPrivate by
+///   default, which would make a private window a way around the extension.
+/// - <b>Safe search</b> on Google, Bing and YouTube while a window asks for it.
 /// </remarks>
-public static class BrowserPolicy
+public static partial class BrowserPolicy
 {
-    private static readonly JsonSerializerOptions Options = new() { WriteIndented = false };
-
-    /// <summary>The name of the one policy value that force-installs and locks the extension.</summary>
     public const string ExtensionSettingsValue = "ExtensionSettings";
+
+    /// <summary>Edge Add-ons' update service, which force-installed store extensions come from.</summary>
+    public const string EdgeAddOnsUpdateUrl = "https://edge.microsoft.com/extensionwebstorebase/v1/crx";
 
     /// <summary>The browser's own URL blocklist, a list policy stored as a numbered subkey.</summary>
     public const string UrlBlocklistValue = "URLBlocklist";
 
     /// <summary>
-    /// The most entries the browsers accept in <c>URLBlocklist</c>. Beyond this the
-    /// policy is ignored, so the list is capped rather than risking the whole backstop.
+    /// The most entries the browser accepts in <c>URLBlocklist</c>. Beyond this the
+    /// policy is ignored, so the list is capped rather than risking the whole layer.
+    /// The permanent tier is placed first, so it is never the part that is cut.
     /// </summary>
     public const int UrlBlocklistLimit = 1000;
 
-    /// <summary>The name of the value that forces Google safe search at the browser level.</summary>
+    public const string DnsOverHttpsModeValue = "DnsOverHttpsMode";
+    public const string DnsOverHttpsTemplatesValue = "DnsOverHttpsTemplates";
+
+    /// <summary>Cloudflare's free resolver that refuses malware and adult domains.</summary>
+    public const string FamilyDnsTemplate = "https://family.cloudflare-dns.com/dns-query";
+
+    public const string InPrivateModeAvailabilityValue = "InPrivateModeAvailability";
+    public const string GuestModeValue = "BrowserGuestModeEnabled";
+
     public const string ForceGoogleSafeSearchValue = "ForceGoogleSafeSearch";
+    public const string ForceBingSafeSearchValue = "ForceBingSafeSearch";
+    public const string ForceYouTubeRestrictValue = "ForceYouTubeRestrict";
 
-    /// <summary>The name of the value that forces safe search on Bing.</summary>
-    public const string ForceBingSafeSearchValue = "ForceSafeSearch";
+    [GeneratedRegex("^[a-p]{32}$")]
+    private static partial Regex ExtensionIdFormat();
 
-    /// <summary>
-    /// The <c>ExtensionSettings</c> JSON for a browser.
-    /// </summary>
-    /// <param name="updateManifestUrl">
-    /// Where the browser fetches the extension package. Served by the local API on
-    /// loopback, so a missing extension directory is reinstalled from this machine
-    /// without the network.
-    /// </param>
-    public static string ExtensionSettings(ManagedBrowser browser, string updateManifestUrl)
+    /// <summary>True for a well-formed extension id: 32 characters from a to p.</summary>
+    public static bool IsValidExtensionId(string? id) => id is not null && ExtensionIdFormat().IsMatch(id);
+
+    /// <summary>The <c>ExtensionSettings</c> JSON.</summary>
+    public static string ExtensionSettings(string? extensionId)
     {
-        ArgumentNullException.ThrowIfNull(browser);
-        ArgumentException.ThrowIfNullOrWhiteSpace(updateManifestUrl);
-
-        var forced = new JsonObject
-        {
-            ["installation_mode"] = "force_installed",
-            ["update_url"] = updateManifestUrl,
-            ["toolbar_pin"] = "force_pinned"
-        };
-
         var settings = new JsonObject
         {
-            // Default every other extension to allowed, so this policy locks our
-            // extension without turning the browser into a locked-down appliance.
-            ["*"] = new JsonObject { ["installation_mode"] = "allowed" },
-            [browser.ExtensionId] = forced
+            // Every other extension stays allowed, so this locks ours without turning
+            // the browser into a locked-down appliance.
+            ["*"] = new JsonObject { ["installation_mode"] = "allowed" }
         };
 
-        return settings.ToJsonString(Options);
-    }
-
-    /// <summary>
-    /// Every policy value for a browser, as name/data pairs ready to write.
-    /// </summary>
-    /// <param name="pinGoogleSafeSearch">
-    /// Whether any active rule asks for safe search. Browser-level safe search is
-    /// all-or-nothing per engine, so it is on whenever at least one site wants it
-    /// and its window is open, and off otherwise. Per-site precision is the
-    /// extension's job; this is the coarse backstop.
-    /// </param>
-    public static IReadOnlyDictionary<string, PolicyValue> AllValues(
-        ManagedBrowser browser,
-        string updateManifestUrl,
-        IEnumerable<string> permanentHosts,
-        bool pinGoogleSafeSearch)
-    {
-        var values = new Dictionary<string, PolicyValue>(StringComparer.Ordinal)
+        if (IsValidExtensionId(extensionId))
         {
-            [ExtensionSettingsValue] = PolicyValue.String(ExtensionSettings(browser, updateManifestUrl)),
-            [UrlBlocklistValue] = PolicyValue.List(UrlBlocklist(permanentHosts))
+            settings[extensionId!] = new JsonObject
+            {
+                ["installation_mode"] = "force_installed",
+                ["update_url"] = EdgeAddOnsUpdateUrl,
+                ["toolbar_state"] = "force_shown"
+            };
+        }
+
+        return settings.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
+    }
+
+    /// <summary>Every policy value for a browser, as name/data pairs ready to write.</summary>
+    public static IReadOnlyDictionary<string, PolicyValue> AllValues(BrowserPolicyInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        return new Dictionary<string, PolicyValue>(StringComparer.Ordinal)
+        {
+            [ExtensionSettingsValue] = PolicyValue.String(ExtensionSettings(input.ExtensionId)),
+            [UrlBlocklistValue] = PolicyValue.List(UrlBlocklist(input.PermanentPatterns, input.BlockedNowPatterns)),
+
+            [DnsOverHttpsModeValue] = PolicyValue.String("secure"),
+            [DnsOverHttpsTemplatesValue] = PolicyValue.String(FamilyDnsTemplate),
+
+            // 1 is "InPrivate mode disabled".
+            [InPrivateModeAvailabilityValue] = PolicyValue.Dword(1),
+            [GuestModeValue] = PolicyValue.Dword(0),
+
+            // Written every cycle, including the zero, so turning safe search off is an
+            // active change rather than a value left stale from an earlier window.
+            [ForceGoogleSafeSearchValue] = PolicyValue.Dword(input.PinSafeSearch ? 1 : 0),
+            // Bing: 0 off, 2 strict.
+            [ForceBingSafeSearchValue] = PolicyValue.Dword(input.PinSafeSearch ? 2 : 0),
+            // YouTube: 0 off, 1 moderate. Strict hides too much ordinary content.
+            [ForceYouTubeRestrictValue] = PolicyValue.Dword(input.PinSafeSearch ? 1 : 0)
         };
-
-        // Written every cycle, including the zero, so turning safe search off is an
-        // active change rather than a value left stale at 1.
-        values[ForceGoogleSafeSearchValue] = PolicyValue.Dword(pinGoogleSafeSearch ? 1 : 0);
-        values[ForceBingSafeSearchValue] = PolicyValue.Dword(pinGoogleSafeSearch ? 1 : 0);
-
-        return values;
     }
 
     /// <summary>
-    /// The <c>URLBlocklist</c> entries for the permanent tier.
+    /// The <c>URLBlocklist</c> entries: the permanent tier, then everything blocked now.
     /// </summary>
     /// <remarks>
-    /// A bare host in <c>URLBlocklist</c> blocks that host and every subdomain, which
-    /// is exactly what the permanent tier wants. A path-level pattern is widened to
-    /// its whole host here; that is coarser than the rule, which is why this is only
-    /// the backstop for the permanent tier. The extension does the path-level work.
+    /// A pattern keeps its path, because the blocklist format accepts one:
+    /// "reddit.com/r/all" blocks that listing and not all of Reddit, which is what
+    /// the rule means. A bare host blocks the host and every subdomain.
     ///
-    /// Sorted, so the same rules always produce the same list and the reconciler
-    /// does not see a change that is only ordering. The large adult domain list is
-    /// not here: it is far past what this policy accepts, and lives in the
-    /// extension's static rulesets instead.
+    /// The permanent tier comes first and is sorted on its own, so when the cap
+    /// bites it cuts the scheduled end, never the permanent one, and the same rules
+    /// always produce the same list.
     /// </remarks>
-    public static IReadOnlyList<string> UrlBlocklist(IEnumerable<string> permanentHosts) =>
-        permanentHosts
-            .Select(NormaliseHost)
-            .Where(h => h.Length > 0)
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .Take(UrlBlocklistLimit)
-            .ToArray();
+    public static IReadOnlyList<string> UrlBlocklist(
+        IEnumerable<string> permanentPatterns,
+        IEnumerable<string>? blockedNowPatterns = null)
+    {
+        var permanent = Normalise(permanentPatterns).ToArray();
+        var seen = new HashSet<string>(permanent, StringComparer.Ordinal);
+        var rest = Normalise(blockedNowPatterns ?? []).Where(seen.Add);
 
-    private static string NormaliseHost(string pattern)
+        return permanent.Concat(rest).Take(UrlBlocklistLimit).ToArray();
+    }
+
+    private static IEnumerable<string> Normalise(IEnumerable<string> patterns) =>
+        patterns
+            .Select(NormalisePattern)
+            .Where(p => p.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
+
+    private static string NormalisePattern(string pattern)
     {
         if (string.IsNullOrWhiteSpace(pattern)) return string.Empty;
 
-        var host = pattern.Trim().ToLowerInvariant();
+        var value = pattern.Trim().ToLowerInvariant();
 
-        var scheme = host.IndexOf("://", StringComparison.Ordinal);
-        if (scheme >= 0) host = host[(scheme + 3)..];
+        var scheme = value.IndexOf("://", StringComparison.Ordinal);
+        if (scheme >= 0) value = value[(scheme + 3)..];
 
-        var slash = host.IndexOf('/', StringComparison.Ordinal);
-        if (slash >= 0) host = host[..slash];
-
-        return host.TrimStart('*', '.');
+        value = value.TrimStart('*', '.').TrimEnd('*');
+        return value.EndsWith('/') ? value.TrimEnd('/') : value;
     }
 }
 

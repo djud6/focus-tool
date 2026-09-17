@@ -7,6 +7,7 @@
     <Project Path="src/FocusTool.Core/FocusTool.Core.csproj" />
     <Project Path="src/FocusTool.Enforcement.Storage/FocusTool.Enforcement.Storage.csproj" />
     <Project Path="src/FocusTool.Enforcement.Windows/FocusTool.Enforcement.Windows.csproj" />
+    <Project Path="src/FocusTool.EnforcementCheck/FocusTool.EnforcementCheck.csproj" />
     <Project Path="src/FocusTool.Enforcement/FocusTool.Enforcement.csproj" />
     <Project Path="src/FocusTool.Insight/FocusTool.Insight.csproj" />
     <Project Path="src/FocusTool.Personal.Storage/FocusTool.Personal.Storage.csproj" />

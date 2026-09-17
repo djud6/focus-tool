@@ -39,20 +39,32 @@ public sealed class EnforcementReconciler
     private readonly IProcessController _processes;
     private readonly IBrowserClassifier _classifier;
     private readonly IInsightSink _insight;
-    private readonly string _updateManifestUrl;
+    private readonly string? _extensionId;
 
+    /// <param name="extensionId">
+    /// The extension's Edge Add-ons id, or null until it is published. A value that
+    /// is not a well-formed id is refused here, at startup, rather than silently
+    /// writing a policy that installs nothing.
+    /// </param>
     public EnforcementReconciler(
         IPolicyRegistry registry,
         IProcessController processes,
         IBrowserClassifier classifier,
         IInsightSink insight,
-        string updateManifestUrl)
+        string? extensionId)
     {
+        if (extensionId is not null && !BrowserPolicy.IsValidExtensionId(extensionId))
+        {
+            throw new ArgumentException(
+                "The Edge extension id must be 32 characters from a to p, as shown on its Edge Add-ons page.",
+                nameof(extensionId));
+        }
+
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
         _processes = processes ?? throw new ArgumentNullException(nameof(processes));
         _classifier = classifier ?? throw new ArgumentNullException(nameof(classifier));
         _insight = insight ?? throw new ArgumentNullException(nameof(insight));
-        _updateManifestUrl = updateManifestUrl ?? throw new ArgumentNullException(nameof(updateManifestUrl));
+        _extensionId = extensionId;
     }
 
     /// <summary>
@@ -127,7 +139,8 @@ public sealed class EnforcementReconciler
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var desired = BrowserPolicy.AllValues(browser, _updateManifestUrl, permanentHosts, pinSafeSearch);
+            var desired = BrowserPolicy.AllValues(
+                new BrowserPolicyInput(_extensionId, permanentHosts, plan.BlockedWebsites, pinSafeSearch));
 
             try
             {

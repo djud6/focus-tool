@@ -70,7 +70,7 @@ public class ReconcilerTests
     private static readonly DateTime WedNoon = new(2026, 9, 16, 12, 0, 0, DateTimeKind.Unspecified);
     private static readonly DateTimeOffset Trusted = new(2026, 9, 16, 11, 0, 0, TimeSpan.Zero);
 
-    private const string Feed = "http://127.0.0.1:47810/ext/updates.xml";
+    private const string Feed = "abcdefghijklmnopabcdefghijklmnop"; // A well-formed Edge Add-ons id.
 
     /// <summary>
     /// A trusted schedule reading that lands on the given local time.
@@ -106,9 +106,9 @@ public class ReconcilerTests
 
         var outcome = await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoonSchedule, Trusted);
 
-        // Chrome and Edge both written on the first pass, from nothing.
-        Assert.Equal(2, outcome.BrowsersRepaired);
-        Assert.Equal(2, registry.Writes);
+        // Edge written on the first pass, from nothing.
+        Assert.Equal(1, outcome.BrowsersRepaired);
+        Assert.Equal(1, registry.Writes);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class ReconcilerTests
         var rules = new RuleSet([Blocked("youtube.com")]);
 
         await reconciler.ReconcileAsync(rules, WedNoonSchedule, Trusted);
-        registry.Corrupt(ManagedBrowser.Chrome);
+        registry.Corrupt(ManagedBrowser.Edge);
         sink.Events.Clear();
 
         var outcome = await reconciler.ReconcileAsync(rules, WedNoonSchedule, Trusted);
@@ -228,7 +228,7 @@ public class ReconcilerTests
         var outcome = await reconciler.ReconcileAsync(
             new RuleSet([Blocked("youtube.com")]), Schedule(WedNoon, trusted: false), trustedNow: null);
 
-        Assert.Equal(2, outcome.BrowsersRepaired);
+        Assert.Equal(1, outcome.BrowsersRepaired);
         Assert.Equal(
             [EnforcementInsightKinds.SystemClockUsedForSchedules],
             sink.Events.Select(e => e.Kind).ToArray());
@@ -287,7 +287,7 @@ public class ReconcilerTests
         var outcome = await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoonSchedule, Trusted);
 
         // Browser pass still counted; process pass degraded to zero rather than crashing.
-        Assert.Equal(2, outcome.BrowsersRepaired);
+        Assert.Equal(1, outcome.BrowsersRepaired);
         Assert.Equal(0, outcome.ProcessesTerminated);
     }
 

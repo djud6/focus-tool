@@ -112,8 +112,11 @@ builder.Services.AddSingleton(services => new FocusTool.Enforcement.EnforcementR
     services.GetRequiredService<FocusTool.Enforcement.IProcessController>(),
     services.GetRequiredService<FocusTool.Enforcement.IBrowserClassifier>(),
     services.GetRequiredService<FocusTool.Contracts.Insight.IInsightSink>(),
-    // The extension update feed, served from the local API host on loopback.
-    "http://127.0.0.1:47810/ext/updates.xml"));
+    // The extension's id once it is published on Edge Add-ons. Until then the
+    // extension is simply not force-installed; every other browser layer applies.
+    builder.Configuration["FocusTool:Extension:EdgeAddOnsId"] is { Length: > 0 } extensionId
+        ? extensionId
+        : null));
 builder.Services.AddHostedService<FocusTool.Enforcement.Windows.EnforcementLoop>();
 
 // --- Personal side. Separate databases, and no shared types with the above. ---

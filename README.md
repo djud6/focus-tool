@@ -45,7 +45,7 @@ test virtual machine, and the remote state store needs a Cloudflare sign-in.
 | --- | --- |
 | Enforcement, service, watchdog, uninstaller, local API | C# / .NET |
 | Desktop UI | React + TypeScript in a Tauri shell |
-| Browser extension | TypeScript, targeting Chrome and Edge only |
+| Browser extension | TypeScript, Edge only, published unlisted on Edge Add-ons |
 | Tests | xUnit |
 
 ---
@@ -154,7 +154,7 @@ docs/          Planning briefs and the backend implementation plan.
 contracts/     OpenAPI contract and the TypeScript types generated from it.
 src/           C# projects: core logic, enforcement, personal data, service.
 tests/         xUnit test projects, including the architecture guards.
-extension/     Chrome/Edge extension: page-level blocking, safe search, heartbeat.
+extension/     Edge extension: adult list, Reddit filter, schedules, safe search, heartbeat.
 ui/            React + Tauri desktop UI. Not yet created.
 ```
 
