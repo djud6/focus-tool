@@ -1,0 +1,6 @@
+# Reviewed false positives: domains that are on an upstream list but are not
+# adult content. One per line; excluding a domain also excludes its subdomains.
+#
+# This is deliberately a file in the repository. Changing it means editing,
+# committing, rebuilding and reinstalling the extension, never a setting in the
+# running product. Keep a note beside each entry saying why it is here.

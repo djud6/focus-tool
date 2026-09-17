@@ -1,0 +1,17 @@
+{
+  "updatedAtUtc": "2026-09-17T06:59:34.414Z",
+  "domains": 493933,
+  "sha256": "6c638c72153d156fdf32b407212331953033b1265887b748ad72c5ba7002870f",
+  "sources": [
+    {
+      "name": "oisd nsfw",
+      "url": "https://nsfw.oisd.nl/domainswild2",
+      "entries": 487305
+    },
+    {
+      "name": "HaGeZi NSFW",
+      "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/nsfw-onlydomains.txt",
+      "entries": 74204
+    }
+  ]
+}

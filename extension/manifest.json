@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Focus Tool Enforcement",
-  "version": "0.1.0",
-  "description": "Enforces Focus Tool's page-level blocking and safe search. Managed; not user-removable.",
+  "version": "0.2.0",
+  "description": "Enforces Focus Tool's blocking: the permanent adult list, Reddit adult content, schedules and safe search. Managed; not user-removable.",
   "minimum_chrome_version": "120",
   "background": {
     "service_worker": "background.js",
@@ -16,5 +16,18 @@
   ],
   "host_permissions": [
     "http://127.0.0.1/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://reddit.com/*",
+        "*://*.reddit.com/*"
+      ],
+      "js": [
+        "reddit-content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
   ]
 }

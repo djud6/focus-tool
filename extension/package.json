@@ -6,10 +6,13 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "tsc"
+    "build": "node scripts/build.ts",
+    "blocklist:update": "node scripts/update-blocklist.ts"
   },
   "devDependencies": {
     "@types/chrome": "0.1.12",
+    "esbuild": "^0.25.12",
+    "happy-dom": "^20.14.5",
     "typescript": "5.9.3",
     "vitest": "4.1.11"
   }

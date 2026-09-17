@@ -1,0 +1,9 @@
+# Blocked permanently regardless of what the upstream lists say.
+#
+# X / Twitter is here by decision: it has no reliable in-page adult marker, its
+# adult content arrives through the feed and search, and the sensitive-media
+# setting is one click to flip, so it is blocked whole. See the planning brief.
+x.com
+twitter.com
+# Reddit's adult video host, blocked outright rather than left to the page filter.
+redgifs.com
