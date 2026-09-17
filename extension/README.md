@@ -87,7 +87,7 @@ Reddit URL and flag handling, and the Reddit filter end to end against a simulat
 **Not yet verified in a real browser.** Reddit refuses requests from this development
 machine, so neither its live JSON nor its live markup could be checked here. Loading
 `dist/` into Edge, confirming the rulesets enable and that Reddit's current
-pages are filtered, is part of the VM work, along with packing and signing the CRX.
+pages are filtered, is part of the VM work, once it is installed from Edge Add-ons.
 
 ## Layout
 

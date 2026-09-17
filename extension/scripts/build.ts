@@ -14,7 +14,7 @@
  * an over-limit ruleset is silently not enabled.
  */
 import { build } from "esbuild";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseList, toRulesets } from "../src/blocklist.ts";
@@ -53,6 +53,11 @@ if (totalRules > GUARANTEED_STATIC_RULES) {
 }
 
 for (const set of rulesets) writeFileSync(join(dist, set.path), JSON.stringify(set.rules));
+
+mkdirSync(join(dist, "icons"), { recursive: true });
+for (const size of [16, 32, 48, 128]) {
+  copyFileSync(join(root, "icons", `icon-${size}.png`), join(dist, "icons", `icon-${size}.png`));
+}
 
 const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
 manifest.declarative_net_request = {
