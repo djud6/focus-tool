@@ -78,6 +78,10 @@ public sealed class WindowsPolicyRegistry : IPolicyRegistry
                     // Replaced whole, so an entry removed from the list does not
                     // linger as a stale numbered value past the new end.
                     key.DeleteSubKeyTree(name, throwOnMissingSubKey: false);
+
+                    // An empty list is no key at all, which is how the browser reads it too.
+                    if (value.Items.Count == 0) continue;
+
                     using var list = key.CreateSubKey(name, writable: true);
 
                     var index = 1;

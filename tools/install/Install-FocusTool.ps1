@@ -23,6 +23,17 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# The browser extension, loaded into Edge from this folder with "Load unpacked". It
+# lives under Program Files so only an administrator can change its files; the service
+# checks Edge's own profile settings for it and locks Edge down while it is missing.
+$extensionSource = Join-Path $PSScriptRoot '....extensiondist'
+$extensionTarget = Join-Path $InstallDir 'extension'
+if (-not (Test-Path (Join-Path $extensionSource 'manifest.json'))) {
+    throw "Missing the built extension at $extensionSource. Run 'npm run build' in extension/ first."
+}
+New-Item -ItemType Directory -Force -Path $extensionTarget | Out-Null
+Copy-Item -Path (Join-Path $extensionSource '*') -Destination $extensionTarget -Recurse -Force
+
 $service  = @{ Name = 'FocusToolSvc';      Display = 'Focus Tool';          Exe = 'FocusTool.Service.exe' }
 $watchdog = @{ Name = 'FocusToolWatchdog'; Display = 'Focus Tool Watchdog'; Exe = 'FocusTool.Watchdog.exe' }
 $repairExe = 'FocusTool.Repair.exe'
@@ -70,3 +81,7 @@ Start-Service $watchdog.Name
 Write-Host ''
 Write-Host 'Installed. Both services running.' -ForegroundColor Green
 Write-Host 'Enforcement stays OFF until FocusTool:Enforcement:Enabled is set true in config.'
+Write-Host ''
+Write-Host "Load the extension in every Edge profile on this PC:"
+Write-Host "  edge://extensions > Developer mode on > Load unpacked > $extensionTarget"
+Write-Host 'Once enforcement is on, Edge is limited to that page until the extension is loaded.'

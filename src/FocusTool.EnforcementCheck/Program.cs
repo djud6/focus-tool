@@ -38,3 +38,8 @@ foreach (var b in ManagedBrowser.All)
 
 Console.WriteLine();
 Console.WriteLine($"Total processes enumerated: {running.Count}");
+
+Console.WriteLine();
+Console.WriteLine("== Focus Tool extension in Edge profiles (read only) ==");
+Console.WriteLine($"  Extension id: {ExtensionIdentity.UnpackedId}");
+Console.WriteLine($"  Probe: {new EdgeProfileExtensionProbe().Probe()}");

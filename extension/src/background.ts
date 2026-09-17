@@ -6,10 +6,11 @@
  * the service for the current plan, translates it, and applies it. The service decides;
  * the extension carries out.
  *
- * The liveness heartbeat matters as much as the blocking. The service counts running
- * browser processes against heartbeats it has received, so a browser somehow running
- * without this extension shows up as a process with no heartbeat and is terminated.
- * A silent extension is therefore not a quiet failure; it gets the browser closed.
+ * The check-in matters as much as the blocking. This extension is loaded from a
+ * folder, so the browser does not stop it being removed or switched off. Instead,
+ * when the check-ins stop, the service locks Edge down to the extensions page, so a
+ * browser without this extension can do nothing but have it put back. A silent
+ * extension is not a quiet failure.
  */
 import { computeUpdate } from "./apply";
 import { buildRules, type EnforcementView } from "./rules";
@@ -19,6 +20,13 @@ import { buildRules, type EnforcementView } from "./rules";
 const SERVICE = "http://127.0.0.1:47810";
 const PLAN_URL = `${SERVICE}/ext/plan`;
 const HEARTBEAT_URL = `${SERVICE}/ext/heartbeat`;
+
+// Opened by Edge the moment the extension is removed, so the lockdown starts at once
+// rather than after the check-ins go stale.
+const REMOVED_URL = `${SERVICE}/ext/removed`;
+
+// The service treats 45 seconds without a check-in as the extension being gone.
+const HEARTBEAT_MS = 10_000;
 
 const SYNC_ALARM = "focus-tool-sync";
 const SYNC_MINUTES = 0.5; // Thirty seconds, so a closed window takes effect promptly.
@@ -84,6 +92,18 @@ chrome.runtime.onInstalled.addListener(() => {
   void chrome.alarms.create(SYNC_ALARM, { periodInMinutes: SYNC_MINUTES });
   void tick();
 });
+
+void chrome.runtime.setUninstallURL(REMOVED_URL);
+
+// Check in every ten seconds for as long as the worker runs. Calling an extension API
+// each time resets the browser's idle timer, which would otherwise stop the worker
+// after thirty seconds; if it is stopped anyway, the alarm starts it again well within
+// the service's 45 seconds.
+setInterval(() => {
+  void chrome.runtime.getPlatformInfo();
+  void heartbeat();
+}, HEARTBEAT_MS);
+void heartbeat();
 
 chrome.runtime.onStartup.addListener(() => void tick());
 

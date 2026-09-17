@@ -42,11 +42,12 @@ disposable VM (see `tools/vm/`), never on the laptop first.
    manager. This is the largest remaining piece and is deliberately left for the VM,
    where the 2s-detect / 5s-restart numbers can actually be measured.
 
-3. **Extension force-install from Edge Add-ons.** A self-hosted CRX cannot be
-   force-installed on a PC that is not domain- or Entra-joined, so the extension is
-   published unlisted on Edge Add-ons and its id set in
-   `FocusTool:Extension:EdgeAddOnsId`. Then confirm in the VM that Edge installs it with
-   Remove and Disable greyed out, and that the adult rulesets and Reddit filter work.
+3. **Extension loaded from a folder, and the lockdown.** Load `extension/dist` in the
+   VM's Edge and confirm the adult rulesets enable and the Reddit filter works on live
+   Reddit. Then confirm the lockdown: removing the extension, disabling it, and turning
+   off developer mode each leave Edge on the extensions page alone, within about 45
+   seconds (at once for removal), and reloading the extension releases it. The profile
+   settings format the probe reads was checked against a real Edge on the host.
 
 4. **Hosts-file and firewall backstop.** The coarse fallback for the permanent tier.
    Writes to a system file, so VM first.

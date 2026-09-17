@@ -1,9 +1,15 @@
 # Browser extension
 
-Edge extension that carries out blocking, safe search, and the liveness heartbeat.
-Published unlisted on Edge Add-ons and force-installed from there by policy, so it is
-not user-removable. A self-hosted package cannot be force-installed on a PC that is
-not joined to a domain or Entra ID, which is why it goes through the store.
+Edge extension that carries out blocking, safe search, and the check-in. Loaded into
+Edge from `C:\Program Files\FocusTool\extension` with **Load unpacked**, in every Edge
+profile on the PC.
+
+It is not locked in place: on a PC that is not joined to a domain or Entra ID, Edge
+only locks extensions from its store, and publishing was ruled out. Removing it is
+made pointless instead. While the extension is missing, the service switches Edge's
+policy so every site is blocked except the extensions page. The manifest's `key` pins
+the extension id, `nhiblgakephenlijdmcmlnmibaeifiig`, which is what the service looks
+for in Edge's profile settings.
 
 ## What it does
 
@@ -37,8 +43,8 @@ them, so a stopped service never unblocks anything.
 **Safe search.** Google and Bing are the browser policy's job; the extension adds only
 DuckDuckGo, which has no policy or DNS lever, via a `kp=1` redirect.
 
-**Heartbeat** every thirty seconds. The service counts browser processes against
-heartbeats, so a browser running without this extension gets terminated.
+**Check-in** every ten seconds, plus an uninstall address that tells the service the
+moment the extension is removed. See the lockdown above.
 
 ## The adult blocklist
 
@@ -87,7 +93,7 @@ Reddit URL and flag handling, and the Reddit filter end to end against a simulat
 **Not yet verified in a real browser.** Reddit refuses requests from this development
 machine, so neither its live JSON nor its live markup could be checked here. Loading
 `dist/` into Edge, confirming the rulesets enable and that Reddit's current
-pages are filtered, is part of the VM work, once it is installed from Edge Add-ons.
+pages are filtered, is part of the VM work.
 
 ## Layout
 

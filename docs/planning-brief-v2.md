@@ -218,7 +218,7 @@ Two clocks, deliberately separated.
 - **UI: React and TypeScript in a Tauri shell,** talking to the service over a
   local API. Two languages to write. Real charting for the Insight Log. The UI
   is a thin client and killing it does not affect enforcement.
-- **Browser extension: TypeScript,** targeting Edge, published unlisted on Edge Add-ons. See
+- **Browser extension: TypeScript,** targeting Edge, loaded from a folder. See
   the browser scope decision below.
 
 ### Browser enforcement mechanism **[decided]**
@@ -240,8 +240,9 @@ actually does, but with a stronger install path.
 **Resolved build risk:** force-installing a self-hosted extension turned out to be
 impossible on this laptop. Chrome and Edge only force-install an extension from
 outside their own store on a PC joined to Active Directory, joined to Entra ID, or
-enrolled in Chrome Enterprise Core. The extension is therefore published unlisted
-on Edge Add-ons, which is free, and force-installed from there. See browser scope.
+enrolled in Chrome Enterprise Core. Publishing to a store was ruled out, so the
+extension is loaded from a folder and cannot be locked in place. See browser scope
+for how removing it is made pointless instead.
 
 ### Browser scope **[decided]**
 
@@ -249,16 +250,25 @@ on Edge Add-ons, which is free, and force-installed from there. See browser scop
 terminated on launch.**
 
 Revised from "Chrome and Edge". A locked extension on a personal PC has to come
-from the browser's store: Edge Add-ons is free, the Chrome Web Store charges a
-developer fee, and Chrome Enterprise Core needs an owned domain. A Chrome without
-the locked extension would be the way around it, so Chrome is terminated like
-Firefox. Edge has to be the managed one rather than terminated, because Windows
-relaunches it for system functions.
+from the browser's store, and publishing was ruled out. So the extension is loaded
+from a folder under Program Files, and removing it is made pointless rather than
+impossible: while it is missing, Edge's policy blocks every site except the
+extensions page. Removing it, disabling it, turning off developer mode, or
+launching Edge with extensions disabled all end the same way. The service decides
+"missing" from two signals, because either alone can be faked or can fail: a
+check-in from the running extension every ten seconds, and Edge's own profile
+settings saying it is installed and enabled. This is the same idea Cold Turkey
+uses, where a stopped extension gets the browser closed, but it leaves nothing to
+retry: relaunching lands on the same locked browser.
+
+Only one browser gets this, so Chrome is terminated like Firefox. Edge has to be
+the managed one rather than terminated, because Windows relaunches it for system
+functions.
 
 Edge's policy carries layers that do not depend on the extension at all: every
 blocked site in the browser's own URLBlocklist, secure DNS locked to Cloudflare's
-family resolver, and InPrivate and Guest mode disabled, since extensions do not
-run in InPrivate by default. The extension adds the full adult list and the
+family resolver, and InPrivate, Guest mode and new profiles disabled, since each
+would be a browser without the extension. The extension adds the full adult list and the
 Reddit filter on top.
 
 Firefox and Brave are treated as unmanaged browsers and killed by app

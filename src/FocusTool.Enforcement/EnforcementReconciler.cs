@@ -12,6 +12,7 @@ public sealed record ReconcileOutcome
     public required int ProcessesTerminated { get; init; }
     public required int UnmanagedBrowsersTerminated { get; init; }
     public required EnforcementPlan Plan { get; init; }
+    public required FocusTool.Enforcement.Browser.ExtensionPresence ExtensionPresence { get; init; }
 }
 
 /// <summary>
@@ -39,32 +40,25 @@ public sealed class EnforcementReconciler
     private readonly IProcessController _processes;
     private readonly IBrowserClassifier _classifier;
     private readonly IInsightSink _insight;
-    private readonly string? _extensionId;
+    private readonly ExtensionLiveness _liveness;
+    private readonly IExtensionInstallProbe _probe;
+    private ExtensionPresence _lastPresence = ExtensionPresence.EdgeNotRunning;
 
-    /// <param name="extensionId">
-    /// The extension's Edge Add-ons id, or null until it is published. A value that
-    /// is not a well-formed id is refused here, at startup, rather than silently
-    /// writing a policy that installs nothing.
-    /// </param>
     public EnforcementReconciler(
         IPolicyRegistry registry,
         IProcessController processes,
         IBrowserClassifier classifier,
         IInsightSink insight,
-        string? extensionId)
+        ExtensionLiveness liveness,
+        IExtensionInstallProbe probe)
     {
-        if (extensionId is not null && !BrowserPolicy.IsValidExtensionId(extensionId))
-        {
-            throw new ArgumentException(
-                "The Edge extension id must be 32 characters from a to p, as shown on its Edge Add-ons page.",
-                nameof(extensionId));
-        }
 
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
         _processes = processes ?? throw new ArgumentNullException(nameof(processes));
         _classifier = classifier ?? throw new ArgumentNullException(nameof(classifier));
         _insight = insight ?? throw new ArgumentNullException(nameof(insight));
-        _extensionId = extensionId;
+        _liveness = liveness ?? throw new ArgumentNullException(nameof(liveness));
+        _probe = probe ?? throw new ArgumentNullException(nameof(probe));
     }
 
     /// <summary>
@@ -103,29 +97,46 @@ public sealed class EnforcementReconciler
                 cancellationToken).ConfigureAwait(false);
         }
 
-        var browsersRepaired = await ReconcileBrowserPolicyAsync(rules, plan, trustedNow, cancellationToken)
+        // One listing serves both passes: whether Edge is running decides the lockdown,
+        // and the same list is what gets terminated.
+        var running = await ListProcessesAsync(trustedNow, cancellationToken).ConfigureAwait(false);
+
+        // Unknown counts as running, which only ever starts the grace clock early.
+        var edgeRunning = running is null || running.Any(p => SafeClassify(p) == BrowserClass.Managed);
+        var presence = _liveness.Evaluate(edgeRunning, SafeProbe());
+
+        if (presence == ExtensionPresence.Missing && _lastPresence != ExtensionPresence.Missing)
+        {
+            await RecordAsync(EnforcementInsightKinds.ExtensionHeartbeatLost, trustedNow, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        _lastPresence = presence;
+
+        var browsersRepaired = await ReconcileBrowserPolicyAsync(rules, plan, presence, trustedNow, cancellationToken)
             .ConfigureAwait(false);
 
-        var (blocked, unmanaged) = await ReconcileProcessesAsync(plan, trustedNow, cancellationToken)
-            .ConfigureAwait(false);
+        var (blocked, unmanaged) = running is null
+            ? (0, 0)
+            : await ReconcileProcessesAsync(plan, running, trustedNow, cancellationToken).ConfigureAwait(false);
 
         return new ReconcileOutcome
         {
             BrowsersRepaired = browsersRepaired,
             ProcessesTerminated = blocked,
             UnmanagedBrowsersTerminated = unmanaged,
-            Plan = plan
+            Plan = plan,
+            ExtensionPresence = presence
         };
     }
 
     private async Task<int> ReconcileBrowserPolicyAsync(
         RuleSet rules,
         EnforcementPlan plan,
+        ExtensionPresence presence,
         DateTimeOffset? trustedNow,
         CancellationToken cancellationToken)
     {
-        // The permanent tier is what browser-level host blocking backstops, so it is
-        // the set that goes into URLBlocklist.
+        // The permanent tier goes first in URLBlocklist, so the cap never cuts it.
         var permanentHosts = rules
             .Where(r => r.Kind == RuleKind.Website && r.Tier == RuleTier.Permanent)
             .Select(r => r.Pattern)
@@ -140,7 +151,7 @@ public sealed class EnforcementReconciler
             cancellationToken.ThrowIfCancellationRequested();
 
             var desired = BrowserPolicy.AllValues(
-                new BrowserPolicyInput(_extensionId, permanentHosts, plan.BlockedWebsites, pinSafeSearch));
+                new BrowserPolicyInput(presence, permanentHosts, plan.BlockedWebsites, pinSafeSearch));
 
             try
             {
@@ -171,8 +182,43 @@ public sealed class EnforcementReconciler
         return repaired;
     }
 
+    private async Task<IReadOnlyList<RunningProcess>?> ListProcessesAsync(
+        DateTimeOffset? trustedNow,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return _processes.List();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Cannot enumerate this cycle. The policy pass still runs; the next cycle
+            // tries again.
+            await RecordAsync(
+                EnforcementInsightKinds.BlockedApplicationTerminated,
+                trustedNow,
+                cancellationToken,
+                ("error", ex.GetType().Name)).ConfigureAwait(false);
+            return null;
+        }
+    }
+
+    private InstallProbeResult SafeProbe()
+    {
+        try
+        {
+            return _probe.Probe();
+        }
+        catch
+        {
+            // Unreadable settings never lock the browser on their own; check-ins decide.
+            return InstallProbeResult.Unknown;
+        }
+    }
+
     private async Task<(int Blocked, int Unmanaged)> ReconcileProcessesAsync(
         EnforcementPlan plan,
+        IReadOnlyList<RunningProcess> running,
         DateTimeOffset? trustedNow,
         CancellationToken cancellationToken)
     {
@@ -182,23 +228,6 @@ public sealed class EnforcementReconciler
 
         var blocked = 0;
         var unmanaged = 0;
-
-        IReadOnlyList<RunningProcess> running;
-        try
-        {
-            running = _processes.List();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // Cannot enumerate this cycle. The browser policy pass already ran, so
-            // return rather than throw and let the next cycle try again.
-            await RecordAsync(
-                EnforcementInsightKinds.BlockedApplicationTerminated,
-                trustedNow,
-                cancellationToken,
-                ("error", ex.GetType().Name)).ConfigureAwait(false);
-            return (0, 0);
-        }
 
         foreach (var process in running)
         {
@@ -267,7 +296,16 @@ public sealed class EnforcementReconciler
     {
         foreach (var (name, want) in desired)
         {
-            if (!current.TryGetValue(name, out var have) || have != want) return false;
+            if (current.TryGetValue(name, out var have))
+            {
+                if (have != want) return false;
+            }
+            // An empty list is stored as no key at all, so its absence is a match. Without
+            // this, an empty list would be rewritten, and logged as tampering, every cycle.
+            else if (!(want.IsList && want.Items.Count == 0))
+            {
+                return false;
+            }
         }
 
         return true;

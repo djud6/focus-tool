@@ -70,7 +70,7 @@ public class ReconcilerTests
     private static readonly DateTime WedNoon = new(2026, 9, 16, 12, 0, 0, DateTimeKind.Unspecified);
     private static readonly DateTimeOffset Trusted = new(2026, 9, 16, 11, 0, 0, TimeSpan.Zero);
 
-    private const string Feed = "abcdefghijklmnopabcdefghijklmnop"; // A well-formed Edge Add-ons id.
+    private static ExtensionLiveness NewLiveness() => new(new SteppingClock());
 
     /// <summary>
     /// A trusted schedule reading that lands on the given local time.
@@ -93,7 +93,7 @@ public class ReconcilerTests
         FakeProcesses processes,
         NameClassifier classifier,
         CollectingSink sink) =>
-        new(registry, processes, classifier, sink, Feed);
+        new(registry, processes, classifier, sink, NewLiveness(), new FakeProbe());
 
     private static NameClassifier NoBrowsers() => new(new Dictionary<string, BrowserClass>());
 
@@ -190,7 +190,7 @@ public class ReconcilerTests
 
         // Make the classifier distinguish by path via a small custom impl.
         var pathClassifier = new PathClassifier(@"C:\Program Files\Google\Chrome\Application\chrome.exe");
-        var reconciler = new EnforcementReconciler(new FakeRegistry(), processes, pathClassifier, sink, Feed);
+        var reconciler = new EnforcementReconciler(new FakeRegistry(), processes, pathClassifier, sink, NewLiveness(), new FakeProbe());
 
         var outcome = await reconciler.ReconcileAsync(RuleSet.Empty, WedNoonSchedule, Trusted);
 
@@ -207,7 +207,7 @@ public class ReconcilerTests
         var reconciler = new EnforcementReconciler(
             new FakeRegistry(), processes,
             new PathClassifier(@"C:\Program Files\Google\Chrome\Application\chrome.exe"),
-            new CollectingSink(), Feed);
+            new CollectingSink(), NewLiveness(), new FakeProbe());
 
         var outcome = await reconciler.ReconcileAsync(RuleSet.Empty, WedNoonSchedule, Trusted);
 
@@ -305,4 +305,11 @@ public class ReconcilerTests
                 : BrowserClass.Unmanaged;
         }
     }
+}
+
+internal sealed class FakeProbe : IExtensionInstallProbe
+{
+    public InstallProbeResult Result { get; set; } = InstallProbeResult.Installed;
+
+    public InstallProbeResult Probe() => Result;
 }

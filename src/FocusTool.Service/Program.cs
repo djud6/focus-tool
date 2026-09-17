@@ -107,16 +107,20 @@ builder.Services.AddSingleton(new FocusTool.Enforcement.EnforcementSwitch(enforc
 builder.Services.AddSingleton<FocusTool.Enforcement.IPolicyRegistry, FocusTool.Enforcement.Windows.WindowsPolicyRegistry>();
 builder.Services.AddSingleton<FocusTool.Enforcement.IProcessController, FocusTool.Enforcement.Windows.WindowsProcessController>();
 builder.Services.AddSingleton<FocusTool.Enforcement.IBrowserClassifier, FocusTool.Enforcement.Windows.WindowsBrowserClassifier>();
+// Whether the extension, loaded from its folder, is really there. Shared by the
+// check-in endpoints and the reconciler.
+builder.Services.AddSingleton(services =>
+    new FocusTool.Enforcement.Browser.ExtensionLiveness(services.GetRequiredService<IMonotonicClock>()));
+builder.Services.AddSingleton<FocusTool.Enforcement.Browser.IExtensionInstallProbe,
+    FocusTool.Enforcement.Windows.EdgeProfileExtensionProbe>();
+
 builder.Services.AddSingleton(services => new FocusTool.Enforcement.EnforcementReconciler(
     services.GetRequiredService<FocusTool.Enforcement.IPolicyRegistry>(),
     services.GetRequiredService<FocusTool.Enforcement.IProcessController>(),
     services.GetRequiredService<FocusTool.Enforcement.IBrowserClassifier>(),
     services.GetRequiredService<FocusTool.Contracts.Insight.IInsightSink>(),
-    // The extension's id once it is published on Edge Add-ons. Until then the
-    // extension is simply not force-installed; every other browser layer applies.
-    builder.Configuration["FocusTool:Extension:EdgeAddOnsId"] is { Length: > 0 } extensionId
-        ? extensionId
-        : null));
+    services.GetRequiredService<FocusTool.Enforcement.Browser.ExtensionLiveness>(),
+    services.GetRequiredService<FocusTool.Enforcement.Browser.IExtensionInstallProbe>()));
 builder.Services.AddHostedService<FocusTool.Enforcement.Windows.EnforcementLoop>();
 
 // --- Personal side. Separate databases, and no shared types with the above. ---
@@ -146,8 +150,6 @@ builder.Services.AddSingleton<FocusTool.Contracts.Insight.IInsightReader>(
 
 builder.Services.AddSingleton<FocusTool.Insight.Scoreboard>();
 
-// Tracks extension liveness for the process-versus-heartbeat check.
-builder.Services.AddSingleton<FocusTool.Api.Enforcement.HeartbeatTracker>();
 
 // The adapter lives here because this is the only assembly allowed to see both
 // sides. The personal modules get the same trusted clock without ever naming it.

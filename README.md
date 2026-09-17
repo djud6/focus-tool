@@ -45,7 +45,7 @@ test virtual machine, and the remote state store needs a Cloudflare sign-in.
 | --- | --- |
 | Enforcement, service, watchdog, uninstaller, local API | C# / .NET |
 | Desktop UI | React + TypeScript in a Tauri shell |
-| Browser extension | TypeScript, Edge only, published unlisted on Edge Add-ons |
+| Browser extension | TypeScript, Edge only, loaded from a folder |
 | Tests | xUnit |
 
 ---

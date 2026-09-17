@@ -1,71 +1,45 @@
-using System.Text.Json;
 using FocusTool.Core.Rules;
 using FocusTool.Enforcement.Browser;
+using FocusTool.Time;
 
 namespace FocusTool.Enforcement.Tests;
 
 public class BrowserPolicyTests
 {
-    private const string ExtensionId = "abcdefghijklmnopabcdefghijklmnop";
-
     private static IReadOnlyDictionary<string, PolicyValue> Values(
-        string? extensionId = ExtensionId,
+        ExtensionPresence presence = ExtensionPresence.Present,
         string[]? permanent = null,
         string[]? blockedNow = null,
         bool safeSearch = false) =>
-        BrowserPolicy.AllValues(new BrowserPolicyInput(extensionId, permanent ?? [], blockedNow ?? [], safeSearch));
+        BrowserPolicy.AllValues(new BrowserPolicyInput(presence, permanent ?? [], blockedNow ?? [], safeSearch));
 
     [Fact]
     public void OnlyEdgeIsManaged()
     {
-        // Chrome cannot have the locked extension on a personal PC without a paid
-        // Web Store listing, so it is terminated rather than managed.
         Assert.Equal([ManagedBrowser.Edge], ManagedBrowser.All);
     }
 
     [Fact]
-    public void TheExtensionIsForceInstalledFromEdgeAddOns()
+    public void WithoutTheExtensionEdgeCanOnlyOpenTheExtensionsPage()
     {
-        using var json = JsonDocument.Parse(Values()[BrowserPolicy.ExtensionSettingsValue].StringData!);
-        var ours = json.RootElement.GetProperty(ExtensionId);
+        var values = Values(ExtensionPresence.Missing, permanent: ["x.com"], blockedNow: ["youtube.com"]);
 
-        Assert.Equal("force_installed", ours.GetProperty("installation_mode").GetString());
-        Assert.Equal(BrowserPolicy.EdgeAddOnsUpdateUrl, ours.GetProperty("update_url").GetString());
-    }
-
-    [Fact]
-    public void BeforeTheExtensionIsPublishedEveryOtherLayerStillApplies()
-    {
-        var values = Values(extensionId: null, permanent: ["x.com"]);
-
-        using var json = JsonDocument.Parse(values[BrowserPolicy.ExtensionSettingsValue].StringData!);
-        Assert.Single(json.RootElement.EnumerateObject()); // Only the "*" default.
-
-        Assert.Equal(["x.com"], values[BrowserPolicy.UrlBlocklistValue].Items);
-        Assert.Equal("secure", values[BrowserPolicy.DnsOverHttpsModeValue].StringData);
-        Assert.Equal(1, values[BrowserPolicy.InPrivateModeAvailabilityValue].DwordData);
+        Assert.Equal(["*"], values[BrowserPolicy.UrlBlocklistValue].Items);
+        Assert.Equal([BrowserPolicy.ExtensionsPage], values[BrowserPolicy.UrlAllowlistValue].Items);
     }
 
     [Theory]
-    [InlineData("aaaa")]
-    [InlineData("ABCDEFGHIJKLMNOPABCDEFGHIJKLMNOP")]
-    [InlineData("abcdefghijklmnopabcdefghijklmnoq")] // q is outside a to p
-    public void AMalformedExtensionIdIsRefusedAtStartup(string id)
+    [InlineData(ExtensionPresence.Present)]
+    [InlineData(ExtensionPresence.Starting)]
+    [InlineData(ExtensionPresence.EdgeNotRunning)]
+    public void WithTheExtensionTheOrdinaryBlocklistApplies(ExtensionPresence presence)
     {
-        Assert.False(BrowserPolicy.IsValidExtensionId(id));
-        Assert.Throws<ArgumentException>(() => new EnforcementReconciler(
-            new FakeRegistry(), new FakeProcesses(), new NameClassifier([]), new CollectingSink(), id));
-    }
+        var values = Values(presence, permanent: ["x.com"], blockedNow: ["youtube.com"]);
 
-    [Fact]
-    public void TheExtensionIsNeverBarredFromAnyHost()
-    {
-        // runtime_blocked_hosts stops the extension acting on a host. Putting the
-        // permanent hosts there disabled the extension's blocking of exactly those
-        // sites. This test exists so that mistake cannot come back.
-        Assert.DoesNotContain(
-            "runtime_blocked_hosts",
-            Values(permanent: ["x.com"])[BrowserPolicy.ExtensionSettingsValue].StringData);
+        Assert.Equal(["x.com", "youtube.com"], values[BrowserPolicy.UrlBlocklistValue].Items);
+        // Written empty rather than omitted, so leaving the lockdown clears the exception.
+        Assert.True(values[BrowserPolicy.UrlAllowlistValue].IsList);
+        Assert.Empty(values[BrowserPolicy.UrlAllowlistValue].Items);
     }
 
     [Fact]
@@ -78,17 +52,6 @@ public class BrowserPolicyTests
         // Permanent first, sorted; then the rest, sorted, without repeating x.com.
         // Paths are kept, so a path rule blocks that path and not the whole site.
         Assert.Equal(["adult.example", "twitter.com", "x.com", "reddit.com/r/all", "youtube.com"], items);
-    }
-
-    [Fact]
-    public void TheBlocklistIsWrittenEvenWhenEmpty()
-    {
-        // An empty list is still an active value, so a site whose window opened does
-        // not linger in the registry from the write made while it was closed.
-        var list = Values()[BrowserPolicy.UrlBlocklistValue];
-
-        Assert.True(list.IsList);
-        Assert.Empty(list.Items);
     }
 
     [Fact]
@@ -113,14 +76,13 @@ public class BrowserPolicyTests
     }
 
     [Fact]
-    public void PrivateWindowsAndGuestModeAreOff()
+    public void EveryWayToABrowserWithoutTheExtensionIsOff()
     {
-        // Extensions do not run in InPrivate by default, so a private window would be
-        // a way around the extension.
         var values = Values();
 
         Assert.Equal(1, values[BrowserPolicy.InPrivateModeAvailabilityValue].DwordData);
         Assert.Equal(0, values[BrowserPolicy.GuestModeValue].DwordData);
+        Assert.Equal(0, values[BrowserPolicy.AddProfileValue].DwordData);
     }
 
     [Theory]
@@ -138,43 +100,121 @@ public class BrowserPolicyTests
     [Fact]
     public void ListsWithTheSameEntriesAreEqual()
     {
-        // The reconciler compares values to decide whether to rewrite. A list that
-        // compared by reference would be rewritten, and logged as tampering, every cycle.
         Assert.Equal(PolicyValue.List(["a.com", "b.com"]), PolicyValue.List(new List<string> { "a.com", "b.com" }));
         Assert.NotEqual(PolicyValue.List(["a.com", "b.com"]), PolicyValue.List(["a.com"]));
+    }
+
+    // ---- Through the reconciler ------------------------------------------------
+
+    private sealed class Rig
+    {
+        public FakeRegistry Registry { get; } = new();
+        public SteppingClock Clock { get; } = new();
+        public FakeProbe Probe { get; } = new();
+        public CollectingSink Sink { get; } = new();
+        public ExtensionLiveness Liveness { get; }
+        public FakeProcesses Processes { get; }
+        public EnforcementReconciler Reconciler { get; }
+
+        public Rig(bool edgeRunning = true)
+        {
+            Liveness = new ExtensionLiveness(Clock);
+            Processes = edgeRunning
+                ? new FakeProcesses(new RunningProcess(7, "msedge", @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"))
+                : new FakeProcesses();
+            Reconciler = new EnforcementReconciler(
+                Registry, Processes, new NameClassifier(new() { ["msedge"] = BrowserClass.Managed }), Sink, Liveness, Probe);
+        }
+
+        public async Task<ReconcileOutcome> CycleAsync(RuleSet? rules = null) =>
+            await Reconciler.ReconcileAsync(
+                rules ?? new RuleSet([new Rule("b", RuleKind.Website, "youtube.com", RuleTier.Blocked)]),
+                new ScheduleReading(DateTimeOffset.UtcNow, FromTrustedSource: true),
+                DateTimeOffset.UtcNow);
+
+        public IReadOnlyList<string> Blocklist => Registry.Read(ManagedBrowser.Edge)[BrowserPolicy.UrlBlocklistValue].Items;
+    }
+
+    [Fact]
+    public async Task ASiteBlockedByARuleReachesEdgesOwnBlocklist()
+    {
+        var rig = new Rig();
+        rig.Liveness.RecordBeat();
+
+        await rig.CycleAsync();
+
+        Assert.Contains("youtube.com", rig.Blocklist);
+    }
+
+    [Fact]
+    public async Task SwitchingTheExtensionOffLocksEdgeDownAndBackOnReleasesIt()
+    {
+        var rig = new Rig();
+        rig.Liveness.RecordBeat();
+        await rig.CycleAsync();
+
+        rig.Clock.Advance(ExtensionLiveness.StaleAfter + TimeSpan.FromSeconds(1));
+        var locked = await rig.CycleAsync();
+
+        Assert.Equal(ExtensionPresence.Missing, locked.ExtensionPresence);
+        Assert.Equal(["*"], rig.Blocklist);
+        Assert.Contains(rig.Sink.Events, e => e.Kind == EnforcementInsightKinds.ExtensionHeartbeatLost);
+
+        rig.Liveness.RecordBeat();
+        var released = await rig.CycleAsync();
+
+        Assert.Equal(ExtensionPresence.Present, released.ExtensionPresence);
+        Assert.Equal(["youtube.com"], rig.Blocklist);
+    }
+
+    [Fact]
+    public async Task FakeCheckInsWithTheExtensionRemovedStillLockEdge()
+    {
+        var rig = new Rig();
+        rig.Liveness.RecordBeat();
+        rig.Probe.Result = InstallProbeResult.NotInstalled;
+
+        var outcome = await rig.CycleAsync();
+
+        Assert.Equal(ExtensionPresence.Missing, outcome.ExtensionPresence);
+        Assert.Equal(["*"], rig.Blocklist);
+    }
+
+    [Fact]
+    public async Task TheLockIsRecordedOnceNotEveryCycle()
+    {
+        var rig = new Rig();
+        rig.Liveness.RecordRemoved();
+
+        await rig.CycleAsync();
+        await rig.CycleAsync();
+        await rig.CycleAsync();
+
+        Assert.Single(rig.Sink.Events, e => e.Kind == EnforcementInsightKinds.ExtensionHeartbeatLost);
     }
 
     [Fact]
     public async Task ASteadyStateDoesNotCauseARewriteEveryCycle()
     {
-        var registry = new FakeRegistry();
-        var reconciler = new EnforcementReconciler(
-            registry, new FakeProcesses(), new NameClassifier([]), new CollectingSink(), ExtensionId);
+        var rig = new Rig();
+        rig.Liveness.RecordBeat();
 
-        var rules = new RuleSet([
-            new Rule("p", RuleKind.Website, "x.com", RuleTier.Permanent),
-            new Rule("b", RuleKind.Website, "youtube.com", RuleTier.Blocked)
-        ]);
-        var schedule = new FocusTool.Time.ScheduleReading(DateTimeOffset.UtcNow, FromTrustedSource: true);
+        await rig.CycleAsync();
+        var second = await rig.CycleAsync();
 
-        await reconciler.ReconcileAsync(rules, schedule, DateTimeOffset.UtcNow);
-        var second = await reconciler.ReconcileAsync(rules, schedule, DateTimeOffset.UtcNow);
-
+        // Includes the empty allowlist, which is stored as no key at all.
         Assert.Equal(0, second.BrowsersRepaired);
     }
 
     [Fact]
-    public async Task ASiteBlockedByARuleReachesTheBrowsersOwnBlocklist()
+    public async Task AnEmptyBlocklistIsAlsoASteadyState()
     {
-        var registry = new FakeRegistry();
-        var reconciler = new EnforcementReconciler(
-            registry, new FakeProcesses(), new NameClassifier([]), new CollectingSink(), ExtensionId);
+        var rig = new Rig();
+        rig.Liveness.RecordBeat();
 
-        var rules = new RuleSet([new Rule("b", RuleKind.Website, "youtube.com", RuleTier.Blocked)]);
-        var schedule = new FocusTool.Time.ScheduleReading(DateTimeOffset.UtcNow, FromTrustedSource: true);
+        await rig.CycleAsync(RuleSet.Empty);
+        var second = await rig.CycleAsync(RuleSet.Empty);
 
-        await reconciler.ReconcileAsync(rules, schedule, DateTimeOffset.UtcNow);
-
-        Assert.Contains("youtube.com", registry.Read(ManagedBrowser.Edge)[BrowserPolicy.UrlBlocklistValue].Items);
+        Assert.Equal(0, second.BrowsersRepaired);
     }
 }

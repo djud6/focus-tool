@@ -1,6 +1,6 @@
-using System.Collections.Concurrent;
 using FocusTool.Core.Storage;
 using FocusTool.Enforcement;
+using FocusTool.Enforcement.Browser;
 using FocusTool.Time;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -12,26 +12,6 @@ namespace FocusTool.Api.Enforcement;
 public sealed record ExtensionView(string[] BlockedWebsites, string[] SafeSearchWebsites);
 
 public sealed record HeartbeatBody(string? InstallId, string? Family);
-
-/// <summary>
-/// Records that an extension install is alive.
-/// </summary>
-/// <remarks>
-/// The service later compares the number of running browser processes against the
-/// number of recent heartbeats, so a browser running without the extension shows up as
-/// a process with no beat. In memory on purpose: liveness is about now, and a heartbeat
-/// that outlived a restart would be a stale claim that a browser is protected when it
-/// may not be.
-/// </remarks>
-public sealed class HeartbeatTracker
-{
-    private readonly ConcurrentDictionary<string, DateTimeOffset> _beats = new(StringComparer.Ordinal);
-
-    public void Record(string installId, DateTimeOffset at) => _beats[installId] = at;
-
-    /// <summary>How many installs have beaten since <paramref name="since"/>.</summary>
-    public int LiveCount(DateTimeOffset since) => _beats.Values.Count(at => at >= since);
-}
 
 public static class ExtensionEndpoints
 {
@@ -51,6 +31,7 @@ public static class ExtensionEndpoints
 
         group.MapGet("/plan", GetPlan);
         group.MapPost("/heartbeat", Heartbeat);
+        group.MapGet("/removed", Removed);
 
         return routes;
     }
@@ -72,15 +53,38 @@ public static class ExtensionEndpoints
             [.. plan.SafeSearchWebsites]));
     }
 
-    private static IResult Heartbeat(HeartbeatBody body, HeartbeatTracker tracker, ITrustedClock clock)
+    /// <summary>A check-in from the running extension.</summary>
+    /// <remarks>
+    /// Timed on the monotonic clock inside ExtensionLiveness, not trusted time, so a
+    /// check-in counts offline and after a reboot with no network. A check-in alone
+    /// is not trusted to mean the extension is installed; see ExtensionLiveness.
+    /// </remarks>
+    private static IResult Heartbeat(HeartbeatBody body, ExtensionLiveness liveness)
     {
         if (string.IsNullOrWhiteSpace(body.InstallId)) return Results.BadRequest();
 
-        // Timestamped by the trusted clock where available, so a moved system clock
-        // cannot make a stale beat look recent. When untrusted, skip recording rather
-        // than trust a timestamp that could be wrong.
-        if (clock.TryGetNowUtc() is { } now) tracker.Record(body.InstallId, now);
-
+        liveness.RecordBeat();
         return Results.NoContent();
+    }
+
+    /// <summary>
+    /// The extension's uninstall address. Edge opens it the moment the extension is
+    /// removed, which locks the browser down at once instead of after the check-ins
+    /// go stale. Anyone calling it only tightens things, so it needs no secret.
+    /// </summary>
+    private static IResult Removed(ExtensionLiveness liveness)
+    {
+        liveness.RecordRemoved();
+
+        const string html =
+            """
+            <!doctype html><meta charset="utf-8"><title>Focus Tool</title>
+            <body style="font:15px/1.6 system-ui;background:#16171a;color:#d8d9dc;display:grid;place-items:center;height:100vh;margin:0">
+            <div style="max-width:32rem;padding:24px"><b style="letter-spacing:.15em">EXTENSION REMOVED</b>
+            <p>Edge is limited to the extensions page until the Focus Tool extension is loaded again from
+            <code>C:Program FilesFocusToolextension</code>.</p></div>
+            """;
+
+        return Results.Content(html, "text/html");
     }
 }

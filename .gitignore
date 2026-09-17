@@ -72,5 +72,3 @@ local-state/
 extension/node_modules/
 extension/dist/
 
-# Edge Add-ons upload, rebuilt by npm run package
-extension/focus-tool-edge.zip
