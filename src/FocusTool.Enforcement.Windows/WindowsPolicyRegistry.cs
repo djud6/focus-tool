@@ -32,6 +32,20 @@ public sealed class WindowsPolicyRegistry : IPolicyRegistry
         using var key = baseKey.OpenSubKey(browser.PolicyRoot, writable: false);
         if (key is null) return values;
 
+        // List policies live in a subkey of numbered values. Any subkey made only of
+        // numbered values is read as one; others, such as Recommended, are skipped.
+        foreach (var subName in key.GetSubKeyNames())
+        {
+            using var sub = key.OpenSubKey(subName, writable: false);
+            if (sub is null) continue;
+
+            var names = sub.GetValueNames();
+            if (names.Length == 0 || !names.All(n => int.TryParse(n, out _))) continue;
+
+            values[subName] = PolicyValue.List(
+                names.OrderBy(int.Parse).Select(n => sub.GetValue(n)?.ToString() ?? string.Empty));
+        }
+
         foreach (var name in key.GetValueNames())
         {
             var kind = key.GetValueKind(name);
@@ -59,7 +73,20 @@ public sealed class WindowsPolicyRegistry : IPolicyRegistry
 
             foreach (var (name, value) in values)
             {
-                if (value.IsDword)
+                if (value.IsList)
+                {
+                    // Replaced whole, so an entry removed from the list does not
+                    // linger as a stale numbered value past the new end.
+                    key.DeleteSubKeyTree(name, throwOnMissingSubKey: false);
+                    using var list = key.CreateSubKey(name, writable: true);
+
+                    var index = 1;
+                    foreach (var item in value.Items)
+                    {
+                        list.SetValue((index++).ToString(), item, RegistryValueKind.String);
+                    }
+                }
+                else if (value.IsDword)
                 {
                     key.SetValue(name, value.DwordData!.Value, RegistryValueKind.DWord);
                 }

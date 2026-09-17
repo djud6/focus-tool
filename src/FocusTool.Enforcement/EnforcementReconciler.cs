@@ -113,7 +113,7 @@ public sealed class EnforcementReconciler
         CancellationToken cancellationToken)
     {
         // The permanent tier is what browser-level host blocking backstops, so it is
-        // the set that goes into runtime_blocked_hosts.
+        // the set that goes into URLBlocklist.
         var permanentHosts = rules
             .Where(r => r.Kind == RuleKind.Website && r.Tier == RuleTier.Permanent)
             .Select(r => r.Pattern)

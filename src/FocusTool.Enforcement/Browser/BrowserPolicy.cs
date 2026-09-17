@@ -38,9 +38,14 @@ public sealed record ManagedBrowser(string Name, string PolicyRoot, string Exten
 /// The load-bearing value is <c>ExtensionSettings</c>: one JSON blob that
 /// force-installs the extension and, critically, greys out its Remove and Disable
 /// controls. There is nothing for the user to click, so the "just turn it off"
-/// failure mode never arises. It also carries <c>runtime_blocked_hosts</c>, a
-/// coarse backstop that blocks the permanent hosts at the browser level even if the
-/// extension is somehow not running.
+/// failure mode never arises.
+///
+/// The permanent hosts are backstopped by <c>URLBlocklist</c>, which the browser
+/// enforces itself, so they stay blocked even if the extension is not running.
+/// This previously used the extension's <c>runtime_blocked_hosts</c>, which reads
+/// like a blocklist but is the opposite: it stops the extension from acting on
+/// those hosts, so it would have disabled the extension's own blocking of exactly
+/// the sites it was meant to back up.
 /// </remarks>
 public static class BrowserPolicy
 {
@@ -48,6 +53,15 @@ public static class BrowserPolicy
 
     /// <summary>The name of the one policy value that force-installs and locks the extension.</summary>
     public const string ExtensionSettingsValue = "ExtensionSettings";
+
+    /// <summary>The browser's own URL blocklist, a list policy stored as a numbered subkey.</summary>
+    public const string UrlBlocklistValue = "URLBlocklist";
+
+    /// <summary>
+    /// The most entries the browsers accept in <c>URLBlocklist</c>. Beyond this the
+    /// policy is ignored, so the list is capped rather than risking the whole backstop.
+    /// </summary>
+    public const int UrlBlocklistLimit = 1000;
 
     /// <summary>The name of the value that forces Google safe search at the browser level.</summary>
     public const string ForceGoogleSafeSearchValue = "ForceGoogleSafeSearch";
@@ -63,15 +77,7 @@ public static class BrowserPolicy
     /// loopback, so a missing extension directory is reinstalled from this machine
     /// without the network.
     /// </param>
-    /// <param name="permanentHosts">
-    /// Hosts blocked at the browser level as a backstop, independent of the
-    /// extension. The permanent tier's hosts go here so they hold even in the gap
-    /// before the extension loads.
-    /// </param>
-    public static string ExtensionSettings(
-        ManagedBrowser browser,
-        string updateManifestUrl,
-        IEnumerable<string> permanentHosts)
+    public static string ExtensionSettings(ManagedBrowser browser, string updateManifestUrl)
     {
         ArgumentNullException.ThrowIfNull(browser);
         ArgumentException.ThrowIfNullOrWhiteSpace(updateManifestUrl);
@@ -82,17 +88,6 @@ public static class BrowserPolicy
             ["update_url"] = updateManifestUrl,
             ["toolbar_pin"] = "force_pinned"
         };
-
-        var blockedHosts = new JsonArray();
-        foreach (var host in permanentHosts.Select(NormaliseHostPattern).Where(h => h.Length > 0).Distinct())
-        {
-            blockedHosts.Add(host);
-        }
-
-        if (blockedHosts.Count > 0)
-        {
-            forced["runtime_blocked_hosts"] = blockedHosts;
-        }
 
         var settings = new JsonObject
         {
@@ -122,8 +117,8 @@ public static class BrowserPolicy
     {
         var values = new Dictionary<string, PolicyValue>(StringComparer.Ordinal)
         {
-            [ExtensionSettingsValue] = PolicyValue.String(
-                ExtensionSettings(browser, updateManifestUrl, permanentHosts))
+            [ExtensionSettingsValue] = PolicyValue.String(ExtensionSettings(browser, updateManifestUrl)),
+            [UrlBlocklistValue] = PolicyValue.List(UrlBlocklist(permanentHosts))
         };
 
         // Written every cycle, including the zero, so turning safe search off is an
@@ -135,19 +130,33 @@ public static class BrowserPolicy
     }
 
     /// <summary>
-    /// Reduces a URL pattern to a bare host for browser-level host blocking.
+    /// The <c>URLBlocklist</c> entries for the permanent tier.
     /// </summary>
     /// <remarks>
-    /// <c>runtime_blocked_hosts</c> matches on host, so a path-level pattern is
-    /// widened to its whole host here. That is coarser than the rule intends, which
-    /// is why this is only the backstop for the permanent tier, where whole-host
-    /// blocking is exactly what is wanted. The extension does the path-level work.
+    /// A bare host in <c>URLBlocklist</c> blocks that host and every subdomain, which
+    /// is exactly what the permanent tier wants. A path-level pattern is widened to
+    /// its whole host here; that is coarser than the rule, which is why this is only
+    /// the backstop for the permanent tier. The extension does the path-level work.
+    ///
+    /// Sorted, so the same rules always produce the same list and the reconciler
+    /// does not see a change that is only ordering. The large adult domain list is
+    /// not here: it is far past what this policy accepts, and lives in the
+    /// extension's static rulesets instead.
     /// </remarks>
-    private static string NormaliseHostPattern(string pattern)
+    public static IReadOnlyList<string> UrlBlocklist(IEnumerable<string> permanentHosts) =>
+        permanentHosts
+            .Select(NormaliseHost)
+            .Where(h => h.Length > 0)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .Take(UrlBlocklistLimit)
+            .ToArray();
+
+    private static string NormaliseHost(string pattern)
     {
         if (string.IsNullOrWhiteSpace(pattern)) return string.Empty;
 
-        var host = pattern.Trim();
+        var host = pattern.Trim().ToLowerInvariant();
 
         var scheme = host.IndexOf("://", StringComparison.Ordinal);
         if (scheme >= 0) host = host[(scheme + 3)..];
@@ -155,16 +164,30 @@ public static class BrowserPolicy
         var slash = host.IndexOf('/', StringComparison.Ordinal);
         if (slash >= 0) host = host[..slash];
 
-        return host.Length == 0 ? string.Empty : $"*://*.{host.TrimStart('*', '.')}/*";
+        return host.TrimStart('*', '.');
     }
 }
 
-/// <summary>A registry value to write: either a string or a DWORD.</summary>
-public readonly record struct PolicyValue(string? StringData, int? DwordData)
+/// <summary>A policy to write: a string, a DWORD, or a list.</summary>
+/// <remarks>
+/// A list is held as its entries joined by newlines rather than as a collection,
+/// so two values with the same entries compare equal. The reconciler decides
+/// whether to rewrite a browser's policy by comparing values, and a collection
+/// would compare by reference and rewrite every cycle.
+/// </remarks>
+public readonly record struct PolicyValue(string? StringData, int? DwordData, string? ListData = null)
 {
     public bool IsDword => DwordData is not null;
+
+    public bool IsList => ListData is not null;
+
+    /// <summary>The entries of a list value, in order. Empty for any other kind.</summary>
+    public IReadOnlyList<string> Items =>
+        string.IsNullOrEmpty(ListData) ? [] : ListData.Split('\n');
 
     public static PolicyValue String(string data) => new(data, null);
 
     public static PolicyValue Dword(int data) => new(null, data);
+
+    public static PolicyValue List(IEnumerable<string> items) => new(null, null, string.Join('\n', items));
 }
