@@ -59,6 +59,18 @@ public static class EnforcementInsightKinds
     public const string AuditChainVerificationFailed = "AuditChainVerificationFailed";
     public const string UninstallAttempted = "UninstallAttempted";
 
+    // Uninstall lifecycle. The wait is five days on the machine's own timer.
+    public const string UninstallRequested = "UninstallRequested";
+    public const string UninstallAbandoned = "UninstallAbandoned";
+    public const string UninstallWaitServed = "UninstallWaitServed";
+    public const string UninstallWindowLapsed = "UninstallWindowLapsed";
+
+    /// <summary>
+    /// Trusted time said more had passed than one top-up may credit: a long
+    /// absence with the machine off, or a reading worth looking at.
+    /// </summary>
+    public const string UninstallWaitCreditCapped = "UninstallWaitCreditCapped";
+
     /// <summary>
     /// A failed code attempt. Carries a timestamp and nothing else, ever.
     /// </summary>

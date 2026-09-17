@@ -461,6 +461,96 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/uninstall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where the uninstall request stands
+         * @description Credits elapsed time before answering, so the figure is current.
+         *     State "none" means no request is open.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The uninstall request */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UninstallStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Request an uninstall, starting the five-day wait
+         * @description Uninstalling removes every rule and block at once, so it waits five days
+         *     like any other loosening. The wait runs on this machine's own timer:
+         *     it counts with no internet, and moving the system clock does not
+         *     shorten it. Shut-down time is credited once trusted time is available.
+         *
+         *     An open request is returned unchanged; requesting again never restarts
+         *     it. Once served, the uninstall stays available for 24 hours, then lapses.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The request, new or already open */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UninstallStatus"];
+                    };
+                };
+            };
+        };
+        /**
+         * Cancel the uninstall request
+         * @description Always allowed and immediate, because it only keeps things locked.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cancelled, or there was nothing to cancel */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks": {
         parameters: {
             query?: never;
@@ -1062,6 +1152,26 @@ export interface components {
             editWindowOpen: boolean;
             /** Format: date-time */
             editWindowClosesAtTrustedUtc?: string | null;
+        };
+        UninstallStatus: {
+            /** @enum {string} */
+            state: "none" | "waiting" | "ready";
+            /** @description Credited so far, capped at requiredSeconds. */
+            elapsedSeconds: number;
+            /** @description Five days. */
+            requiredSeconds: number;
+            /** @description While ready, how long before the served uninstall lapses. */
+            readyWindowRemainingSeconds?: number | null;
+            /**
+             * Format: date-time
+             * @description Null when the request was made with no trusted time available.
+             */
+            requestedAtTrustedUtc?: string | null;
+            /**
+             * @description Whether trusted time is available now. The wait counts either way;
+             *     this only says whether shut-down time can be topped up right now.
+             */
+            timeConfirmedOnline: boolean;
         };
         /** @enum {string} */
         TrustedTimeState: "trusted" | "untrusted";

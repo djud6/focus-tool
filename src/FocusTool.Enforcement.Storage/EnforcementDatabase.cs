@@ -98,6 +98,16 @@ public sealed class EnforcementDatabase
                 elapsed_seconds           INTEGER NOT NULL,
                 last_credited_trusted_utc TEXT    NULL
             );
+
+            CREATE TABLE IF NOT EXISTS uninstall_request (
+                id                            INTEGER PRIMARY KEY CHECK (id = 1),
+                request_id                    TEXT    NOT NULL,
+                requested_at_trusted_utc      TEXT    NULL,
+                elapsed_ticks                 INTEGER NOT NULL,
+                last_monotonic_ticks          INTEGER NOT NULL,
+                last_trusted_utc              TEXT    NULL,
+                elapsed_ticks_at_last_trusted INTEGER NOT NULL
+            );
             """,
             cancellationToken).ConfigureAwait(false);
 

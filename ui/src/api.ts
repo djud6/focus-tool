@@ -25,6 +25,7 @@ export type CalendarEvent = S["CalendarEvent"];
 export type InsightDay = S["InsightDay"];
 export type InsightTrends = S["InsightTrends"];
 export type TimeWindow = S["TimeWindow"];
+export type UninstallStatus = S["UninstallStatus"];
 
 /** The service is not running, or refused the call. Carries enough to show why. */
 export class ServiceError extends Error {
@@ -144,6 +145,15 @@ export const setCode = (code: string) => call<void>("/api/lock", json({ code }))
 
 export const attemptCode = (code: string) =>
   call<{ accepted: boolean }>("/api/lock/attempt", json({ code }));
+
+/* ── Uninstall ───────────────────────────────────────────────────────────── */
+
+export const getUninstall = () => call<UninstallStatus>("/api/uninstall");
+
+/** Opens the five-day wait. An open request comes back unchanged, never restarted. */
+export const requestUninstall = () => call<UninstallStatus>("/api/uninstall", { method: "POST" });
+
+export const cancelUninstall = () => call<void>("/api/uninstall", { method: "DELETE" });
 
 /* ── Tasks ───────────────────────────────────────────────────────────────── */
 

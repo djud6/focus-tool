@@ -80,10 +80,22 @@ This is the single rule that holds the whole design together.
 | Remove a block | Request, seven days |
 | Widen a time window | Request, seven days |
 | Move a rule to a looser tier | Request, seven days |
-| Uninstall | Request, seven days |
+| Uninstall | Request, five days, counted offline |
 
 Without this, the system defeats itself: at three in the afternoon you simply
 edit the evening window to start at three.
+
+### Uninstall wait **[decided]**
+
+Five days, not seven, and it must be possible with no internet. It runs on the
+machine's own timer rather than the remote store: the biased interrupt time,
+which counts through sleep and cannot be set. Moving the Windows clock does not
+shorten it, which is why the PC clock itself was rejected: setting the date
+forward five days would have finished the wait in a minute and removed every
+block. Time the machine is switched off is credited once trusted time is
+available, capped at two days per gap. Once served it stays available for 24
+hours, then lapses. Uninstalling removes everything, including the permanent
+tier.
 
 ### Rule tiers **[decided]**
 
@@ -318,7 +330,7 @@ Ordered by build sequence. Numbers differ from v1.
 7. **Persistence Layer** — Windows service plus watchdog, mutual restart, Safe
    Boot registration, service recovery actions, install-directory ACLs.
 8. **Custom Uninstaller** — replaces the default uninstall path, routed through
-   the seven-day wait rather than the code.
+   the five-day uninstall wait rather than the code.
 9. **Daily Task List** — add, edit, complete tasks per day. No timer or calendar
    coupling.
 10. **Pomodoro Timer** — standalone work and break timer, logs each session. May

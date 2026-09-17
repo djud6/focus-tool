@@ -16,9 +16,13 @@
 import { useEffect, useState } from "react";
 import {
   abandonRequest,
+  cancelUninstall,
   getLock,
+  getUninstall,
   getUnlockRequests,
+  requestUninstall,
   type LockState,
+  type UninstallStatus,
   type UnlockRequest,
 } from "../api";
 import { Chip, Digit, Empty, Panel, Row } from "../components";
@@ -27,11 +31,13 @@ import { shortUtc, splitDuration } from "../time";
 export function Lock() {
   const [requests, setRequests] = useState<UnlockRequest[] | null>(null);
   const [lock, setLock] = useState<LockState | null>(null);
+  const [uninstall, setUninstall] = useState<UninstallStatus | null>(null);
 
   async function refresh() {
-    const [r, l] = await Promise.all([getUnlockRequests(), getLock()]);
+    const [r, l, u] = await Promise.all([getUnlockRequests(), getLock(), getUninstall()]);
     setRequests(r);
     setLock(l);
+    setUninstall(u);
   }
 
   useEffect(() => {
@@ -85,19 +91,7 @@ export function Lock() {
           </p>
         </Panel>
 
-        <Panel title="Uninstall" footnote="Not yet available">
-          <p className="prose" style={{ margin: 0 }}>
-            Uninstalling loosens every restriction at once, so it goes through the same seven day
-            wait as any other loosening.
-          </p>
-          <p className="prose" style={{ margin: "10px 0 0", color: "var(--text-4)" }}>
-            The wait-gated path is not built yet. Until it is, removal is the install script in
-            tools/install, which is the developer and virtual machine route.
-          </p>
-          <button type="button" className="btn ghost" disabled style={{ marginTop: 12 }}>
-            Request uninstall
-          </button>
-        </Panel>
+        <Uninstall status={uninstall} onChanged={() => void refresh()} />
       </div>
     </div>
   );
@@ -197,4 +191,133 @@ function PendingRequest({
       </div>
     </Panel>
   );
+}
+
+/**
+ * The uninstall request.
+ *
+ * Unlike the rule wait above, this one runs on the machine's own timer, so it
+ * keeps counting with no internet. It still cannot be shortened by moving the
+ * clock, because the timer never reads it. The figures come from the service,
+ * which credits the wait every minute; nothing here counts on its own.
+ */
+function Uninstall({ status, onChanged }: { status: UninstallStatus | null; onChanged: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function act(action: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      await action();
+      setConfirming(false);
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (status === null) {
+    return (
+      <Panel title="Uninstall">
+        <Empty>Loading</Empty>
+      </Panel>
+    );
+  }
+
+  if (status.state === "none") {
+    return (
+      <Panel title="Uninstall" footnote="Five days. Counts offline. Cancel any time">
+        <p className="prose" style={{ margin: 0 }}>
+          Uninstalling removes everything at once: every rule and schedule, the permanent adult
+          blocks, the browser extension and the background service. So it waits five days first.
+        </p>
+        <p className="prose" style={{ margin: "10px 0 0", color: "var(--text-3)" }}>
+          The wait counts with or without internet. Changing the computer's clock does not shorten
+          it. Time the computer is switched off is added once it is back online.
+        </p>
+
+        {confirming ? (
+          <div className="cluster" style={{ marginTop: 12 }}>
+            <button type="button" className="btn danger" disabled={busy} onClick={() => void act(requestUninstall)}>
+              Start the five days
+            </button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => setConfirming(false)}>
+              Keep everything
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="btn ghost" style={{ marginTop: 12 }} onClick={() => setConfirming(true)}>
+            Request uninstall
+          </button>
+        )}
+      </Panel>
+    );
+  }
+
+  const ready = status.state === "ready";
+  const remaining = splitDuration(Math.max(0, status.requiredSeconds - status.elapsedSeconds));
+  const lapse = splitDuration(status.readyWindowRemainingSeconds ?? 0);
+
+  return (
+    <Panel
+      title="Uninstall requested"
+      warn
+      aside={
+        <Chip tone={ready ? "stop" : "warn"}>
+          <i className="dot" />
+          {ready ? "Ready" : "Waiting"}
+        </Chip>
+      }
+      footnote={
+        ready
+          ? "Lapses if not used, and a new request starts five days again"
+          : "Counting on this computer, online or not"
+      }
+    >
+      {ready ? (
+        <>
+          <p className="prose" style={{ margin: "0 0 12px", color: "var(--text-0)" }}>
+            The five days are served. The uninstall is available for:
+          </p>
+          <div className="digits" style={{ marginBottom: 14 }}>
+            <Digit value={lapse.hours} unit="HOURS" />
+            <Digit value={lapse.minutes} unit="MIN" />
+          </div>
+          <p className="prose" style={{ margin: "0 0 12px", color: "var(--text-4)" }}>
+            The uninstaller that uses this is not built yet. It is part of the work done in the
+            virtual machine.
+          </p>
+        </>
+      ) : (
+        <div className="digits" style={{ marginBottom: 14 }}>
+          <Digit value={remaining.days} unit="DAYS" />
+          <Digit value={remaining.hours} unit="HOURS" />
+          <Digit value={remaining.minutes} unit="MIN" />
+        </div>
+      )}
+
+      <Row k="REQUESTED">{shortUtc(status.requestedAtTrustedUtc)}</Row>
+      <Row k="COUNTED SO FAR">
+        <span className="num">{formatElapsed(status.elapsedSeconds)}</span>
+      </Row>
+      <Row k="TIME">
+        {status.timeConfirmedOnline ? (
+          <span style={{ color: "var(--ok)" }}>Confirmed online</span>
+        ) : (
+          <span style={{ color: "var(--amber)" }}>Offline · still counting</span>
+        )}
+      </Row>
+
+      <div className="cluster" style={{ marginTop: 14 }}>
+        <button type="button" className="btn" disabled={busy} onClick={() => void act(cancelUninstall)}>
+          Cancel uninstall
+        </button>
+      </div>
+    </Panel>
+  );
+}
+
+function formatElapsed(seconds: number): string {
+  const d = splitDuration(seconds);
+  return `${d.days}d ${d.hours}h ${d.minutes}m`;
 }

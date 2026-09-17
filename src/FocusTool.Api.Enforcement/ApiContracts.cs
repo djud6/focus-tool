@@ -92,4 +92,17 @@ public sealed record ApiSetCode(string Code);
 /// </remarks>
 public sealed record ApiCodeAttemptResult(bool Accepted);
 
+/// <param name="State">none, waiting or ready.</param>
+/// <param name="TimeConfirmedOnline">
+/// Whether trusted time is available right now. The wait counts either way; this
+/// only says whether shut-down time can currently be topped up.
+/// </param>
+public sealed record ApiUninstallStatus(
+    string State,
+    long ElapsedSeconds,
+    long RequiredSeconds,
+    long? ReadyWindowRemainingSeconds,
+    DateTimeOffset? RequestedAtTrustedUtc,
+    bool TimeConfirmedOnline);
+
 public sealed record ApiProblem(string Title, int Status, string? Detail = null);

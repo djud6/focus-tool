@@ -33,9 +33,11 @@ builder.Services.AddSingleton(database);
 
 builder.Services.AddSingleton<ITimeAnchorStore>(_ => new SqliteTimeAnchorStore(database));
 
+builder.Services.AddSingleton<IMonotonicClock, InterruptTimeClock>();
+
 builder.Services.AddSingleton<ITrustedClock>(services => new TrustedClock(
     TimeSourceDefaults.Create(),
-    new InterruptTimeClock(),
+    services.GetRequiredService<IMonotonicClock>(),
     services.GetRequiredService<ITimeAnchorStore>()));
 
 builder.Services.AddSingleton<IRuleStore>(services =>
@@ -46,6 +48,11 @@ builder.Services.AddSingleton<IUnlockRequestStore>(_ => new SqliteUnlockRequestS
 builder.Services.AddSingleton(services => new ScheduleClock(services.GetRequiredService<ITrustedClock>()));
 
 builder.Services.AddSingleton<ILockStore>(_ => new SqliteLockStore(database));
+
+// The uninstall wait: five days on the machine's own timer, so it counts offline.
+builder.Services.AddSingleton<IUninstallStore>(_ => new SqliteUninstallStore(database));
+builder.Services.AddSingleton<UninstallService>();
+builder.Services.AddHostedService<UninstallTicker>();
 
 // Who decides when a seven-day wait is served. The remote store when configured,
 // because a countdown on this machine can be edited by the person it restrains.

@@ -270,6 +270,44 @@ paths:
                 properties:
                   accepted: { type: boolean }
 
+  /uninstall:
+    get:
+      tags: [Lock]
+      summary: Where the uninstall request stands
+      description: |
+        Credits elapsed time before answering, so the figure is current.
+        State "none" means no request is open.
+      responses:
+        "200":
+          description: The uninstall request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UninstallStatus" }
+    post:
+      tags: [Lock]
+      summary: Request an uninstall, starting the five-day wait
+      description: |
+        Uninstalling removes every rule and block at once, so it waits five days
+        like any other loosening. The wait runs on this machine's own timer:
+        it counts with no internet, and moving the system clock does not
+        shorten it. Shut-down time is credited once trusted time is available.
+
+        An open request is returned unchanged; requesting again never restarts
+        it. Once served, the uninstall stays available for 24 hours, then lapses.
+      responses:
+        "200":
+          description: The request, new or already open
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UninstallStatus" }
+    delete:
+      tags: [Lock]
+      summary: Cancel the uninstall request
+      description: Always allowed and immediate, because it only keeps things locked.
+      responses:
+        "204":
+          description: Cancelled, or there was nothing to cancel
+
   /tasks:
     get:
       tags: [Tasks]
@@ -679,6 +717,32 @@ components:
         codeIsSet: { type: boolean }
         editWindowOpen: { type: boolean }
         editWindowClosesAtTrustedUtc: { type: [string, "null"], format: date-time }
+
+    UninstallStatus:
+      type: object
+      required: [state, elapsedSeconds, requiredSeconds, timeConfirmedOnline]
+      properties:
+        state:
+          type: string
+          enum: [none, waiting, ready]
+        elapsedSeconds:
+          type: integer
+          description: Credited so far, capped at requiredSeconds.
+        requiredSeconds:
+          type: integer
+          description: Five days.
+        readyWindowRemainingSeconds:
+          type: [integer, "null"]
+          description: While ready, how long before the served uninstall lapses.
+        requestedAtTrustedUtc:
+          type: [string, "null"]
+          format: date-time
+          description: Null when the request was made with no trusted time available.
+        timeConfirmedOnline:
+          type: boolean
+          description: |
+            Whether trusted time is available now. The wait counts either way;
+            this only says whether shut-down time can be topped up right now.
 
     TrustedTimeState:
       type: string

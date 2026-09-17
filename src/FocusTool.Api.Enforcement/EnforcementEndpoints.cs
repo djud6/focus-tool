@@ -37,6 +37,10 @@ public static class EnforcementEndpoints
         api.MapPost("/lock", SetCode);
         api.MapPost("/lock/attempt", AttemptCode);
 
+        api.MapGet("/uninstall", GetUninstall);
+        api.MapPost("/uninstall", RequestUninstall);
+        api.MapDelete("/uninstall", AbandonUninstall);
+
         api.MapGet("/unlock-requests", ListRequests);
         api.MapGet("/unlock-requests/{requestId:guid}", GetRequest);
         api.MapDelete("/unlock-requests/{requestId:guid}", AbandonRequest);
@@ -168,6 +172,26 @@ public static class EnforcementEndpoints
 
         return Results.Ok(new ApiCodeAttemptResult(accepted));
     }
+
+    private static async Task<IResult> GetUninstall(UninstallService uninstall, CancellationToken cancellationToken) =>
+        Results.Ok(ToApi(await uninstall.AdvanceAsync(cancellationToken)));
+
+    private static async Task<IResult> RequestUninstall(UninstallService uninstall, CancellationToken cancellationToken) =>
+        Results.Ok(ToApi(await uninstall.RequestAsync(cancellationToken)));
+
+    private static async Task<IResult> AbandonUninstall(UninstallService uninstall, CancellationToken cancellationToken)
+    {
+        await uninstall.AbandonAsync(cancellationToken);
+        return Results.NoContent();
+    }
+
+    private static ApiUninstallStatus ToApi(UninstallStatus status) => new(
+        status.State.ToString().ToLowerInvariant(),
+        (long)status.Elapsed.TotalSeconds,
+        (long)status.Required.TotalSeconds,
+        status.ReadyWindowRemaining is { } remaining ? (long)remaining.TotalSeconds : null,
+        status.RequestedAtTrustedUtc,
+        status.TimeConfirmedOnline);
 
     private static async Task<IResult> ListRequests(
         RuleProposalService proposals,
