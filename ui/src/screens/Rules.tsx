@@ -17,8 +17,28 @@ import {
   type RuleSetSnapshot,
 } from "../api";
 import { Chip, Empty, Panel, Row } from "../components";
+import {
+  DAYS,
+  DAY_SHORT,
+  describeSchedule,
+  parseTime,
+  windowsForAllowed,
+  windowsForBlocked,
+  type Day,
+} from "../schedule";
 
 type Tier = "scheduled" | "blocked" | "permanent";
+
+/** Whether the chosen hours are when the target is blocked, or the only time it is allowed. */
+type Mode = "block" | "allow";
+
+const WEEKDAYS: Day[] = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+
+const DAY_PRESETS: { label: string; days: Day[] }[] = [
+  { label: "Every day", days: [...DAYS] },
+  { label: "Weekdays", days: WEEKDAYS },
+  { label: "Weekends", days: ["saturday", "sunday"] },
+];
 
 const TIER_TONE: Record<string, "on" | "stop" | "closed"> = {
   scheduled: "on",
@@ -95,12 +115,10 @@ export function Rules() {
                       <Chip tone={TIER_TONE[rule.tier] ?? "plain"}>{rule.tier}</Chip>
                     </Td>
                     <Td>
-                      {rule.windows.length === 0 ? (
-                        <span className="dim">—</span>
+                      {rule.tier !== "scheduled" ? (
+                        <span className="dim">Always blocked</span>
                       ) : (
-                        rule.windows
-                          .map((w) => `${w.day.slice(0, 3)} ${w.start}–${w.end}`)
-                          .join(", ")
+                        describeSchedule(rule.windows)
                       )}
                     </Td>
                     <Td>{rule.safeSearch ? <Chip tone="on">On</Chip> : <span className="dim">—</span>}</Td>
@@ -165,32 +183,55 @@ function RuleEditor({
 }) {
   const [pattern, setPattern] = useState("");
   const [tier, setTier] = useState<Tier>("blocked");
-  const [from, setFrom] = useState("19:00");
-  const [to, setTo] = useState("22:00");
+  const [mode, setMode] = useState<Mode>("block");
+  const [days, setDays] = useState<Day[]>(WEEKDAYS);
+  const [from, setFrom] = useState("09:00");
+  const [to, setTo] = useState("17:00");
   const [preview, setPreview] = useState<ChangeClassification | null>(null);
   const [busy, setBusy] = useState(false);
   const debounce = useRef<number | undefined>(undefined);
 
+  const trimmed = pattern.trim().toLowerCase();
+
+  // An existing rule for the same target is replaced rather than duplicated, so
+  // this editor also changes a schedule. The preview then says whether the new
+  // hours are tighter (instant) or looser (the seven-day wait).
+  const existing = snapshot.rules.find((rule) => rule.pattern.toLowerCase() === trimmed) ?? null;
+
+  const scheduleProblem = useMemo(() => {
+    if (tier !== "scheduled") return null;
+    if (days.length === 0) return "Pick at least one day.";
+    if (parseTime(from) === null || parseTime(to) === null) return "Enter both times.";
+    return null;
+  }, [tier, days, from, to]);
+
+  const windows = useMemo(() => {
+    if (tier !== "scheduled" || scheduleProblem) return [];
+    const start = parseTime(from)!;
+    const end = parseTime(to)!;
+    return mode === "block" ? windowsForBlocked(days, start, end) : windowsForAllowed(days, start, end);
+  }, [tier, scheduleProblem, mode, days, from, to]);
+
   const proposed = useMemo<Rule[] | null>(() => {
-    const trimmed = pattern.trim().toLowerCase();
-    if (!trimmed) return null;
+    if (!trimmed || scheduleProblem) return null;
 
     const rule: Rule = {
-      id: `ui-${trimmed}`,
+      id: existing?.id ?? `ui-${trimmed}`,
       kind: trimmed.endsWith(".exe") ? "application" : "website",
       pattern: trimmed,
       tier,
-      windows:
-        tier === "scheduled"
-          ? [{ day: "monday", start: from, end: to }]
-          : [],
-      safeSearch: false,
-      budgetMinutes: null,
-      createdAtUtc: new Date().toISOString(),
+      windows,
+      safeSearch: existing?.safeSearch ?? false,
+      budgetMinutes: existing?.budgetMinutes ?? null,
+      createdAtUtc: existing?.createdAtUtc ?? new Date().toISOString(),
     };
 
-    return [...snapshot.rules, rule];
-  }, [pattern, tier, from, to, snapshot]);
+    return existing
+      ? snapshot.rules.map((r) => (r.id === existing.id ? rule : r))
+      : [...snapshot.rules, rule];
+  }, [trimmed, scheduleProblem, existing, tier, windows, snapshot]);
+
+  const wraps = (parseTime(to) ?? 0) < (parseTime(from) ?? 0);
 
   // Debounced so it answers as you type without a request per keystroke. It
   // records nothing, so calling it often is free.
@@ -279,27 +320,114 @@ function RuleEditor({
           </div>
         </div>
 
+        {existing ? (
+          <p className="prose" style={{ margin: 0, color: "var(--text-3)" }}>
+            {`Replaces the existing rule for ${existing.pattern}, which is currently ${
+              existing.tier === "scheduled"
+                ? describeSchedule(existing.windows).toLowerCase()
+                : "always blocked"
+            }.`}
+          </p>
+        ) : null}
+
         {tier === "scheduled" ? (
-          <div>
-            <span className="label">Window — wall clock</span>
-            <div className="cluster" style={{ marginTop: 6, flexWrap: "nowrap" }}>
-              <input
-                id="rule-from"
-                className="input"
-                style={{ width: 96 }}
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-              <span className="dim">→</span>
-              <input
-                id="rule-to"
-                className="input"
-                style={{ width: 96 }}
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
+          <>
+            <div>
+              <span className="label">These hours are when it is</span>
+              <div className="cluster" style={{ marginTop: 6 }}>
+                <button
+                  type="button"
+                  className={mode === "block" ? "btn" : "btn ghost"}
+                  aria-pressed={mode === "block"}
+                  onClick={() => setMode("block")}
+                >
+                  Blocked
+                </button>
+                <button
+                  type="button"
+                  className={mode === "allow" ? "btn" : "btn ghost"}
+                  aria-pressed={mode === "allow"}
+                  onClick={() => setMode("allow")}
+                >
+                  Allowed, and blocked the rest of the time
+                </button>
+              </div>
             </div>
-          </div>
+
+            <div>
+              <span className="label">Days</span>
+              <div className="cluster" style={{ marginTop: 6 }}>
+                {DAYS.map((day) => {
+                  const on = days.includes(day);
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      className={on ? "btn" : "btn ghost"}
+                      aria-pressed={on}
+                      style={{ minWidth: 48 }}
+                      onClick={() =>
+                        setDays(DAYS.filter((d) => (d === day ? !on : days.includes(d))))
+                      }
+                    >
+                      {DAY_SHORT[day]}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="cluster" style={{ marginTop: 6 }}>
+                {DAY_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    className="btn ghost"
+                    style={{ fontSize: 10 }}
+                    onClick={() => setDays(preset.days)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <span className="label">From → to</span>
+              <div className="cluster" style={{ marginTop: 6, flexWrap: "nowrap" }}>
+                <input
+                  id="rule-from"
+                  className="input"
+                  type="time"
+                  style={{ width: 120 }}
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+                <span className="dim">→</span>
+                <input
+                  id="rule-to"
+                  className="input"
+                  type="time"
+                  style={{ width: 120 }}
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </div>
+              <p className="prose" style={{ margin: "6px 0 0", color: "var(--text-4)" }}>
+                {from === to
+                  ? "The same start and end time means the whole day."
+                  : wraps
+                    ? "Runs past midnight into the next day."
+                    : "Local time on this machine."}
+              </p>
+            </div>
+
+            <Row k="SCHEDULE">
+              {scheduleProblem ? (
+                <span style={{ color: "var(--amber)" }}>{scheduleProblem}</span>
+              ) : (
+                describeSchedule(windows)
+              )}
+            </Row>
+          </>
         ) : null}
 
         {preview ? (
