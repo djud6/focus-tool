@@ -76,7 +76,7 @@ export function Breaks() {
           <p>Available from {localTime(status.earliestPlannedStartLocal)}. Planned breaks do not count toward the wait table.</p>
           <label>Start<input required type="datetime-local" min={status.earliestPlannedStartLocal.slice(0, 16)} value={start} onChange={e => setStart(e.target.value)} /></label>
           <label>End<input required type="datetime-local" min={start} value={end} onChange={e => setEnd(e.target.value)} /></label>
-          <label>Note<input value={note} onChange={e => setNote(e.target.value)} /></label>
+          <label>Note<input maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></label>
           <button disabled={busy}>Book break</button>
         </form>}
       </Panel>
@@ -92,7 +92,7 @@ export function Breaks() {
           const result = await saveBreakSettings({ lengthMinutes: length ? Number(length) : status.settings.lengthMinutes, waitMinutes: table });
           setMessage(result.outcome === "applied" ? "Settings applied." : `Settings pending until ${result.effectiveAtLocal ? localTime(result.effectiveAtLocal) : "next morning"}.`);
         }); }}>
-          <label>Length in minutes<input type="number" min="1" required value={length || String(status.settings.lengthMinutes)} onChange={e => setLength(e.target.value)} /></label>
+          <label>Length in minutes<input type="number" min="5" max="240" required value={length || String(status.settings.lengthMinutes)} onChange={e => setLength(e.target.value)} /></label>
           <label>Wait table<input placeholder={status.settings.waitMinutes.map(w => w === null ? "tomorrow" : String(w)).join(", ")} value={waits} onChange={e => setWaits(e.target.value)} /></label>
           <p>Entries start at zero previous breaks. The final entry covers all higher counts. Use “tomorrow” for the next morning.</p>
           <button disabled={busy}>Save settings</button>

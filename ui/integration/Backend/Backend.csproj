@@ -1,0 +1,7 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/FocusTool.Api.Enforcement/FocusTool.Api.Enforcement.csproj" />
+    <ProjectReference Include="../../../src/FocusTool.Enforcement.Storage/FocusTool.Enforcement.Storage.csproj" />
+  </ItemGroup>
+</Project>

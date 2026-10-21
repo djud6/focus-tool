@@ -13,3 +13,4 @@ h1 { font-size: clamp(22px, 4vw, 30px); font-weight: 500; overflow-wrap: anywher
 strong { display: block; font-size: 30px; font-weight: 500; margin-top: 8px; font-variant-numeric: tabular-nums; }
 .footnote { font-size: 11px; line-height: 1.7; color: oklch(.68 .004 270); margin: 0; }
 @media (max-width: 480px) { section { padding: 22px; } .counts { gap: 10px; } .counts .label { font-size: 9px; letter-spacing: .07em; } }
+#blocked-address { color: oklch(.60 .004 270); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; margin: 0 0 20px; }

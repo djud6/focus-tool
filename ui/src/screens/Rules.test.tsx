@@ -33,3 +33,11 @@ test("permanent rows offer no editor action", async () => {
   expect(screen.queryByRole("button",{name:"Edit rule"})).toBeNull();
   expect(api.classify).not.toHaveBeenCalled();
 });
+
+test("the taming toggle appears only for scheduled website rules", async () => {
+  vi.mocked(api.getRules).mockResolvedValue({...snapshot,rules:[{...rule,kind:"application",pattern:"steam.exe",tier:"blocked",tameYouTube:false}]});
+  vi.mocked(api.classify).mockResolvedValue({...classification,outcome:"unchanged",requiresWait:false});
+  render(<Rules editorOnly initialPattern="steam.exe" />);
+  await screen.findByLabelText("URL pattern or process name");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+});

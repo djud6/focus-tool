@@ -20,11 +20,11 @@ const fixtures={
  '/api/calendar/events':[{id:'e-1',title:'Deep work',startsAt:date+'T09:00:00',endsAt:date+'T10:00:00',allDay:false}], '/api/insight/daily':[{date,tasksPlanned:5,tasksCompleted:3,pomodoroSessionsCompleted:2,blocksTriggered:6,unlockRequestsOpened:1,unlockRequestsAbandoned:0,tamperEvents:0}],
  '/api/insight/trends':{completionRate:{points:[.48,.41,.55,.52,.46,.61,.58,.54,.66,.63,.59,.71].map((value,i)=>({periodStart:`2026-08-${String(i+1).padStart(2,'0')}`,value,sampleSize:20}))},blockerReliance:{points:[44,38,36,31,34,29,27,30,26,24,25,23].map((value,i)=>({periodStart:`2026-08-${String(i+1).padStart(2,'0')}`,value,sampleSize:7}))}},
  '/ext/plan':{blockedWebsites:['youtube.com','blocked.example'],safeSearchWebsites:[]},
- '/breaks':breaks,'/breaks/planned':[],
+ '/api/breaks':breaks,'/api/breaks/planned':[],
 };
 await page.route('**/*',route=>{
  const path=new URL(route.request().url()).pathname;
- if (path.startsWith('/api/') || path.startsWith('/ext/') || path.startsWith('/breaks')) return route.fulfill({json:fixtures[path]??[]});
+ if (path.startsWith('/api/') || path.startsWith('/ext/') || path.startsWith('/api/breaks')) return route.fulfill({json:fixtures[path]??[]});
  return route.continue();
 });
 await page.goto('http://127.0.0.1:5174');

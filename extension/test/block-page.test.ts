@@ -1,13 +1,14 @@
-﻿// @vitest-environment happy-dom
+// @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { loadBlockPage, openingText, buildBlockPageRules } from "../src/block-page";
+import { loadBlockPage, openingText } from "../src/block-page";
 beforeEach(() => { document.body.innerHTML = readFileSync("src/block-page.html", "utf8").split("<body>")[1].split("</body>")[0]; });
 it("records only the rule pattern, then reads counts including the visit", async () => {
   const request = vi.fn<typeof fetch>()
     .mockResolvedValueOnce(new Response(JSON.stringify({ pattern: "*.youtube.com/*", tier: "scheduled", opensAtLocal: "2026-10-22T20:00:00" })))
     .mockResolvedValueOnce(new Response(JSON.stringify({ today: 6, thisWeek: 23, fourWeekMean: 31 })));
   await loadBlockPage(document, "?pattern=*.youtube.com%2F*&url=https://private.example/secret", request);
+  expect(document.getElementById("blocked-address")!.textContent).toBe("https://private.example/secret");
   expect(JSON.parse(request.mock.calls[0][1]!.body as string)).toEqual({ pattern: "*.youtube.com/*" });
   expect(request.mock.calls[1][0]).toContain("/ext/block-counts?pattern=");
   expect(document.getElementById("count-today")!.textContent).toBe("6");
@@ -30,15 +31,4 @@ it("refuses missing patterns without making calls", async () => {
   const request = vi.fn<typeof fetch>();
   await loadBlockPage(document, "?url=https://private.example", request);
   expect(request).not.toHaveBeenCalled();
-});
-it("redirects main frames, retains embedded blocks and safe search with unique ids", () => {
-  const view = { blockedWebsites: ["*.youtube.com/*"], safeSearchWebsites: ["duckduckgo.com"] };
-  const rules = buildBlockPageRules(view, "chrome-extension://example/block-page.html");
-  const block = rules.find(r => r.action.type === "block")!;
-  const redirect = rules.find(r => r.condition.resourceTypes.includes("main_frame") && r.condition.requestDomains?.includes("youtube.com"))!;
-  expect(block.condition.resourceTypes).toEqual(["sub_frame"]);
-  expect(redirect.action).toEqual({ type: "redirect", redirect: { url: "chrome-extension://example/block-page.html?pattern=*.youtube.com%2F*" } });
-  expect(rules.find(r => r.condition.regexFilter)?.priority).toBeLessThan(redirect.priority);
-  expect(new Set(rules.map(r => r.id)).size).toBe(rules.length);
-  expect(buildBlockPageRules(view, "chrome-extension://example/block-page.html")).toEqual(rules);
 });

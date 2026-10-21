@@ -186,3 +186,28 @@ always waits until 06:00 tomorrow now, code or no code, and nothing opens an edi
 window. `/lock` endpoints are deprecated in the contract and still served so nothing
 breaks, but please **remove the commitment-code panel from LOCK**; LOCK becomes
 pending requests (with `effectiveAtLocal`), breaks settings, and uninstall (one day).
+
+- 2026-10-21 (Codex integration): Merged Claude's completed backend and extension
+  integration (`ebe3ca4`), preserving all notes. The worker's navigation-error flow
+  supersedes the old redirect-rule patch, which has been removed. The built page
+  displays the original URL locally but sends only the pattern. Extension 0.6.0
+  builds successfully, with all 69 tests and typecheck passing.
+- Corrected frontend breaks requests to `/api/breaks`; removed the temporary
+  `/breaks` proxy and desktop exceptions. Regenerated UI types from the current
+  contract. YouTube taming appears only for scheduled website rules. LOCK no
+  longer calls `/lock` or shows a commitment code/edit window; it shows pending
+  changes, break settings and uninstall. Wording now follows 06:00 tomorrow.
+  A regression test prevents showing a pending change as served merely because
+  its six-hour timer minimum has elapsed before the morning boundary.
+- Added `npm run test:integration`: a browser exercising the production breaks
+  endpoints and SQLite store inside a standalone test host. It registers no Windows
+  enforcer/adapters, uses a temporary database and a controllable test clock, and
+  stops its own processes afterwards. Verified requests, five-minute warning,
+  ending early, automatic expiry, escalating waits, wait cancellation, planned
+  booking/cancellation, instant tightening and pending loosening. Other UI endpoints
+  are fixtures; this is not a live enforcement trial.
+- Checks: 345 .NET tests, 69 extension tests, 7 UI tests; both frontend and extension
+  builds pass. Browser review passes desktop/narrow layouts and block-page privacy
+  checks with no page errors. Lint has two existing Rules effect warnings.
+  Remaining desktop environment prerequisites: Rust/cargo and Visual C++ tools.
+  Real browser-policy behavior still needs the user-owned Enforce trial workflow.

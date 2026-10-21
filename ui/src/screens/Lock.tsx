@@ -3,48 +3,52 @@ import { useEffect, useState } from "react";
 import {
   abandonRequest,
   cancelUninstall,
-  getLock,
+  getBreaks,
   getUninstall,
   getUnlockRequests,
   requestUninstall,
-  type LockState,
+  type BreakStatus,
   type UninstallStatus,
   type UnlockRequest,
 } from "../api";
 import { Chip, Digit, Empty, Panel, Row } from "../components";
 import { shortUtc, splitDuration } from "../time";
 
-export function Lock() {
+export function Lock({ onManageBreaks }: { onManageBreaks: () => void }) {
   const [requests, setRequests] = useState<UnlockRequest[] | null>(null);
-  const [lock, setLock] = useState<LockState | null>(null);
+  const [breaks, setBreaks] = useState<BreakStatus | null>(null);
+  const [error, setError] = useState("");
   const [uninstall, setUninstall] = useState<UninstallStatus | null>(null);
 
   async function refresh() {
-    const [r, l, u] = await Promise.all([getUnlockRequests(), getLock(), getUninstall()]);
+    const [r, l, u] = await Promise.all([getUnlockRequests(), getBreaks(), getUninstall()]);
     setRequests(r);
-    setLock(l);
+    setBreaks(l);
+    setError("");
     setUninstall(u);
   }
 
   useEffect(() => {
-    void refresh();
+    const poll = () => refresh().catch(e => setError(e instanceof Error ? e.message : "Lock settings could not be loaded."));
+    void poll();
     // Polled rather than ticked locally. Every figure shown comes from the
     // service, so the display can only ever be as current as the service is.
-    const timer = setInterval(() => void refresh(), 10_000);
+    const timer = setInterval(() => void poll(), 10_000);
     return () => clearInterval(timer);
   }, []);
 
   return (
     <div className="stack">
+      {error && <p role="alert" className="error">{error}</p>}
       {requests === null ? (
-        <Panel title="Pending edit window request">
+        <Panel title="Pending rule change">
           <Empty>Loading</Empty>
         </Panel>
       ) : requests.length === 0 ? (
-        <Panel title="Pending edit window request" footnote="Tightening never needs one">
+        <Panel title="Pending rule change" footnote="Tightening never needs one">
           <Empty>No pending request</Empty>
           <p className="prose" style={{ margin: "10px 0 0", textAlign: "center" }}>
-            A change that loosens a restriction opens one of these and waits until the next morning: the first 06:00 local time at least eight hours away.
+            Changes that loosen a restriction apply tomorrow at 06:00. They apply automatically once the wait is served.
           </p>
         </Panel>
       ) : (
@@ -54,27 +58,11 @@ export function Lock() {
       )}
 
       <div className="screen-split">
-        <Panel title="Commitment code">
-          <Row k="CODE SET">
-            {lock === null ? "—" : lock.codeIsSet ? <Chip tone="ok">Yes</Chip> : <Chip tone="warn">Not yet</Chip>}
-          </Row>
-          <Row k="EDIT WINDOW">
-            {lock === null ? (
-              "—"
-            ) : lock.editWindowOpen ? (
-              <Chip tone="warn">Open</Chip>
-            ) : (
-              <Chip>Closed</Chip>
-            )}
-          </Row>
-          {lock?.editWindowClosesAtTrustedUtc ? (
-            <Row k="CLOSES">{shortUtc(lock.editWindowClosesAtTrustedUtc)}</Row>
-          ) : null}
-          <p className="prose" style={{ margin: "12px 0 0" }}>
-            {lock?.codeIsSet
-              ? "The code is typed blind and is not recoverable. Time is the way out, not the code."
-              : "No commitment code is set. Tightening is instant; loosening waits until the next morning."}
-          </p>
+        <Panel title="Break settings" footnote="Shorter breaks and steeper waits apply immediately. Loosening applies tomorrow at 06:00.">
+          <Row k="LENGTH">{breaks ? `${breaks.settings.lengthMinutes} minutes` : "Loading"}</Row>
+          <Row k="WAIT TABLE">{breaks?.settings.waitMinutes.map(wait => wait === null ? "tomorrow" : String(wait)).join(", ") ?? "Loading"}</Row>
+          {breaks?.pendingSettings && <p className="prose">Pending settings apply {breaks.pendingSettingsEffectiveAtLocal ? new Date(breaks.pendingSettingsEffectiveAtLocal).toLocaleString() : "tomorrow at 06:00"}.</p>}
+          <button type="button" className="btn ghost" onClick={onManageBreaks}>Manage break settings</button>
         </Panel>
 
         <Uninstall status={uninstall} onChanged={() => void refresh()} />
@@ -93,19 +81,13 @@ function PendingRequest({
   const elapsed = splitDuration(request.elapsedSeconds);
   const remaining = splitDuration(Math.max(0, request.requiredSeconds - request.elapsedSeconds));
   const running = request.countdownRunning;
-  const complete = request.elapsedSeconds >= request.requiredSeconds;
 
   return (
     <Panel
-      title="Pending edit window request"
+      title="Pending rule change"
       warn={!running}
       aside={
-        complete ? (
-          <Chip tone="ok">
-            <i className="dot" />
-            Served
-          </Chip>
-        ) : running ? (
+        running ? (
           <Chip tone="on">
             <i className="dot" />
             Counting
@@ -119,7 +101,7 @@ function PendingRequest({
       }
       footnote={
         running
-          ? "Editing the request rewaits until the next morning: the first 06:00 local time at least eight hours away"
+          ? "Editing the request restarts its wait until tomorrow at 06:00"
           : "The service has not confirmed a current countdown"
       }
     >
@@ -129,11 +111,10 @@ function PendingRequest({
         <Digit value={remaining.seconds} unit="SEC" paused={!running} />
       </div>}
 
-      {request.effectiveAtLocal && <Row k="APPLIES">{new Date(request.effectiveAtLocal).toLocaleString()}</Row>}
       <Row k="OPENED">{shortUtc(request.requestedAtTrustedUtc)}</Row>
       <Row k="ELAPSED">
         <span className="num" style={{ color: running ? undefined : "var(--amber)" }}>
-          {`${elapsed.days}d ${elapsed.hours}h ${elapsed.minutes}m`}
+          {`${elapsed.days * 24 + elapsed.hours}h ${elapsed.minutes}m`}
           {running ? "" : " · last confirmed"}
         </span>
       </Row>

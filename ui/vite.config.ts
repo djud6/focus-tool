@@ -54,7 +54,6 @@ export default defineConfig(() => {
       strictPort: true,
       proxy: {
         "/api": withToken,
-        "/breaks": withToken,
         // The extension endpoints need no token, but proxying them keeps every
         // service call on one origin.
         "/ext": { target: SERVICE, changeOrigin: false },

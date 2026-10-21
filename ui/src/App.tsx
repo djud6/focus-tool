@@ -60,7 +60,7 @@ export default function App() {
         ) : screen === "insight" ? (
           <Insight />
         ) : (
-          <Lock />
+          <Lock onManageBreaks={() => setScreen("breaks")} />
         )}
       </main>
     </div>

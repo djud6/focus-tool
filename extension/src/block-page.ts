@@ -1,26 +1,4 @@
-﻿/** The service receives only its own rule pattern, never the visited address. */
-import { buildRules, toHost, type DnrRule, type EnforcementView } from "./rules";
-
-/** Main navigations get the interstitial; embedded frames stay blocked. */
-export function buildBlockPageRules(view: EnforcementView, pageUrl: string): DnrRule[] {
-  const base = buildRules(view);
-  let nextId = Math.max(0, ...base.map(rule => rule.id)) + 1;
-  const result: DnrRule[] = [];
-  for (const rule of base) {
-    if (rule.action.type !== "block") { result.push(rule); continue; }
-    const host = rule.condition.requestDomains?.[0];
-    const pattern = view.blockedWebsites.find(value => toHost(value) === host);
-    if (!pattern) { result.push(rule); continue; }
-    result.push({ ...rule, condition: { ...rule.condition, resourceTypes: ["sub_frame"] } });
-    result.push({
-      ...rule, id: nextId++,
-      action: { type: "redirect", redirect: { url: `${pageUrl}?pattern=${encodeURIComponent(pattern)}` } },
-      condition: { ...rule.condition, resourceTypes: ["main_frame"] },
-    });
-  }
-  return result;
-}
-
+/** The service receives only its own rule pattern, never the visited address. */
 const SERVICE = "http://127.0.0.1:47810";
 type BlockedPage = { pattern: string; tier: "scheduled" | "blocked" | "permanent"; opensAtLocal: string | null };
 type BlockCounts = { today: number; thisWeek: number; fourWeekMean: number };
@@ -36,6 +14,17 @@ export function openingText(page: BlockedPage, now = new Date()): string {
 export async function loadBlockPage(doc: Document, query: string, request: typeof fetch = fetch): Promise<void> {
   const put = (id: string, value: string) => { const el = doc.getElementById(id); if (el) el.textContent = value; };
   const pattern = new URLSearchParams(query).get("pattern");
+  const address = new URLSearchParams(query).get("url");
+  if (address) {
+    try {
+      const parsed = new URL(address);
+      if (["http:", "https:"].includes(parsed.protocol)) {
+        put("blocked-address", address);
+        const field = doc.getElementById("blocked-address");
+        if (field) field.hidden = false;
+      }
+    } catch { /* A malformed query never becomes a link or a network request. */ }
+  }
   if (!pattern || !pattern.trim() || pattern.length > 2048) {
     put("record-status", "Rule details unavailable. The page remains closed.");
     return;

@@ -232,7 +232,7 @@ function RuleEditor({
       tier,
       windows,
       safeSearch: existing?.safeSearch ?? false,
-      tameYouTube,
+      tameYouTube: tier === "scheduled" && !trimmed.endsWith(".exe") && tameYouTube,
       budgetMinutes: existing?.budgetMinutes ?? null,
       createdAtUtc: existing?.createdAtUtc ?? new Date().toISOString(),
     };
@@ -446,13 +446,13 @@ function RuleEditor({
           </>
         ) : null}
 
-        <label className="taming-option">
+        {tier === "scheduled" && !trimmed.endsWith(".exe") && <label className="taming-option">
           <input type="checkbox" checked={tameYouTube} disabled={trimmed.endsWith(".exe")}
             onChange={e => setTamingOverride({ pattern: trimmed, enabled: e.target.checked })} />
           <span>YouTube taming in this rule’s window
             <small>Hides recommendations, end screens and Shorts, and turns off autoplay. Does not apply during breaks. Turning it off waits until the next morning.</small>
           </span>
-        </label>
+        </label>}
 
         {preview ? (
           <div
@@ -489,7 +489,7 @@ function RuleEditor({
             )}
             {preview.requiresWait ? (
               <p className="prose" style={{ margin: "9px 0 0", color: "var(--amber)" }}>
-                {preview.effectiveAtLocal ? `Applies ${new Date(preview.effectiveAtLocal).toLocaleString()}.` : "Applies at the first 06:00 local time at least eight hours away."} Editing the request restarts the wait.
+                {preview.effectiveAtLocal ? `Applies ${new Date(preview.effectiveAtLocal).toLocaleString()}.` : "Applies tomorrow at 06:00."} Editing the request restarts the wait.
               </p>
             ) : null}
           </div>

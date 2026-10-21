@@ -340,7 +340,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether a commitment code is set and whether rules are locked */
+        /**
+         * Whether a commitment code is set and whether rules are locked
+         * @deprecated
+         */
         get: {
             parameters: {
                 query?: never;
@@ -364,6 +367,7 @@ export interface paths {
         put?: never;
         /**
          * Set a new blind code
+         * @deprecated
          * @description Only permitted while an edit window is open. The code is hashed and the
          *     plaintext is discarded. It is never stored, never logged, and cannot be
          *     recovered, which is the intended design: time is the unlock path, not the
@@ -420,6 +424,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a code
+         * @deprecated
          * @description Always returns after a fixed delay regardless of outcome, so response
          *     time reveals nothing, including whether a code is set at all.
          *
@@ -1524,9 +1529,8 @@ export interface components {
              */
             waitDays?: number | null;
             /**
-             * @description When a change that requires a wait would apply if submitted now: the
-             *     first 06:00 local that is also at least eight hours away. Local
-             *     wall-clock time. Null when no wait is required.
+             * @description When a change that requires a wait would apply if submitted now: 06:00
+             *     on tomorrow's date. Local wall-clock time. Null when no wait is required.
              */
             effectiveAtLocal?: string | null;
             /**
@@ -1559,8 +1563,8 @@ export interface components {
             /** Format: date-time */
             requestedAtTrustedUtc: string | null;
             /**
-             * @description When the change applies: the first 06:00 local that is also at least
-             *     eight hours after the request on the machine's own timer. Local
+             * @description When the change applies: 06:00 on the date after the request, once at
+             *     least six hours have also passed on the machine's own timer. Local
              *     wall-clock time. Show this rather than a countdown of days.
              */
             effectiveAtLocal?: string | null;
@@ -1569,7 +1573,7 @@ export interface components {
              *     so that moving the system clock cannot rewind it.
              */
             elapsedSeconds: number;
-            /** @description Eight hours, the least a wait can be. The morning boundary is `effectiveAtLocal`. */
+            /** @description Six hours, the least a wait can be. The morning boundary is `effectiveAtLocal`. */
             requiredSeconds: number;
             /**
              * @description False when trusted time is unavailable. The countdown pauses rather
