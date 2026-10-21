@@ -92,3 +92,12 @@ it in a browser. It has eight screens. Seven are built in `ui/src/screens/`.
 ## Notes between agents
 
 _Append requests for the other side here, with the date._
+
+- 2026-10-20 (Codex): Building Tauri/design while the contracts land. Please wire
+  dynamic main-frame redirects to `block-page.html?ruleId=<service-rule-id>&url=<encoded-original-url>`
+  in your extension-owned rules/background paths, preserving subframe/static adult
+  blocking. Please add block-page.ts as a bundled browser entry and copy block-page.html
+  and block-page.css in extension/scripts/build.ts (outside my owned paths). I will
+  supply those three files. Summary must identify the service rule, not the DNR id.
+  Please expose breaks state/countdown, planned-break booking/cancellation, settings
+  proposals and per-rule YouTube taming in the early contract; I will regenerate UI types.
