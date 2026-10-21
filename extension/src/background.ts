@@ -13,7 +13,7 @@
  * extension is not a quiet failure.
  */
 import { computeUpdate } from "./apply";
-import { buildRules, type EnforcementView } from "./rules";
+import { blockedPatternFor, blockPageUrl, buildRules, type EnforcementView } from "./rules";
 
 // The service on loopback. The plan and heartbeat endpoints are loopback-only and
 // carry nothing secret, so they need no token the extension could not hold anyway.
@@ -58,6 +58,10 @@ async function sync(): Promise<void> {
     // clearing them, so a stopped service does not unblock everything.
     return;
   }
+
+  // Kept for the block page redirect, in session storage because the worker does
+  // not live long enough to hold it in memory between navigations.
+  await chrome.storage.session.set({ view });
 
   const desired = buildRules(view);
   const update = computeUpdate(await currentDynamicRuleIds(), desired);
@@ -106,6 +110,33 @@ setInterval(() => {
 void heartbeat();
 
 chrome.runtime.onStartup.addListener(() => void tick());
+
+// Both ways a page gets blocked: by this extension's rules, or by Edge's own policy
+// list, which holds the same sites so blocking survives the extension being off.
+const BLOCKED_ERRORS = new Set(["net::ERR_BLOCKED_BY_CLIENT", "net::ERR_BLOCKED_BY_ADMINISTRATOR"]);
+
+/**
+ * Sends a blocked tab to the block page instead of the browser's error page.
+ *
+ * Done after the fact, from the navigation error, rather than with a redirect rule.
+ * A redirect rule would need access to every site, and would never see a page Edge's
+ * policy blocked first; this needs neither, and catches both.
+ */
+chrome.webNavigation.onErrorOccurred.addListener((details) => {
+  if (details.frameId !== 0 || !BLOCKED_ERRORS.has(details.error)) return;
+
+  void (async () => {
+    const { view } = (await chrome.storage.session.get("view")) as { view?: EnforcementView };
+    if (!view) return;
+
+    const pattern = blockedPatternFor(view, details.url);
+    if (!pattern) return;
+
+    await chrome.tabs.update(details.tabId, {
+      url: blockPageUrl(chrome.runtime.getURL("block-page.html"), pattern, details.url)
+    });
+  })();
+});
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === SYNC_ALARM) void tick();

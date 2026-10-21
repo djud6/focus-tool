@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Focus Tool Enforcement",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Keeps Focus Tool's blocks in force in Edge: a permanent adult-site list, Reddit adult content, and your schedules.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqaUInctZbSLr9EhFYTneLjAGkmJYQfntJARjP1szGcpn9Ni128ve0C8Brq5khXv7MB2FomYqxE7RNdJ3iw/OPqbx4ihFArtHhaM5IzoqqJWdo9pY2iTiTNKb4IDwvOuw+hwCWUrI6qgMtosQ0GRDSevsDWC4vHsqXPVmWrBAr+dEKvhIzQ4E2RQ6qHqjeffZykbWJYfWPJxaIYLn7xhFmtIXVpqEwk57RsZ432zPa39KhJ6LJyCrK3+NmKSSEu6TkM0FyE6p3Q4aOkXVvEESod6hTXeVHat6YG1JgwnBP8MZJe9Ijgjau1yeAomrQT1X4XkXl76tl6hFdXevmhzfFQIDAQAB",
   "minimum_chrome_version": "120",
@@ -12,7 +12,8 @@
   "permissions": [
     "declarativeNetRequest",
     "storage",
-    "alarms"
+    "alarms",
+    "webNavigation"
   ],
   "host_permissions": [
     "http://127.0.0.1/*",

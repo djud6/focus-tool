@@ -14,7 +14,7 @@
  * an over-limit ruleset is silently not enabled.
  */
 import { build } from "esbuild";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseList, toRulesets } from "../src/blocklist.ts";
@@ -29,8 +29,16 @@ const GUARANTEED_STATIC_RULES = 30_000;
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, "rulesets"), { recursive: true });
 
+// The block page, when its files are present. Built and copied only if they exist,
+// so the extension still builds while the page is being written.
+const blockPage = existsSync(join(root, "src/block-page.ts"));
+
 await build({
-  entryPoints: { background: join(root, "src/background.ts"), "reddit-content": join(root, "src/reddit-content.ts") },
+  entryPoints: {
+    background: join(root, "src/background.ts"),
+    "reddit-content": join(root, "src/reddit-content.ts"),
+    ...(blockPage ? { "block-page": join(root, "src/block-page.ts") } : {})
+  },
   outdir: dist,
   bundle: true,
   format: "esm",
@@ -53,6 +61,12 @@ if (totalRules > GUARANTEED_STATIC_RULES) {
 }
 
 for (const set of rulesets) writeFileSync(join(dist, set.path), JSON.stringify(set.rules));
+
+if (blockPage) {
+  for (const file of ["block-page.html", "block-page.css"]) {
+    if (existsSync(join(root, "src", file))) copyFileSync(join(root, "src", file), join(dist, file));
+  }
+}
 
 mkdirSync(join(dist, "icons"), { recursive: true });
 for (const size of [16, 32, 48, 128]) {
