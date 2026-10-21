@@ -2,7 +2,8 @@
 
 How the remaining work is divided so two agents can build at once without touching
 the same files. Read this, then [planning-brief-v2.md](planning-brief-v2.md) (the
-spec) and [backend-status.md](backend-status.md) (what is done).
+spec), [planning-brief-v3.md](planning-brief-v3.md) (which replaces parts of it, and
+wins where they differ), and [backend-status.md](backend-status.md) (what is done).
 
 ## Ground rules
 
@@ -29,14 +30,21 @@ block page, `docs/` except this file's notes section.
      event. Nothing records these today, so Insight's first reliance figure is empty.
    - `GET /ext/blocked/summary?ruleId=` → `{ pattern, tier, nextBoundary | null,
      today, thisWeek, fourWeekMean }`.
-2. **Chrome as a second managed browser.** Chrome policy key alongside Edge's, the
-   Chrome profile probe, and (pending David's choice) the lockdown when the extension
-   is missing. Firefox and other browsers stay terminated. Update the brief.
-3. **Watchdog and repair executables.** The process-handle wait plus the tested
+2. **Breaks contract, also early.** Request (with reason and optional shorter length),
+   current wait, cancel, active break with end time, planned breaks, and settings
+   (break length, wait table, YouTube taming per rule). Codex builds the UI on it.
+3. **Brief v3 in the backend.** Loosening waits until the next morning instead of
+   seven days; the break engine and escalation; uninstall waits one day; the remote
+   store is retired and the local authority is the only one.
+4. **Chrome as a second managed browser.** Chrome policy key alongside Edge's, the
+   Chrome profile probe, and the lockdown when the extension is missing. Firefox and
+   other browsers stay terminated.
+5. **YouTube taming** in the extension, per rule, inside its window.
+6. **Watchdog and repair executables.** The process-handle wait plus the tested
    restart governor.
-4. **Hosts-file and firewall backstop** for the permanent tier.
-5. **Uninstaller, user path.** The tool that runs once the five-day wait is served.
-6. **Docs.** Refresh the README status table, backend-status, and test counts.
+7. **Hosts-file and firewall backstop** for the permanent tier.
+8. **Uninstaller, user path.** The tool that runs once the one-day wait is served.
+9. **Docs.** Refresh the README status table, backend-status, and test counts.
 
 ## Codex: frontend and the block page
 
@@ -56,19 +64,27 @@ it in a browser. It has eight screens. Seven are built in `ui/src/screens/`.
 2. **Tauri shell.** `ui/src-tauri`, so the UI runs as a desktop app. Killing it must
    not affect enforcement; it only talks to `http://127.0.0.1:47810` with the token in
    `C:\ProgramData\FocusTool\api-token`.
-3. **Design pass on every screen.** Compare each built screen to the design and close
-   the gaps. Where the design and the brief disagree, **the brief wins**:
-   - Uninstall waits **five** days, not seven.
+3. **Breaks UI** (brief v3), once Claude's breaks contract lands. Not in the design,
+   so build it in the design's style. A "take a break" action on NOW, the wait as a
+   plain countdown with cancel, the active break with its end time and the five-minute
+   warning, booking planned breaks, and the settings. The break screen says once that
+   time away from the screen counts too; nothing more persuasive than that.
+4. **Design pass on every screen.** Compare each built screen to the design and close
+   the gaps. Where the design and the briefs disagree, **the briefs win**:
+   - Loosening waits until **the next morning**, not seven days. Rework LOCK's
+     request wording and countdown to match.
+   - Uninstall waits **one day**, not seven.
    - Blocking covers **Edge and Chrome**, not "Chrome, Edge and Firefox". Firefox is
      closed on launch.
-4. **NOW as the daily dashboard (module 12).** NOW already combines tasks,
+   - The trusted-time panel on LOCK goes: the remote store is retired.
+5. **NOW as the daily dashboard (module 12).** NOW already combines tasks,
    enforcement state, requests and the session log. Confirm it matches the design and
    is read-only for enforcement; nothing more is planned.
-5. **`ui/README.md`.** Replace the Vite template text with how to run the UI.
+6. **`ui/README.md`.** Replace the Vite template text with how to run the UI.
 
 ## Needs David, not an agent
 
-- Choose Chrome option 1 (lockdown, same as Edge) or 2 (policy only, removal logged).
+- Decide whether the blind code stays (open in brief v3).
 - Run a trial in Enforce mode once Claude's items 1–2 land.
 - Optional, free: publish the extension unlisted on Edge Add-ons, so Edge locks it
   like a school laptop does.
