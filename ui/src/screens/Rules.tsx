@@ -46,7 +46,7 @@ const TIER_TONE: Record<string, "on" | "stop" | "closed"> = {
   permanent: "closed",
 };
 
-export function Rules({ editorOnly = false }: { editorOnly?: boolean }) {
+export function Rules({ editorOnly = false, initialPattern = "", onEdit }: { editorOnly?: boolean; initialPattern?: string; onEdit?: (pattern: string) => void }) {
   const [snapshot, setSnapshot] = useState<RuleSetSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,7 +87,7 @@ export function Rules({ editorOnly = false }: { editorOnly?: boolean }) {
             <table style={{ width: "100%", borderCollapse: "collapse" }}>
               <thead>
                 <tr>
-                  {["Pattern", "Tier", "Window", "Safe search"].map((h) => (
+                  {["Pattern", "Tier", "Window", "Safe search", "YouTube taming", ""].map((h) => (
                     <th
                       key={h}
                       style={{
@@ -122,6 +122,8 @@ export function Rules({ editorOnly = false }: { editorOnly?: boolean }) {
                       )}
                     </Td>
                     <Td>{rule.safeSearch ? <Chip tone="on">On</Chip> : <span className="dim">—</span>}</Td>
+                    <Td>{rule.tameYouTube ? <Chip tone="on">On</Chip> : "Off"}</Td>
+                    <Td>{rule.tier === "permanent" ? "No path" : <button type="button" className="btn ghost" onClick={() => onEdit?.(rule.pattern)}>Edit rule</button>}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -130,9 +132,10 @@ export function Rules({ editorOnly = false }: { editorOnly?: boolean }) {
         )}
       </Panel>}
 
-      {snapshot ? (
+      {snapshot && editorOnly ? (
         <RuleEditor
           snapshot={snapshot}
+          initialPattern={initialPattern}
           onApplied={() => {
             setError(null);
             void refresh();
@@ -174,19 +177,24 @@ function Td({ children }: { children: React.ReactNode }) {
  */
 function RuleEditor({
   snapshot,
+  initialPattern,
   onApplied,
   onError,
 }: {
   snapshot: RuleSetSnapshot;
+  initialPattern: string;
   onApplied: () => void;
   onError: (message: string) => void;
 }) {
-  const [pattern, setPattern] = useState("");
-  const [tier, setTier] = useState<Tier>("blocked");
-  const [mode, setMode] = useState<Mode>("block");
-  const [days, setDays] = useState<Day[]>(WEEKDAYS);
-  const [from, setFrom] = useState("09:00");
-  const [to, setTo] = useState("17:00");
+  const initialRule = snapshot.rules.find(rule => rule.pattern === initialPattern);
+  const [pattern, setPattern] = useState(initialPattern);
+  const [tier, setTier] = useState<Tier>(initialRule?.tier ?? "blocked");
+  const [mode, setMode] = useState<Mode>(initialRule ? "allow" : "block");
+  const [days, setDays] = useState<Day[]>(initialRule?.windows.length ? [...new Set(initialRule.windows.map(window => window.day))] : WEEKDAYS);
+  const [from, setFrom] = useState(initialRule?.windows[0]?.start ?? "09:00");
+  const [to, setTo] = useState(initialRule?.windows[0]?.end ?? "17:00");
+  const [scheduleEdited, setScheduleEdited] = useState(false);
+  const [tamingOverride, setTamingOverride] = useState<{ pattern: string; enabled: boolean } | null>(null);
   const [preview, setPreview] = useState<ChangeClassification | null>(null);
   const [busy, setBusy] = useState(false);
   const debounce = useRef<number | undefined>(undefined);
@@ -197,6 +205,7 @@ function RuleEditor({
   // this editor also changes a schedule. The preview then says whether the new
   // hours are tighter (instant) or looser (the next morning).
   const existing = snapshot.rules.find((rule) => rule.pattern.toLowerCase() === trimmed) ?? null;
+  const tameYouTube = tamingOverride?.pattern === trimmed ? tamingOverride.enabled : existing?.tameYouTube ?? false;
 
   const scheduleProblem = useMemo(() => {
     if (tier !== "scheduled") return null;
@@ -207,10 +216,11 @@ function RuleEditor({
 
   const windows = useMemo(() => {
     if (tier !== "scheduled" || scheduleProblem) return [];
+    if (existing && !scheduleEdited && existing.tier === tier) return existing.windows;
     const start = parseTime(from)!;
     const end = parseTime(to)!;
     return mode === "block" ? windowsForBlocked(days, start, end) : windowsForAllowed(days, start, end);
-  }, [tier, scheduleProblem, mode, days, from, to]);
+  }, [tier, scheduleProblem, mode, days, from, to, existing, scheduleEdited]);
 
   const proposed = useMemo<Rule[] | null>(() => {
     if (!trimmed || scheduleProblem) return null;
@@ -222,7 +232,7 @@ function RuleEditor({
       tier,
       windows,
       safeSearch: existing?.safeSearch ?? false,
-      tameYouTube: existing?.tameYouTube ?? false,
+      tameYouTube,
       budgetMinutes: existing?.budgetMinutes ?? null,
       createdAtUtc: existing?.createdAtUtc ?? new Date().toISOString(),
     };
@@ -230,7 +240,7 @@ function RuleEditor({
     return existing
       ? snapshot.rules.map((r) => (r.id === existing.id ? rule : r))
       : [...snapshot.rules, rule];
-  }, [trimmed, scheduleProblem, existing, tier, windows, snapshot]);
+  }, [trimmed, scheduleProblem, existing, tier, windows, snapshot, tameYouTube]);
 
   const wraps = (parseTime(to) ?? 0) < (parseTime(from) ?? 0);
 
@@ -238,6 +248,8 @@ function RuleEditor({
   // records nothing, so calling it often is free.
   useEffect(() => {
     window.clearTimeout(debounce.current);
+    let cancelled = false;
+    setPreview(null);
 
     if (!proposed) {
       setPreview(null);
@@ -245,10 +257,10 @@ function RuleEditor({
     }
 
     debounce.current = window.setTimeout(() => {
-      void classify(proposed, snapshot.version).then(setPreview).catch(() => setPreview(null));
+      void classify(proposed, snapshot.version).then(value => { if (!cancelled) setPreview(value); }).catch(() => { if (!cancelled) setPreview(null); });
     }, 250);
 
-    return () => window.clearTimeout(debounce.current);
+    return () => { cancelled = true; window.clearTimeout(debounce.current); };
   }, [proposed, snapshot.version]);
 
   const loosening = preview?.outcome === "loosening";
@@ -261,6 +273,8 @@ function RuleEditor({
       const result = await propose(proposed, snapshot.version);
       if (result.status === "conflict") {
         onError(result.message);
+      } else if (result.status === "rejected") {
+        onError(result.classification.reasons.map(reason => reason.description).join(" ") || "The service refused this change.");
       } else {
         setPattern("");
         onApplied();
@@ -309,7 +323,7 @@ function RuleEditor({
               <button
                 key={t}
                 type="button"
-                onClick={() => setTier(t)}
+                onClick={() => { setTier(t); setScheduleEdited(true); }}
                 style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }}
               >
                 <Chip tone={tier === t ? "on" : "plain"}>{t}</Chip>
@@ -340,7 +354,7 @@ function RuleEditor({
                   type="button"
                   className={mode === "block" ? "btn" : "btn ghost"}
                   aria-pressed={mode === "block"}
-                  onClick={() => setMode("block")}
+                  onClick={() => { setMode("block"); setScheduleEdited(true); }}
                 >
                   Blocked
                 </button>
@@ -348,7 +362,7 @@ function RuleEditor({
                   type="button"
                   className={mode === "allow" ? "btn" : "btn ghost"}
                   aria-pressed={mode === "allow"}
-                  onClick={() => setMode("allow")}
+                  onClick={() => { setMode("allow"); setScheduleEdited(true); }}
                 >
                   Allowed, and blocked the rest of the time
                 </button>
@@ -367,9 +381,10 @@ function RuleEditor({
                       className={on ? "btn" : "btn ghost"}
                       aria-pressed={on}
                       style={{ minWidth: 48 }}
-                      onClick={() =>
-                        setDays(DAYS.filter((d) => (d === day ? !on : days.includes(d))))
-                      }
+                      onClick={() => {
+                        setDays(DAYS.filter((d) => (d === day ? !on : days.includes(d))));
+                        setScheduleEdited(true);
+                      }}
                     >
                       {DAY_SHORT[day]}
                     </button>
@@ -383,7 +398,7 @@ function RuleEditor({
                     type="button"
                     className="btn ghost"
                     style={{ fontSize: 10 }}
-                    onClick={() => setDays(preset.days)}
+                    onClick={() => { setDays(preset.days); setScheduleEdited(true); }}
                   >
                     {preset.label}
                   </button>
@@ -400,7 +415,7 @@ function RuleEditor({
                   type="time"
                   style={{ width: 120 }}
                   value={from}
-                  onChange={(e) => setFrom(e.target.value)}
+                  onChange={(e) => { setFrom(e.target.value); setScheduleEdited(true); }}
                 />
                 <span className="dim">→</span>
                 <input
@@ -409,7 +424,7 @@ function RuleEditor({
                   type="time"
                   style={{ width: 120 }}
                   value={to}
-                  onChange={(e) => setTo(e.target.value)}
+                  onChange={(e) => { setTo(e.target.value); setScheduleEdited(true); }}
                 />
               </div>
               <p className="prose" style={{ margin: "6px 0 0", color: "var(--text-4)" }}>
@@ -430,6 +445,14 @@ function RuleEditor({
             </Row>
           </>
         ) : null}
+
+        <label className="taming-option">
+          <input type="checkbox" checked={tameYouTube} disabled={trimmed.endsWith(".exe")}
+            onChange={e => setTamingOverride({ pattern: trimmed, enabled: e.target.checked })} />
+          <span>YouTube taming in this rule’s window
+            <small>Hides recommendations, end screens and Shorts, and turns off autoplay. Does not apply during breaks. Turning it off waits until the next morning.</small>
+          </span>
+        </label>
 
         {preview ? (
           <div
@@ -466,7 +489,7 @@ function RuleEditor({
             )}
             {preview.requiresWait ? (
               <p className="prose" style={{ margin: "9px 0 0", color: "var(--amber)" }}>
-                This takes effect at the first 06:00 local time at least eight hours away. Editing the request restarts the wait.
+                {preview.effectiveAtLocal ? `Applies ${new Date(preview.effectiveAtLocal).toLocaleString()}.` : "Applies at the first 06:00 local time at least eight hours away."} Editing the request restarts the wait.
               </p>
             ) : null}
           </div>
@@ -475,13 +498,13 @@ function RuleEditor({
         <button
           type="button"
           className={loosening ? "btn ghost" : "btn"}
-          disabled={!proposed || busy || forbidden}
+          disabled={!proposed || !preview || busy || forbidden}
           onClick={() => void submit()}
         >
           {forbidden
             ? "Refused"
             : loosening
-              ? "Request — starts a seven day wait"
+              ? "Request — applies next morning"
               : "Apply now"}
         </button>
       </div>

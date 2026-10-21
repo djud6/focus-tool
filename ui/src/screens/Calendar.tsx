@@ -12,7 +12,7 @@
  * change enforcement, and there is exactly one of those on purpose.
  */
 import { useEffect, useState } from "react";
-import { addEvent, deleteEvent, getEvents, type CalendarEvent } from "../api";
+import { addEvent, deleteEvent, getEvents, getTasks, type CalendarEvent, type Task } from "../api";
 import { Chip, Empty, Panel } from "../components";
 import { toApiDate } from "../time";
 
@@ -46,6 +46,7 @@ function toInstant(date: string, time: string): string {
 export function Calendar() {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -53,7 +54,9 @@ export function Calendar() {
   const to = toApiDate(addDays(weekStart, 6));
 
   async function refresh() {
-    setEvents(await getEvents(from, to));
+    const [entries, todayTasks] = await Promise.all([getEvents(from, to), getTasks(toApiDate(new Date()))]);
+    setEvents(entries);
+    setTasks(todayTasks);
   }
 
   useEffect(() => {
@@ -136,6 +139,12 @@ export function Calendar() {
         )}
       </Panel>
 
+      <Panel title="Today — tasks" footnote="Events are shown beside tasks. Calendar events do not change rule windows.">
+        {tasks.length === 0 ? <Empty>Nothing planned today</Empty> : tasks.map(task => <div className="task-row" key={task.id}>
+          <span className={task.status === "completed" ? "task-title done" : "task-title"}>{task.title}</span>
+          <Chip>{task.status === "completed" ? "Done" : "Open"}</Chip>
+        </div>)}
+      </Panel>
       <NewEvent
         defaultDate={todayKey}
         error={error}

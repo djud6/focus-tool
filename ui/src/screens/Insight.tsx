@@ -80,7 +80,7 @@ export function Insight() {
         }
         footnote="Weeks start on Monday"
       >
-        {trends === null ? <Empty>Loading</Empty> : <Verdict completion={completion} reliance={reliance} />}
+        {trends === null ? <Empty>Loading</Empty> : <TrendSummary completion={completion} reliance={reliance} />}
       </Panel>
 
       <div className="screen-split">
@@ -93,7 +93,7 @@ export function Insight() {
             points={completion}
             format={(v) => `${Math.round(v * 100)}%`}
             max={1}
-            tone="var(--ok)"
+            tone="var(--alert)"
             sampleLabel="tasks planned"
           />
         </Panel>
@@ -106,7 +106,7 @@ export function Insight() {
           <TrendChart
             points={reliance}
             format={(v) => String(Math.round(v))}
-            tone="var(--amber)"
+            tone="var(--accent)"
             sampleLabel="days recorded"
           />
         </Panel>
@@ -119,146 +119,19 @@ export function Insight() {
   );
 }
 
-/**
- * The plain-language answer.
- *
- * Deliberately a sentence rather than an arrow or a score. The point of the
- * project is a judgement about how the last few weeks went, and a green arrow
- * invites you to read a good direction into two noisy numbers.
- */
-function Verdict({ completion, reliance }: { completion: Point[]; reliance: Point[] }) {
-  if (completion.length < 2 && reliance.length < 2) {
-    return (
-      <>
-        <Empty>Not enough history yet</Empty>
-        <p className="prose" style={{ margin: "10px 0 0", textAlign: "center" }}>
-          Two weeks of planned tasks is the least this can say anything about. Until then the
-          numbers below are a record, not a trend.
-        </p>
-      </>
-    );
-  }
-
-  const completionMove = move(completion, 0.05);
-
-  // Reliance is a raw count per week, so a three-day week at either end of the
-  // range would read as a drop that is only the calendar. The direction is taken
-  // from whole weeks; the chart still shows every week, partial ones included.
-  const relianceMove = move(
-    reliance.filter((p) => p.sampleSize === undefined || p.sampleSize >= 7),
-    1,
-  );
-
-  return (
-    <>
-      <Row k="FINISHING WORK">
-        <span style={{ color: completionMove.tone }}>{completionMove.completionText}</span>
-      </Row>
-      <Row k="NEEDING THE BLOCKER">
-        <span style={{ color: relianceMove.relianceTone }}>{relianceMove.relianceText}</span>
-      </Row>
-
-      <p className="prose" style={{ margin: "14px 0 0" }}>
-        {summarise(completionMove, relianceMove)}
-      </p>
-    </>
-  );
-}
-
-type Move = {
-  first: number;
-  last: number;
-  delta: number;
-  direction: "up" | "down" | "flat";
-  tone: string;
-  relianceTone: string;
-  completionText: string;
-  relianceText: string;
-  known: boolean;
-};
-
-function move(points: Point[], floor: number): Move {
-  if (points.length < 2) {
-    return {
-      first: 0,
-      last: 0,
-      delta: 0,
-      direction: "flat",
-      tone: "var(--text-4)",
-      relianceTone: "var(--text-4)",
-      completionText: "Not enough weeks yet",
-      relianceText: "Not enough weeks yet",
-      known: false,
-    };
-  }
-
-  // First and last complete weeks in the range. A rolling average would smooth
-  // over exactly the swing that is worth noticing in a habit this small.
-  const first = points[0].value;
-  const last = points[points.length - 1].value;
-  const delta = last - first;
-
-  // A change smaller than the floor, or than a tenth of where it started, is an
-  // ordinary week's noise rather than a direction. The floor is five points for
-  // the completion share and one whole event for reliance, which is a count.
-  const threshold = Math.max(floor, Math.abs(first) * 0.1);
-  const direction = Math.abs(delta) < threshold ? "flat" : delta > 0 ? "up" : "down";
-
-  const pct = `${Math.round(Math.abs(delta) * 100)}%`;
-  const count = Math.round(Math.abs(delta));
-
-  return {
-    first,
-    last,
-    delta,
-    direction,
-    // Completion going up is good.
-    tone:
-      direction === "flat" ? "var(--text-0)" : direction === "up" ? "var(--ok)" : "var(--amber)",
-    // Reliance going down is good, so the same direction reads the other way.
-    relianceTone:
-      direction === "flat" ? "var(--text-0)" : direction === "down" ? "var(--ok)" : "var(--amber)",
-    completionText:
-      direction === "flat"
-        ? `Holding near ${Math.round(last * 100)}%`
-        : direction === "up"
-          ? `Up ${pct}, now ${Math.round(last * 100)}%`
-          : `Down ${pct}, now ${Math.round(last * 100)}%`,
-    relianceText:
-      direction === "flat"
-        ? `Holding near ${Math.round(last)} a week`
-        : direction === "down"
-          ? `Down ${count}, now ${Math.round(last)} a week`
-          : `Up ${count}, now ${Math.round(last)} a week`,
-    known: true,
+/** Neutral comparisons keep the record separate from a verdict. */
+function TrendSummary({ completion, reliance }: { completion: Point[]; reliance: Point[] }) {
+  const fullReliance = reliance.filter(point => point.sampleSize === undefined || point.sampleSize >= 7);
+  const compare = (points: Point[], format: (value: number) => string) => {
+    if (points.length < 2) return "Not enough weeks yet";
+    return `${format(points[0].value)} → ${format(points[points.length - 1].value)}`;
   };
-}
-
-function summarise(completion: Move, reliance: Move): string {
-  if (!completion.known || !reliance.known) {
-    return "One of the two figures does not have enough weeks behind it yet, so there is no direction to read.";
-  }
-
-  const finishing = completion.direction !== "down";
-  const lessRestraint = reliance.direction === "down";
-
-  if (finishing && lessRestraint) {
-    return "This is what the project is for. Work is still getting finished and the blocker is being needed less, which is the direction that eventually makes the tool unnecessary.";
-  }
-
-  if (finishing && reliance.direction === "flat") {
-    return "Work is getting finished, but the blocker is doing the same amount of holding as before. The scaffolding is working and has not started coming down yet.";
-  }
-
-  if (finishing && reliance.direction === "up") {
-    return "Work is getting finished, but it is taking more restriction to get there. Worth watching: the tool is carrying more of the load than it was.";
-  }
-
-  if (lessRestraint) {
-    return "Reliance on the blocker is down, but so is the share of planned work being finished. That is not the win it looks like — the honest reading is that less was asked, not that less was needed.";
-  }
-
-  return "Both figures are going the wrong way: less planned work is getting finished and the blocker is being hit more. This is the point where the rules are worth revisiting rather than tightening.";
+  return <>
+    <p className="prose">Are planned tasks getting finished more often? Is reliance on the blocker going down?</p>
+    <Row k="PLANNED WORK FINISHED">{compare(completion, value => `${Math.round(value * 100)}%`)}</Row>
+    <Row k="BLOCKER EVENTS PER WEEK">{compare(fullReliance, value => String(Math.round(value)))}</Row>
+    <p className="prose" style={{ margin: "14px 0 0" }}>First and last recorded weeks in the selected range. Partial weeks are excluded from the reliance comparison. No target, streak, or score.</p>
+  </>;
 }
 
 /**

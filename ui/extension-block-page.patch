@@ -1,0 +1,62 @@
+--- a/extension/src/background.ts
++++ b/extension/src/background.ts
+@@ -13,7 +13,8 @@
+  * extension is not a quiet failure.
+  */
+ import { computeUpdate } from "./apply";
+-import { buildRules, type EnforcementView } from "./rules";
++import type { EnforcementView } from "./rules";
++import { buildBlockPageRules } from "./block-page";
+ 
+ // The service on loopback. The plan and heartbeat endpoints are loopback-only and
+ // carry nothing secret, so they need no token the extension could not hold anyway.
+@@ -59,7 +60,7 @@
+     return;
+   }
+ 
+-  const desired = buildRules(view);
++  const desired = buildBlockPageRules(view, chrome.runtime.getURL("block-page.html"));
+   const update = computeUpdate(await currentDynamicRuleIds(), desired);
+ 
+   await chrome.declarativeNetRequest.updateDynamicRules({
+--- a/extension/scripts/build.ts
++++ b/extension/scripts/build.ts
+@@ -30,7 +30,7 @@
+ mkdirSync(join(dist, "rulesets"), { recursive: true });
+ 
+ await build({
+-  entryPoints: { background: join(root, "src/background.ts"), "reddit-content": join(root, "src/reddit-content.ts") },
++  entryPoints: { background: join(root, "src/background.ts"), "block-page": join(root, "src/block-page.ts"), "reddit-content": join(root, "src/reddit-content.ts") },
+   outdir: dist,
+   bundle: true,
+   format: "esm",
+@@ -59,6 +59,10 @@
+   copyFileSync(join(root, "icons", `icon-${size}.png`), join(dist, "icons", `icon-${size}.png`));
+ }
+ 
++for (const asset of ["block-page.html", "block-page.css"]) {
++  copyFileSync(join(root, "src", asset), join(dist, asset));
++}
++
+ const manifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
+ manifest.declarative_net_request = {
+   rule_resources: rulesets.map((set) => ({ id: set.id, enabled: true, path: set.path }))
+--- a/extension/manifest.json
++++ b/extension/manifest.json
+@@ -16,7 +16,7 @@
+   ],
+   "host_permissions": [
+     "http://127.0.0.1/*",
+-    "*://duckduckgo.com/*"
++    "<all_urls>"
+   ],
+   "content_scripts": [
+     {
+@@ -31,6 +31,7 @@
+       "all_frames": true
+     }
+   ],
++  "web_accessible_resources": [{ "resources": ["block-page.html"], "matches": ["<all_urls>"] }],
+   "icons": {
+     "16": "icons/icon-16.png",
+     "32": "icons/icon-32.png",

@@ -1,0 +1,15 @@
+﻿:root { color-scheme: dark; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; background: oklch(.17 .004 270); color: oklch(.86 .004 270); }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px 20px; }
+main { width: min(100%, 680px); }
+.wordmark { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: .18em; margin-bottom: 28px; }
+.wordmark i { width: 9px; height: 9px; background: oklch(.72 .14 35); }
+section { border: 1px solid oklch(.33 .004 270); background: oklch(.195 .004 270); padding: 32px; }
+.label { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: oklch(.7 .04 230); }
+h1 { font-size: clamp(22px, 4vw, 30px); font-weight: 500; overflow-wrap: anywhere; margin: 16px 0; color: oklch(.96 .004 270); }
+#opening { font-family: system-ui, sans-serif; font-size: 15px; line-height: 1.6; }
+.counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; border-top: 1px solid oklch(.28 .004 270); border-bottom: 1px solid oklch(.28 .004 270); margin: 28px 0 20px; padding: 20px 0; }
+.counts .label { color: oklch(.68 .004 270); display: block; line-height: 1.6; }
+strong { display: block; font-size: 30px; font-weight: 500; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.footnote { font-size: 11px; line-height: 1.7; color: oklch(.68 .004 270); margin: 0; }
+@media (max-width: 480px) { section { padding: 22px; } .counts { gap: 10px; } .counts .label { font-size: 9px; letter-spacing: .07em; } }

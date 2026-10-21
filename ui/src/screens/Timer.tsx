@@ -4,7 +4,7 @@
  * This is the one clock in the app that is allowed to tick locally, and the
  * reason is that nothing is gated on it. A pomodoro restrains nobody: it does
  * not unlock a rule, shorten a wait, or open a window. The strictness that
- * surrounds the seven-day countdown exists because that number decides whether
+ * surrounds the rule-change wait exists because that number decides whether
  * a restriction lifts, and this number decides nothing.
  *
  * It still reads its truth from the server. The remaining time is derived from
@@ -32,7 +32,7 @@ import { clockOnly, daysAgo, today } from "../time";
 const WORK_LENGTHS = [25, 45, 50];
 const BREAK_LENGTHS = [5, 10, 15];
 
-export function Timer() {
+export function Timer({ dashboard = false }: { dashboard?: boolean }) {
   const [sessions, setSessions] = useState<PomodoroSession[] | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [phase, setPhase] = useState<"work" | "break">("work");
@@ -136,6 +136,7 @@ export function Timer() {
           <Live remaining={remaining} session={running} tasks={tasks} busy={busy} onStop={stop} />
         ) : (
           <Setup
+            compact={dashboard}
             phase={phase}
             minutes={minutes}
             taskId={taskId}
@@ -152,14 +153,15 @@ export function Timer() {
         )}
       </Panel>
 
-      <Panel title="Last seven days" aside={sessions ? <Chip>{`${sessions.length}`}</Chip> : undefined}>
+      {!dashboard && <Panel title="Last seven days" aside={sessions ? <Chip>{`${sessions.length}`}</Chip> : undefined}>
         <History sessions={sessions} tasks={tasks} />
-      </Panel>
+      </Panel>}
     </div>
   );
 }
 
 function Setup({
+  compact = false,
   phase,
   minutes,
   taskId,
@@ -170,6 +172,7 @@ function Setup({
   onTask,
   onStart,
 }: {
+  compact?: boolean;
   phase: "work" | "break";
   minutes: number;
   taskId: string;
@@ -182,6 +185,18 @@ function Setup({
 }) {
   const lengths = phase === "work" ? WORK_LENGTHS : BREAK_LENGTHS;
   const open = tasks.filter((t) => t.status !== "completed" && t.status !== "abandoned");
+
+  if (compact) return <>
+    <label className="label" htmlFor="dashboard-task">Work block</label>
+    <select id="dashboard-task" className="input" value={taskId} onChange={e => onTask(e.target.value)} style={{ margin: "10px 0 18px" }}>
+      <option value="">Choose a task, or start without one</option>
+      {open.map(task => <option key={task.id} value={task.id}>{task.title}</option>)}
+    </select>
+    <div className="digits" style={{ marginBottom: 20 }}>
+      <Digit value={minutes} unit="MIN" large /><Digit value={0} unit="SEC" large />
+    </div>
+    <button type="button" className="btn" disabled={busy} onClick={onStart}>{busy ? "Starting" : "Start"}</button>
+  </>;
 
   return (
     <>
@@ -305,7 +320,7 @@ function Live({
   );
 }
 
-function History({ sessions, tasks }: { sessions: PomodoroSession[] | null; tasks: Task[] }) {
+export function History({ sessions, tasks }: { sessions: PomodoroSession[] | null; tasks: Task[] }) {
   if (sessions === null) return <Empty>Loading</Empty>;
 
   const finished = sessions.filter((s) => s.outcome !== "running");

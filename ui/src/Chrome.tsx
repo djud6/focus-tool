@@ -1,6 +1,6 @@
 import type { Status } from "./api";
 
-export const SCREENS = ["now", "timer", "calendar", "rules", "new rule", "lock", "insight", "breaks"] as const;
+const SCREENS = ["now", "timer", "calendar", "rules", "new rule", "lock", "insight", "breaks"] as const;
 export type Screen = (typeof SCREENS)[number];
 
 export function Chrome({ status, screen, onNavigate }: {

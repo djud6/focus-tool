@@ -21,3 +21,12 @@ starts and ends. The pomodoro timer remains independent.
 
 After backend contract changes, run `npm run api:generate` to regenerate
 `src/api-types.ts` from `../contracts/openapi.yaml`.
+
+Browser review uses fixture data and never calls the real service. With Vite
+running, run `npm run review` (Chrome installed) to inspect all tabs at desktop
+and narrow widths and the bundled block page. `npm run review:reference` captures
+the original design. Both write screenshots to ignored `review-artifacts/`.
+Set `REVIEW_BROWSER_CHANNEL` to `msedge` to use Edge instead.
+Install extension dependencies before reviewing the block-page bundle.
+
+The extension integration handoff is in `extension-block-page-integration.md`.

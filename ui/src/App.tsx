@@ -14,6 +14,7 @@ export default function App() {
   const [status, setStatus] = useState<Status | null>(null);
   const [offline, setOffline] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>("now");
+  const [editingPattern, setEditingPattern] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -41,14 +42,15 @@ export default function App() {
 
   return (
     <div style={{ minHeight: "100%", display: "flex", flexDirection: "column" }}>
-      <Chrome status={status} screen={screen} onNavigate={setScreen} />
+      <Chrome status={status} screen={screen} onNavigate={next => { setEditingPattern(""); setScreen(next); }} />
       <main className="page">
         {offline ? (
           <Disconnected detail={offline} />
         ) : screen === "now" ? (
           <Now onTakeBreak={() => setScreen("breaks")} />
         ) : (screen === "rules" || screen === "new rule") ? (
-          <Rules editorOnly={screen === "new rule"} />
+          <Rules key={`${screen}:${editingPattern}`} editorOnly={screen === "new rule"} initialPattern={editingPattern}
+            onEdit={pattern => { setEditingPattern(pattern); setScreen("new rule"); }} />
         ) : screen === "timer" ? (
           <Timer />
         ) : screen === "calendar" ? (

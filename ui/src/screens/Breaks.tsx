@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getBreaks, getPlannedBreaks, requestBreak, cancelBreak, planBreak, cancelPlannedBreak, saveBreakSettings, type BreakStatus, type PlannedBreak } from "../api";
 import { Panel, Row, Chip } from "../components";
 
@@ -48,7 +48,7 @@ export function Breaks() {
   const remaining = seconds == null ? null : Math.max(0, seconds - Math.floor((now - sampledAt) / 1000));
 
   return <div className="screen-split breaks-screen">
-    <div>
+    <div className="stack">
       <Panel title="Take a break" aside={status ? <Chip>{status.state}</Chip> : undefined} footnote="Time away from the screen counts too. Permanent rules stay in place.">
         {error && <p role="alert">{error}</p>}
         {!status ? <p>Breaks are unavailable until the service provides them.</p> : status.state === "idle" ? <>

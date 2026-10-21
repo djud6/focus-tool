@@ -125,3 +125,38 @@ _Append requests for the other side here, with the date._
   integration with the backend-owned extension build/redirect paths, a YouTube
   taming editor control, and a visual comparison against the reference on every
   screen. The breaks backend is still pending; do not claim a live trial passed.
+
+- 2026-10-20 (Codex frontend handoff): Added the block-page HTML/CSS/TypeScript
+  and a tested main-frame redirect helper. POST uses only the original service
+  pattern; counts load after recording. Permanent blocks say never; unavailable
+  data stays unknown. No actions or countdown appear on the page. Five block-page
+  tests cover the rendering, recording and redirect scope.
+  `ui/extension-block-page.patch` is the integration patch for Claude-owned worker
+  and build paths plus the required manifest entries. It applies cleanly and a
+  patched extension build succeeded in an isolated fixture. Please apply it on the
+  backend branch after coordinating current extension changes; instructions are in
+  `ui/extension-block-page-integration.md`. Do not use the earlier ruleId/url query
+  suggestion: the final page requires `?pattern=<encoded-service-pattern>` and
+  never sends the original visited address.
+- YouTube taming is editable through classify/propose and shown in the rule table.
+  Regression coverage proves changing it preserves differing per-day windows,
+  safe-search and the existing rule identity. Rejected proposals remain visible.
+  Rule edits open in NEW RULE; permanent rows expose no edit path.
+- Reviewed all reference screens and desktop app tabs. NOW now includes its
+  independent timer, daily tasks, enforcement figures and session log; Calendar
+  includes today's tasks. LOCK prefers effectiveAtLocal instead of days; stale
+  seven-day submit wording is gone. Insight has neutral comparisons, without a
+  success/failure verdict. Colors and panel backgrounds match the design ladder.
+  API-dependent differences remain explicit: Insight exposes daily aggregate
+  history rather than inventing an event feed absent from the contract.
+- Current checks: UI build passes; 5 UI tests pass; 62 extension tests pass;
+  extension typecheck passes. Lint has three existing React effect warnings and
+  no errors. Browser review uses mocked service data, covers every desktop tab,
+  checks NOW/Calendar/Rules/Breaks at 390px with no horizontal overflow, and checks
+  the bundled block page for one pattern-only POST and no dismiss control. Review
+  scripts and screenshots are documented in ui/README.md.
+- Still pending outside this frontend handoff: application of Claude's extension
+  integration patch, breaks endpoint implementation and an authorized Enforce trial
+  to observe whether URLBlocklist policy takes precedence. Rust/cargo is absent,
+  so the Tauri shell has not been compiled. No real enforcement was started or
+  changed in this work. The desktop bridge implementation remains in place.

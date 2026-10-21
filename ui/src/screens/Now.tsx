@@ -9,16 +9,19 @@ import {
   addTask,
   getEnforcementPlan,
   getInsightDaily,
+  getSessions,
   getTasks,
   getUnlockRequests,
   patchTask,
   type EnforcementView,
   type InsightDay,
+  type PomodoroSession,
   type Task,
   type UnlockRequest,
 } from "../api";
 import { Chip, Empty, Panel, Row } from "../components";
 import { today } from "../time";
+import { Timer, History } from "./Timer";
 
 export function Now({ onTakeBreak }: { onTakeBreak: () => void }) {
   const [tasks, setTasks] = useState<Task[] | null>(null);
@@ -26,26 +29,32 @@ export function Now({ onTakeBreak }: { onTakeBreak: () => void }) {
   const [requests, setRequests] = useState<UnlockRequest[] | null>(null);
   const [day, setDay] = useState<InsightDay | null>(null);
   const [draft, setDraft] = useState("");
+  const [sessions, setSessions] = useState<PomodoroSession[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const date = today();
 
   async function refresh() {
-    const [t, p, r, d] = await Promise.all([
+    const [t, p, r, d, s] = await Promise.all([
       getTasks(date),
       getEnforcementPlan(),
       getUnlockRequests(),
       getInsightDaily(date, date),
+      getSessions(date, date),
     ]);
     setTasks(t);
     setPlan(p);
     setRequests(r);
     setDay(d[0] ?? null);
+    setSessions(s);
+    setError(null);
   }
 
   useEffect(() => {
-    void refresh();
+    const poll = () => refresh().catch(e => setError(e instanceof Error ? e.message : "Dashboard unavailable."));
+    void poll();
     // Enforcement changes on its own at a window boundary, so the panel refreshes
     // rather than showing a figure that silently went stale.
-    const timer = setInterval(() => void refresh(), 15_000);
+    const timer = setInterval(() => void poll(), 15_000);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date]);
@@ -68,10 +77,12 @@ export function Now({ onTakeBreak }: { onTakeBreak: () => void }) {
   }
 
   return (
-    <div className="screen-split">
+    <div className="dashboard">
+      <div className="stack">
+      <Timer dashboard />
       <Panel
         title="Today — tasks"
-        aside={<><button type="button" onClick={onTakeBreak}>Take a break</button>{tasks ? <Chip>{`${done} of ${tasks.length}`}</Chip> : null}</>}
+        aside={<><button type="button" className="btn ghost" onClick={onTakeBreak}>Take a break</button>{tasks ? <Chip>{`${done} of ${tasks.length}`}</Chip> : null}</>}
       >
         {tasks === null ? (
           <Empty>Loading</Empty>
@@ -79,23 +90,11 @@ export function Now({ onTakeBreak }: { onTakeBreak: () => void }) {
           <Empty>Nothing planned yet</Empty>
         ) : (
           tasks.map((task) => (
-            <div className="row" key={task.id}>
-              <button
-                type="button"
+            <div className="task-row" key={task.id}>
+              <input type="checkbox" className="task-check" checked={task.status === "completed"} aria-label={`Complete ${task.title}`}
                 onClick={() => void toggle(task)}
-                style={{
-                  background: "none",
-                  border: 0,
-                  padding: 0,
-                  cursor: "pointer",
-                  textAlign: "left",
-                  font: "inherit",
-                  color: task.status === "completed" ? "var(--text-4)" : "var(--text-0)",
-                  textDecoration: task.status === "completed" ? "line-through" : "none",
-                }}
-              >
-                {task.title}
-              </button>
+                readOnly />
+              <span className={task.status === "completed" ? "task-title done" : "task-title"}>{task.title}</span>
               <Chip tone={task.status === "completed" ? "on" : "plain"}>
                 {task.status === "completed" ? "Done" : "Open"}
               </Chip>
@@ -119,6 +118,8 @@ export function Now({ onTakeBreak }: { onTakeBreak: () => void }) {
           </button>
         </div>
       </Panel>
+      {error && <p role="alert" className="error">{error}</p>}
+      </div>
 
       <div className="stack">
         <Panel title="Enforcement — state">
@@ -144,6 +145,9 @@ export function Now({ onTakeBreak }: { onTakeBreak: () => void }) {
           </Row>
         </Panel>
 
+        <Panel title="Session log" footnote="Recorded, not scored">
+          <History sessions={sessions} tasks={tasks ?? []} />
+        </Panel>
         <Panel title="Blocked right now" footnote="From the live enforcement plan">
           {plan === null ? (
             <Empty>Loading</Empty>

@@ -20,10 +20,10 @@
 @import "@fontsource/public-sans/500.css";
 
 :root {
-  --bg-0: oklch(0.155 0.004 270);
-  --bg-1: oklch(0.175 0.004 270);
-  --bg-2: oklch(0.195 0.004 270);
-  --bg-3: oklch(0.21 0.004 270);
+  --bg-0: oklch(0.17 0.004 270);
+  --bg-1: oklch(0.195 0.004 270);
+  --bg-2: oklch(0.21 0.004 270);
+  --bg-3: oklch(0.225 0.004 270);
 
   --line-1: oklch(0.24 0.004 270);
   --line-2: oklch(0.28 0.004 270);
@@ -610,3 +610,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .breaks-screen button:disabled { opacity: .45; cursor: default; }
 .breaks-screen p { font-size: 13px; line-height: 1.6; }
 .breaks-screen [role=alert] { color: var(--amber); }
+.taming-option { display: flex; align-items: start; gap: 10px; font: 13px var(--sans); color: var(--text-0); }
+.taming-option input { flex: none; margin-top: 3px; accent-color: var(--accent); }
+.taming-option small { display: block; color: var(--text-2); font-size: 12px; line-height: 1.6; margin-top: 6px; }
+.request-boundary { font: 22px/1.5 var(--mono); color: var(--text-hi); margin: 0 0 16px; }
+.breaks-screen button { text-transform: uppercase; letter-spacing: .12em; font-family: var(--mono); }

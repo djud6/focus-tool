@@ -123,13 +123,13 @@ function PendingRequest({
           : "The service has not confirmed a current countdown"
       }
     >
-      <div className="digits" style={{ marginBottom: 14 }}>
-        <Digit value={remaining.days} unit="DAYS" paused={!running} />
-        <Digit value={remaining.hours} unit="HOURS" paused={!running} />
+      {request.effectiveAtLocal ? <p className="request-boundary">Applies {new Date(request.effectiveAtLocal).toLocaleString()}</p> : <div className="digits" style={{ marginBottom: 14 }}>
+        <Digit value={remaining.days * 24 + remaining.hours} unit="HOURS" paused={!running} />
         <Digit value={remaining.minutes} unit="MIN" paused={!running} />
         <Digit value={remaining.seconds} unit="SEC" paused={!running} />
-      </div>
+      </div>}
 
+      {request.effectiveAtLocal && <Row k="APPLIES">{new Date(request.effectiveAtLocal).toLocaleString()}</Row>}
       <Row k="OPENED">{shortUtc(request.requestedAtTrustedUtc)}</Row>
       <Row k="ELAPSED">
         <span className="num" style={{ color: running ? undefined : "var(--amber)" }}>
