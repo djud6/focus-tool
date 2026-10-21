@@ -9,6 +9,7 @@
  * bearer token, and the Tauri shell will do the same, so the UI never holds it.
  */
 import type { components } from "./api-types";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 
 type S = components["schemas"];
 
@@ -44,7 +45,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
 
   try {
-    response = await fetch(path, {
+    response = isTauri() ? await desktopRequest(path, init) : await fetch(path, {
       ...init,
       headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     });
@@ -69,6 +70,15 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   return parsed as T;
+}
+
+async function desktopRequest(path: string, init?: RequestInit): Promise<Response> {
+  const result = await invoke<{ status: number; body: string }>("service_request", {
+    path,
+    method: init?.method ?? "GET",
+    body: typeof init?.body === "string" ? init.body : null,
+  });
+  return new Response(result.status === 204 ? null : result.body, { status: result.status });
 }
 
 function safeJson(text: string): unknown {
@@ -112,7 +122,7 @@ export type ProposalOutcome =
  *
  * The caller does not get to say what should happen. A proposal that permits
  * nothing new applies at once; one that permits something new becomes a pending
- * request with a seven day wait; one touching the permanent tier is refused.
+ * request with a wait until the next morning; one touching the permanent tier is refused.
  */
 export async function propose(rules: Rule[], baseVersion: string): Promise<ProposalOutcome> {
   try {
@@ -150,7 +160,7 @@ export const attemptCode = (code: string) =>
 
 export const getUninstall = () => call<UninstallStatus>("/api/uninstall");
 
-/** Opens the five-day wait. An open request comes back unchanged, never restarted. */
+/** Opens the one-day wait. An open request comes back unchanged, never restarted. */
 export const requestUninstall = () => call<UninstallStatus>("/api/uninstall", { method: "POST" });
 
 export const cancelUninstall = () => call<void>("/api/uninstall", { method: "DELETE" });
