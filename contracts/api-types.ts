@@ -1007,6 +1007,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ext/blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a blocked page, and get what the block page states
+         * @description Called once by the block page each time it is shown. Records one
+         *     `BlockTriggered` event for the pattern; the visited address is not sent and
+         *     not kept. Only a pattern that is a website rule right now is accepted.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The rule pattern exactly as `/ext/plan` gave it to the extension. */
+                        pattern: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BlockedPage"];
+                    };
+                };
+                /** @description No pattern */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No website rule has this pattern */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ext/block-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How often one pattern has been blocked
+         * @description Today, this week (from Monday), and the mean per week of the four weeks
+         *     before it. The same comparison the Insight screen makes. Call it after
+         *     `/ext/blocked`, so the visit being shown is included.
+         */
+        get: {
+            parameters: {
+                query: {
+                    pattern: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The counts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BlockCounts"];
+                    };
+                };
+                /** @description No pattern */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1297,6 +1409,23 @@ export interface components {
                 value: number;
                 sampleSize?: number;
             }[];
+        };
+        BlockedPage: {
+            pattern: string;
+            tier: components["schemas"]["RuleTier"];
+            /**
+             * @description Local wall-clock time the pattern next becomes reachable, with no offset,
+             *     such as `2026-10-20T20:00:00`. Null when it never does, which is every
+             *     `blocked` and `permanent` rule. If it is now or past, the window has just
+             *     opened: say so rather than counting down.
+             */
+            opensAtLocal: string | null;
+        };
+        BlockCounts: {
+            today: number;
+            thisWeek: number;
+            /** @description Mean blocks per week over the four weeks before this one. */
+            fourWeekMean: number;
         };
         Problem: {
             title: string;

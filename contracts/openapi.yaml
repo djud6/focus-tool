@@ -60,6 +60,12 @@ tags:
   - name: Calendar
   - name: Insight
     description: The scoreboard. Read-only, and the only place the two sides meet.
+  - name: Extension
+    description: |
+      For the browser extension, served at the root rather than under `/api`, and
+      with no token, because an extension cannot hold the admin-only one. Nothing
+      here loosens anything. Only the block-page endpoints are listed; the plan and
+      check-in endpoints belong to the extension alone.
 
 paths:
   /status:
@@ -515,6 +521,59 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/InsightTrends" }
 
+  /ext/blocked:
+    servers:
+      - url: http://127.0.0.1:47810
+    post:
+      tags: [Extension]
+      security: []
+      summary: Record a blocked page, and get what the block page states
+      description: |
+        Called once by the block page each time it is shown. Records one
+        `BlockTriggered` event for the pattern; the visited address is not sent and
+        not kept. Only a pattern that is a website rule right now is accepted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pattern]
+              properties:
+                pattern:
+                  type: string
+                  maxLength: 2048
+                  description: The rule pattern exactly as `/ext/plan` gave it to the extension.
+      responses:
+        "200":
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlockedPage" }
+        "400": { description: No pattern, or too long }
+        "404": { description: No website rule has this pattern, so nothing was recorded }
+
+  /ext/block-counts:
+    servers:
+      - url: http://127.0.0.1:47810
+    get:
+      tags: [Extension]
+      security: []
+      summary: How often one pattern has been blocked
+      description: |
+        Today, this week (from Monday), and the mean per week of the four weeks
+        before it. The same comparison the Insight screen makes. Call it after
+        `/ext/blocked`, so the visit being shown is included.
+      parameters:
+        - { name: pattern, in: query, required: true, schema: { type: string, maxLength: 2048 } }
+      responses:
+        "200":
+          description: The counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlockCounts" }
+        "400": { description: No pattern, or too long }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -891,6 +950,31 @@ components:
               periodStart: { type: string, format: date }
               value: { type: number }
               sampleSize: { type: integer }
+
+    BlockedPage:
+      type: object
+      required: [pattern, tier, opensAtLocal]
+      properties:
+        pattern: { type: string }
+        tier: { $ref: "#/components/schemas/RuleTier" }
+        opensAtLocal:
+          type: [string, "null"]
+          description: |
+            Local wall-clock time the pattern next becomes reachable, with no offset,
+            such as `2026-10-20T20:00:00`. Null when it never does, which is every
+            `blocked` and `permanent` rule. If it is now or past, the window has just
+            opened: say so rather than counting down.
+
+    BlockCounts:
+      type: object
+      required: [today, thisWeek, fourWeekMean]
+      properties:
+        today: { type: integer, minimum: 0 }
+        thisWeek: { type: integer, minimum: 0 }
+        fourWeekMean:
+          type: number
+          minimum: 0
+          description: Mean blocks per week over the four weeks before this one.
 
     Problem:
       type: object

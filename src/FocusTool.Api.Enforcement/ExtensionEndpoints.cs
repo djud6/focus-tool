@@ -1,3 +1,5 @@
+using FocusTool.Contracts.Insight;
+using FocusTool.Core.Rules;
 using FocusTool.Core.Storage;
 using FocusTool.Enforcement;
 using FocusTool.Enforcement.Browser;
@@ -12,6 +14,12 @@ namespace FocusTool.Api.Enforcement;
 public sealed record ExtensionView(string[] BlockedWebsites, string[] SafeSearchWebsites);
 
 public sealed record HeartbeatBody(string? InstallId, string? Family);
+
+public sealed record BlockedBody(string? Pattern);
+
+/// <summary>What the block page states: the rule, and when it next opens.</summary>
+/// <param name="OpensAtLocal">Local wall-clock time, or null when it never opens.</param>
+public sealed record BlockedPageView(string Pattern, string Tier, DateTime? OpensAtLocal);
 
 public static class ExtensionEndpoints
 {
@@ -32,8 +40,52 @@ public static class ExtensionEndpoints
         group.MapGet("/plan", GetPlan);
         group.MapPost("/heartbeat", Heartbeat);
         group.MapGet("/removed", Removed);
+        group.MapPost("/blocked", Blocked);
 
         return routes;
+    }
+
+    /// <summary>
+    /// A page was blocked. Records it, and answers with what the block page shows.
+    /// </summary>
+    /// <remarks>
+    /// Only a pattern that is a website rule right now is accepted, so nothing can
+    /// fill the log with names that were never blocked. Only the pattern is kept,
+    /// never the address that was visited.
+    ///
+    /// Recorded on the schedule clock rather than trusted time alone, because a
+    /// blocked visit with no network is still a blocked visit, and the scoreboard
+    /// quietly reading zero offline is the failure it most has to avoid.
+    /// </remarks>
+    private static async Task<IResult> Blocked(
+        BlockedBody body,
+        RuleProposalService proposals,
+        ScheduleClock schedule,
+        IInsightSink insight,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(body.Pattern) || body.Pattern.Length > 2048) return Results.BadRequest();
+
+        var snapshot = await proposals.GetCurrentAsync(cancellationToken);
+        var target = new TargetKey(RuleKind.Website, body.Pattern);
+        if (snapshot.Rules.StrictestTier(target) is not { } tier) return Results.NotFound();
+
+        var reading = schedule.Now();
+        var localNow = reading.Utc.ToLocalTime().DateTime;
+
+        await insight.RecordAsync(
+            new InsightEvent(
+                Guid.NewGuid(),
+                reading.Utc,
+                EnforcementInsightKinds.Category,
+                EnforcementInsightKinds.BlockTriggered,
+                new Dictionary<string, string> { ["pattern"] = body.Pattern }),
+            cancellationToken);
+
+        return Results.Ok(new BlockedPageView(
+            body.Pattern,
+            tier.ToString().ToLowerInvariant(),
+            EnforcementPlan.NextOpening(snapshot.Rules, target, localNow)));
     }
 
     private static async Task<IResult> GetPlan(

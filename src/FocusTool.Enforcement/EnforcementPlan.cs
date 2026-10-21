@@ -136,6 +136,32 @@ public sealed record EnforcementPlan
         return soonest;
     }
 
+    /// <summary>
+    /// When a target next becomes reachable, for the block page to state. Null when it
+    /// never does, which is what a blocked or permanent target is.
+    /// </summary>
+    /// <remarks>
+    /// Returns <paramref name="localNow"/>, truncated to the minute, when the target is
+    /// reachable already. The block page can be shown a moment after a window opens,
+    /// and "opens now" is the honest answer then.
+    /// </remarks>
+    public static DateTime? NextOpening(RuleSet rules, TargetKey target, DateTime localNow)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+
+        var mask = rules.PermittedMask(target);
+        if (mask.IsEmpty) return null;
+        if (mask.IsPermitted(localNow)) return Truncate(localNow);
+
+        for (var minutes = 1; minutes <= WeeklyMask.MinutesPerWeek; minutes++)
+        {
+            var at = localNow.AddMinutes(minutes);
+            if (mask.IsPermitted(at)) return Truncate(at);
+        }
+
+        return null;
+    }
+
     private static ImmutableArray<string> Sorted(ImmutableArray<string>.Builder builder)
     {
         builder.Sort(StringComparer.Ordinal);

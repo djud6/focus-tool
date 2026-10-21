@@ -15,6 +15,9 @@ public sealed record InsightDay
     public int PomodoroSessionsCompleted { get; init; }
 }
 
+/// <summary>How often one pattern was blocked. The four-week figure is a mean per week.</summary>
+public sealed record BlockCounts(int Today, int ThisWeek, double FourWeekMean);
+
 public sealed record TrendPoint(DateOnly PeriodStart, double Value, int SampleSize);
 
 public sealed record TrendSeries(IReadOnlyList<TrendPoint> Points);
@@ -139,10 +142,57 @@ public sealed class Scoreboard
         return new InsightTrends(from, to, new TrendSeries(completion), new TrendSeries(reliance));
     }
 
-    private static DateOnly StartOfWeek(InsightDay day)
+    /// <summary>
+    /// How often one pattern has been blocked: today, this week, and the mean of the
+    /// four weeks before it. What the block page shows, and nothing more.
+    /// </summary>
+    /// <remarks>
+    /// The same comparison the Insight screen makes, this week against the previous
+    /// four, so the block page and the scoreboard never tell two different stories.
+    /// </remarks>
+    public async Task<BlockCounts> BlockCountsAsync(
+        string pattern,
+        DateOnly today,
+        TimeZoneInfo timeZone,
+        CancellationToken cancellationToken = default)
     {
-        var offset = ((int)day.Date.DayOfWeek + 6) % 7; // Weeks start on Monday.
-        return day.Date.AddDays(-offset);
+        ArgumentException.ThrowIfNullOrWhiteSpace(pattern);
+        ArgumentNullException.ThrowIfNull(timeZone);
+
+        var weekStart = StartOfWeek(today);
+        var from = weekStart.AddDays(-28);
+
+        int todayCount = 0, thisWeek = 0, previousFour = 0;
+
+        var query = new InsightQuery(
+            StartOfDayUtc(from, timeZone),
+            EndOfDayUtc(today, timeZone),
+            WatchedKinds.EnforcementCategory,
+            WatchedKinds.BlockTriggered);
+
+        await foreach (var e in _reader.QueryAsync(query, cancellationToken).ConfigureAwait(false))
+        {
+            if (!e.Tags.TryGetValue("pattern", out var tagged) || !string.Equals(tagged, pattern, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var localDay = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(e.TrustedUtc, timeZone).DateTime);
+
+            if (localDay == today) todayCount++;
+            if (localDay >= weekStart) thisWeek++;
+            else previousFour++;
+        }
+
+        return new BlockCounts(todayCount, thisWeek, previousFour / 4.0);
+    }
+
+    private static DateOnly StartOfWeek(InsightDay day) => StartOfWeek(day.Date);
+
+    private static DateOnly StartOfWeek(DateOnly date)
+    {
+        var offset = ((int)date.DayOfWeek + 6) % 7; // Weeks start on Monday.
+        return date.AddDays(-offset);
     }
 
     private static void Apply(Counters counter, InsightEvent e)

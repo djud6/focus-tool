@@ -15,6 +15,8 @@ public sealed record ApiInsightDay(
     int TamperEvents,
     int PomodoroSessionsCompleted);
 
+public sealed record ApiBlockCounts(int Today, int ThisWeek, double FourWeekMean);
+
 public sealed record ApiTrendPoint(DateOnly PeriodStart, double Value, int SampleSize);
 
 public sealed record ApiTrendSeries(ApiTrendPoint[] Points);
@@ -43,7 +45,24 @@ public static class InsightEndpoints
         api.MapGet("/daily", GetDaily);
         api.MapGet("/trends", GetTrends);
 
+        // For the extension's block page, which cannot hold the token. Counts of
+        // blocked visits are not secret, and this, like everything here, only reads.
+        routes.MapGet("/ext/block-counts", GetBlockCounts);
+
         return routes;
+    }
+
+    private static async Task<IResult> GetBlockCounts(
+        string? pattern,
+        Scoreboard scoreboard,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(pattern) || pattern.Length > 2048) return Results.BadRequest();
+
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, EffectiveTimeZone).DateTime);
+        var counts = await scoreboard.BlockCountsAsync(pattern, today, EffectiveTimeZone, cancellationToken);
+
+        return Results.Ok(new ApiBlockCounts(counts.Today, counts.ThisWeek, counts.FourWeekMean));
     }
 
     private static async Task<IResult> GetDaily(
