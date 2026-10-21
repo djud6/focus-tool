@@ -88,6 +88,9 @@ public sealed class RuleSet : IReadOnlyCollection<Rule>
     /// </summary>
     public bool SafeSearchEnabled(TargetKey target) => ForTarget(target).Any(r => r.SafeSearch);
 
+    /// <summary>Whether YouTube is tamed for a target. Any rule asking wins, as with safe search.</summary>
+    public bool TameYouTubeEnabled(TargetKey target) => ForTarget(target).Any(r => r.TameYouTube);
+
     /// <summary>The strictest tier applying to a target, or null when the target is unrestricted.</summary>
     public RuleTier? StrictestTier(TargetKey target)
     {

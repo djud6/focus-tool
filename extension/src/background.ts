@@ -74,6 +74,11 @@ async function sync(): Promise<void> {
   // not live long enough to hold it in memory between navigations.
   await chrome.storage.session.set({ view });
 
+  // In local storage, which the YouTube content script can read; session storage it
+  // cannot. Written every sync, so a break starting or a window closing reaches the
+  // page within one sync.
+  await chrome.storage.local.set({ tamedWebsites: view.tamedWebsites ?? [] });
+
   const desired = buildRules(view);
   const update = computeUpdate(await currentDynamicRuleIds(), desired);
 

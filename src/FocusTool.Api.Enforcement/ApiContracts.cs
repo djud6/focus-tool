@@ -20,7 +20,8 @@ public sealed record ApiRule(
     ApiTimeWindow[] Windows,
     bool SafeSearch,
     int? BudgetMinutes,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    bool TameYouTube = false);
 
 public sealed record ApiRuleSetSnapshot(ApiRule[] Rules, string Version, DateTimeOffset? SavedAtUtc);
 

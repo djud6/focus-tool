@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Routing;
 namespace FocusTool.Api.Enforcement;
 
 /// <summary>What the extension is told is blocked right now. Matches the extension's shape.</summary>
-public sealed record ExtensionView(string[] BlockedWebsites, string[] SafeSearchWebsites);
+public sealed record ExtensionView(string[] BlockedWebsites, string[] SafeSearchWebsites, string[] TamedWebsites);
 
 /// <param name="Browser">
 /// <c>edge</c> or <c>chrome</c>: which browser this extension runs in. Older builds
@@ -113,7 +113,8 @@ public static class ExtensionEndpoints
 
         return Results.Ok(new ExtensionView(
             [.. plan.BlockedWebsites],
-            [.. plan.SafeSearchWebsites]));
+            [.. plan.SafeSearchWebsites],
+            [.. plan.TamedWebsites]));
     }
 
     /// <summary>A check-in from the running extension.</summary>

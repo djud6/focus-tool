@@ -37,6 +37,7 @@ await build({
   entryPoints: {
     background: join(root, "src/background.ts"),
     "reddit-content": join(root, "src/reddit-content.ts"),
+    "youtube-content": join(root, "src/youtube-content.ts"),
     ...(blockPage ? { "block-page": join(root, "src/block-page.ts") } : {})
   },
   outdir: dist,
