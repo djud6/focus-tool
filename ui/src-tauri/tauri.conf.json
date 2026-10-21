@@ -10,10 +10,24 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "Follow-Through", "width": 1180, "height": 850, "minWidth": 360, "minHeight": 560 }],
+    "windows": [
+      {
+        "title": "Follow-Through",
+        "width": 1180,
+        "height": 850,
+        "minWidth": 360,
+        "minHeight": 560
+      }
+    ],
     "security": {
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src ipc: http://ipc.localhost"
     }
   },
-  "bundle": { "active": false }
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
 }

@@ -211,3 +211,22 @@ pending requests (with `effectiveAtLocal`), breaks settings, and uninstall (one 
   checks with no page errors. Lint has two existing Rules effect warnings.
   Remaining desktop environment prerequisites: Rust/cargo and Visual C++ tools.
   Real browser-policy behavior still needs the user-owned Enforce trial workflow.
+
+- 2026-10-21 (Codex desktop completion): Installed the official minimal Rust
+  toolchain (cargo 1.99.1) and added the native C++ workload to the existing Visual
+  Studio 18 Community installation. No automatic reboot was requested. Rust was
+  installed without changing global PATH; `ui/scripts/desktop.mjs` supplies cargo's
+  usual location to desktop commands only.
+- `npm run desktop:build -- --debug` now compiles the Windows executable at
+  `ui/src-tauri/target/debug/follow-through.exe`, with embedded web assets. Added
+  the missing Windows icon resources from the app's square mark, replaced the Vite
+  favicon, pinned icon paths and committed Cargo.lock. Build outputs and generated
+  schema files are ignored. Installer bundling remains disabled.
+- Native bridge guards pass (2 Rust tests): external/traversal/fragment/header
+  injection paths and unsupported methods are refused before credentials or network
+  access. Final desktop rebuild passes through the new launcher without adding
+  cargo to the parent shell's PATH. The earlier Rust/C++ prerequisite blocker is
+  resolved. No live Focus Tool enforcement or browser-policy changes were made.
+- Agent frontend implementation and integration tasks are complete. The remaining
+  user-owned step is the reversible Enforce trial to observe browser-policy and
+  installed-extension behavior on the real machine.

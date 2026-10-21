@@ -1,0 +1,5 @@
+﻿/target/
+/icons/*
+!/icons/icon.ico
+!/icons/icon.png
+/gen/schemas/

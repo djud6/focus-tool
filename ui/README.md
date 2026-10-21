@@ -30,9 +30,16 @@ service, registry adapter or real rule store, and stops its own processes after
 the check. Other screen responses are fixtures; this is not an Enforce trial.
 Chrome and the .NET 10 SDK are required. `REVIEW_BROWSER_CHANNEL=msedge` selects Edge.
 
-Desktop compilation still needs Rust/cargo and the Visual C++ build toolchain;
-neither was found during the integration check. The web build does not validate
-the Rust shell.
+Rust/cargo and the Visual C++ desktop workload are now installed on this PC.
+The desktop scripts find Rustup's usual cargo directory without changing global
+PATH. `npm run desktop:build -- --debug` produces
+`src-tauri/target/debug/follow-through.exe`; the normal desktop build uses release
+mode. Bundling an installer is currently disabled. Rust dependencies are pinned
+in `src-tauri/Cargo.lock`.
+
+The app icons come from `public/favicon.svg`. Regenerate them with
+`npm run tauri -- icon public/favicon.svg --output src-tauri/icons`; only the two
+Windows app icons are tracked.
 
 After backend contract changes, run `npm run api:generate` to regenerate
 `src/api-types.ts` from `../contracts/openapi.yaml`.

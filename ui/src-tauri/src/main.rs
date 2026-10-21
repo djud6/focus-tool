@@ -51,3 +51,26 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("Could not run Follow-Through");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::service_request;
+
+    #[test]
+    fn rejects_untrusted_paths_before_reading_credentials_or_sending_requests() {
+        for path in [
+            "https://example.com/api/status", "//example.com/api/status",
+            "/api/../ext/plan", "/api/%2e%2e/ext/plan", "/api/status#fragment",
+            "/api/status\r\nInjected: true", "/api/\\example.com", "/breaks",
+        ] {
+            let result = tauri::async_runtime::block_on(service_request(path.into(), "GET".into(), None));
+            assert_eq!(result.err().as_deref(), Some("Unsupported service path."), "{path:?}");
+        }
+    }
+
+    #[test]
+    fn rejects_unsupported_methods_before_reading_credentials_or_sending_requests() {
+        let result = tauri::async_runtime::block_on(service_request("/api/status".into(), "CONNECT".into(), None));
+        assert_eq!(result.err().as_deref(), Some("Unsupported service method."));
+    }
+}
