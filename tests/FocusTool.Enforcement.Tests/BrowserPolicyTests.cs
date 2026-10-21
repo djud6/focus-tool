@@ -14,9 +14,35 @@ public class BrowserPolicyTests
         BrowserPolicy.AllValues(new BrowserPolicyInput(presence, permanent ?? [], blockedNow ?? [], safeSearch));
 
     [Fact]
-    public void OnlyEdgeIsManaged()
+    public void EdgeAndChromeAreManaged()
     {
-        Assert.Equal([ManagedBrowser.Edge], ManagedBrowser.All);
+        Assert.Equal([ManagedBrowser.Edge, ManagedBrowser.Chrome], ManagedBrowser.All);
+    }
+
+    [Fact]
+    public void ChromeGetsItsOwnNamesForTheSameLayers()
+    {
+        var values = BrowserPolicy.AllValues(
+            ManagedBrowser.Chrome,
+            new BrowserPolicyInput(ExtensionPresence.Missing, ["x.com"], [], PinSafeSearch: true));
+
+        Assert.Equal(["chrome://extensions"], values[BrowserPolicy.UrlAllowlistValue].Items);
+        Assert.Equal(["*"], values[BrowserPolicy.UrlBlocklistValue].Items);
+        Assert.Equal(1, values[BrowserPolicy.IncognitoModeAvailabilityValue].DwordData);
+        Assert.Equal(0, values[BrowserPolicy.AddPersonValue].DwordData);
+        Assert.Equal(BrowserPolicy.FamilyDnsTemplate, values[BrowserPolicy.DnsOverHttpsTemplatesValue].StringData);
+
+        // Edge's names, and Bing, which Chrome has no policy for, are not written.
+        Assert.False(values.ContainsKey(BrowserPolicy.InPrivateModeAvailabilityValue));
+        Assert.False(values.ContainsKey(BrowserPolicy.AddProfileValue));
+        Assert.False(values.ContainsKey(BrowserPolicy.ForceBingSafeSearchValue));
+    }
+
+    [Fact]
+    public void AnOlderExtensionThatNamesNoBrowserIsEdge()
+    {
+        Assert.Equal(ManagedBrowser.Edge, ManagedBrowser.FromKey(null));
+        Assert.Equal(ManagedBrowser.Chrome, ManagedBrowser.FromKey("chrome"));
     }
 
     [Fact]

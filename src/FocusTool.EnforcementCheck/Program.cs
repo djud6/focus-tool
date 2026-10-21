@@ -57,6 +57,10 @@ Console.WriteLine();
 Console.WriteLine($"Total processes enumerated: {running.Count}");
 
 Console.WriteLine();
-Console.WriteLine("== Focus Tool extension in Edge profiles (read only) ==");
+Console.WriteLine("== Focus Tool extension in browser profiles (read only) ==");
 Console.WriteLine($"  Extension id: {ExtensionIdentity.UnpackedId}");
-Console.WriteLine($"  Probe: {new EdgeProfileExtensionProbe().Probe()}");
+var probe = new ChromiumProfileExtensionProbe();
+foreach (var b in ManagedBrowser.All)
+{
+    Console.WriteLine($"  {b.Name}: {probe.Probe(b)}");
+}

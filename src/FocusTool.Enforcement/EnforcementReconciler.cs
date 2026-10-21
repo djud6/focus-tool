@@ -35,7 +35,12 @@ public sealed record ReconcileOutcome
     public required int ProcessesTerminated { get; init; }
     public required int UnmanagedBrowsersTerminated { get; init; }
     public required EnforcementPlan Plan { get; init; }
+    /// <summary>Edge's extension presence, as reported before Chrome was managed.</summary>
     public required FocusTool.Enforcement.Browser.ExtensionPresence ExtensionPresence { get; init; }
+
+    /// <summary>The extension's presence in each managed browser, keyed by browser name.</summary>
+    public IReadOnlyDictionary<string, FocusTool.Enforcement.Browser.ExtensionPresence> PresenceByBrowser { get; init; } =
+        new Dictionary<string, FocusTool.Enforcement.Browser.ExtensionPresence>();
 }
 
 /// <summary>
@@ -65,7 +70,7 @@ public sealed class EnforcementReconciler
     private readonly IInsightSink _insight;
     private readonly ExtensionLiveness _liveness;
     private readonly IExtensionInstallProbe _probe;
-    private ExtensionPresence _lastPresence = ExtensionPresence.EdgeNotRunning;
+    private readonly Dictionary<string, ExtensionPresence> _lastPresence = new(StringComparer.Ordinal);
 
     public EnforcementReconciler(
         IPolicyRegistry registry,
@@ -123,26 +128,41 @@ public sealed class EnforcementReconciler
                 cancellationToken).ConfigureAwait(false);
         }
 
-        // One listing serves both passes: whether Edge is running decides the lockdown,
-        // and the same list is what gets terminated.
+        // One listing serves both passes: which managed browsers are running decides
+        // their lockdowns, and the same list is what gets terminated.
         var running = await ListProcessesAsync(trustedNow, cancellationToken).ConfigureAwait(false);
 
-        // Unknown counts as running, which only ever starts the grace clock early.
-        var edgeRunning = running is null || running.Any(p => SafeClassify(p) == BrowserClass.Managed);
-        var presence = _liveness.Evaluate(edgeRunning, SafeProbe());
+        // Each browser is judged on its own, so removing the extension from Chrome
+        // locks Chrome and leaves Edge alone.
+        var presence = new Dictionary<string, ExtensionPresence>(StringComparer.Ordinal);
+        var policyPresence = new Dictionary<string, ExtensionPresence>(StringComparer.Ordinal);
 
-        if (presence == ExtensionPresence.Missing && _lastPresence != ExtensionPresence.Missing)
+        foreach (var browser in ManagedBrowser.All)
         {
-            await RecordAsync(EnforcementInsightKinds.ExtensionHeartbeatLost, trustedNow, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        _lastPresence = presence;
+            // Unknown counts as running, which only ever starts the grace clock early.
+            var browserRunning = running is null
+                || running.Any(p => IsProcessOf(browser, p) && SafeClassify(p) == BrowserClass.Managed);
+            var current = _liveness.Evaluate(browser, browserRunning, SafeProbe(browser));
 
-        // The reported presence is always the truth; only what the policy does about
-        // it is softened, so the log still says the extension is missing.
-        var policyPresence = behaviour.LockBrowserWithoutExtension || presence != ExtensionPresence.Missing
-            ? presence
-            : ExtensionPresence.Starting;
+            if (current == ExtensionPresence.Missing
+                && _lastPresence.GetValueOrDefault(browser.Name) != ExtensionPresence.Missing)
+            {
+                await RecordAsync(
+                        EnforcementInsightKinds.ExtensionHeartbeatLost,
+                        trustedNow,
+                        cancellationToken,
+                        ("browser", browser.Name))
+                    .ConfigureAwait(false);
+            }
+            _lastPresence[browser.Name] = current;
+            presence[browser.Name] = current;
+
+            // The reported presence is always the truth; only what the policy does about
+            // it is softened, so the log still says the extension is missing.
+            policyPresence[browser.Name] = behaviour.LockBrowserWithoutExtension || current != ExtensionPresence.Missing
+                ? current
+                : ExtensionPresence.Starting;
+        }
 
         var browsersRepaired = await ReconcileBrowserPolicyAsync(
             rules, plan, policyPresence, trustedNow, behaviour, cancellationToken).ConfigureAwait(false);
@@ -158,14 +178,15 @@ public sealed class EnforcementReconciler
             ProcessesTerminated = blocked,
             UnmanagedBrowsersTerminated = unmanaged,
             Plan = plan,
-            ExtensionPresence = presence
+            ExtensionPresence = presence[ManagedBrowser.Edge.Name],
+            PresenceByBrowser = presence
         };
     }
 
     private async Task<int> ReconcileBrowserPolicyAsync(
         RuleSet rules,
         EnforcementPlan plan,
-        ExtensionPresence presence,
+        IReadOnlyDictionary<string, ExtensionPresence> presence,
         DateTimeOffset? trustedNow,
         EnforcementBehaviour behaviour,
         CancellationToken cancellationToken)
@@ -185,7 +206,8 @@ public sealed class EnforcementReconciler
             cancellationToken.ThrowIfCancellationRequested();
 
             var desired = BrowserPolicy.AllValues(
-                new BrowserPolicyInput(presence, permanentHosts, plan.BlockedWebsites, pinSafeSearch));
+                browser,
+                new BrowserPolicyInput(presence[browser.Name], permanentHosts, plan.BlockedWebsites, pinSafeSearch));
 
             try
             {
@@ -242,11 +264,11 @@ public sealed class EnforcementReconciler
         }
     }
 
-    private InstallProbeResult SafeProbe()
+    private InstallProbeResult SafeProbe(ManagedBrowser browser)
     {
         try
         {
-            return _probe.Probe();
+            return _probe.Probe(browser);
         }
         catch
         {
@@ -310,6 +332,14 @@ public sealed class EnforcementReconciler
 
         return (blocked, unmanaged);
     }
+
+    /// <summary>Whether a process is this browser's own executable, by name.</summary>
+    /// <remarks>The classifier then decides whether it is the genuine, installed one.</remarks>
+    private static bool IsProcessOf(ManagedBrowser browser, RunningProcess process) =>
+        string.Equals(
+            NormaliseProcessName(process.Name),
+            NormaliseProcessName(browser.ExecutableName),
+            StringComparison.OrdinalIgnoreCase);
 
     private BrowserClass SafeClassify(RunningProcess process)
     {

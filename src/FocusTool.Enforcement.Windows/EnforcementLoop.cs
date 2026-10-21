@@ -300,7 +300,7 @@ public sealed class EnforcementLoop : BackgroundService
     private void ReportDryRun(ReconcileOutcome outcome)
     {
         var summary =
-            $"extension={outcome.ExtensionPresence}; " +
+            $"extension=[{string.Join(", ", outcome.PresenceByBrowser.Select(p => $"{p.Key} {p.Value}"))}]; " +
             $"policyWouldChange={outcome.BrowsersRepaired > 0}; " +
             $"wouldCloseApps={outcome.ProcessesTerminated}; wouldCloseBrowsers={outcome.UnmanagedBrowsersTerminated}; " +
             $"blockedSites=[{string.Join(", ", outcome.Plan.BlockedWebsites)}]; " +

@@ -103,7 +103,7 @@ builder.Services.AddSingleton<FocusTool.Enforcement.IBrowserClassifier, FocusToo
 builder.Services.AddSingleton(services =>
     new FocusTool.Enforcement.Browser.ExtensionLiveness(services.GetRequiredService<IMonotonicClock>()));
 builder.Services.AddSingleton<FocusTool.Enforcement.Browser.IExtensionInstallProbe,
-    FocusTool.Enforcement.Windows.EdgeProfileExtensionProbe>();
+    FocusTool.Enforcement.Windows.ChromiumProfileExtensionProbe>();
 
 builder.Services.AddSingleton(services => new FocusTool.Enforcement.EnforcementReconciler(
     services.GetRequiredService<FocusTool.Enforcement.IPolicyRegistry>(),

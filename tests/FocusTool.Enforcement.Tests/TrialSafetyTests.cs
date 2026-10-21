@@ -51,7 +51,7 @@ public class TrialSafetyTests
         var outcome = await CycleAsync(EnforcementBehaviour.DryRun);
 
         // Same counts as a real cycle would report.
-        Assert.Equal(1, outcome.BrowsersRepaired);
+        Assert.Equal(ManagedBrowser.All.Count, outcome.BrowsersRepaired);
         Assert.Equal(1, outcome.ProcessesTerminated);
         Assert.Equal(1, outcome.UnmanagedBrowsersTerminated);
         Assert.Contains("youtube.com", outcome.Plan.BlockedWebsites);
@@ -69,7 +69,7 @@ public class TrialSafetyTests
         var second = await CycleAsync(EnforcementBehaviour.DryRun);
 
         // It keeps reporting the difference, because it never closed it.
-        Assert.Equal(1, second.BrowsersRepaired);
+        Assert.Equal(ManagedBrowser.All.Count, second.BrowsersRepaired);
         Assert.Equal(0, _registry.Writes);
     }
 
@@ -80,7 +80,7 @@ public class TrialSafetyTests
         // browser or application is closed, so no open work is lost.
         var outcome = await CycleAsync(new EnforcementBehaviour(WritePolicy: true, TerminateProcesses: false));
 
-        Assert.Equal(1, _registry.Writes);
+        Assert.Equal(ManagedBrowser.All.Count, _registry.Writes);
         Assert.Contains("youtube.com", _registry.Read(ManagedBrowser.Edge)[BrowserPolicy.UrlBlocklistValue].Items);
         Assert.Empty(_processes.Terminated);
     }
@@ -126,8 +126,11 @@ public class TrialSafetyTests
     {
         // If a new policy value is added without adding it here, stopping the trial
         // would leave it behind on the machine.
-        var written = BrowserPolicy.AllValues(
-            new BrowserPolicyInput(ExtensionPresence.Present, ["x.com"], ["youtube.com"], PinSafeSearch: true)).Keys;
+        var written = ManagedBrowser.All
+            .SelectMany(browser => BrowserPolicy.AllValues(
+                browser,
+                new BrowserPolicyInput(ExtensionPresence.Present, ["x.com"], ["youtube.com"], PinSafeSearch: true)).Keys)
+            .Distinct();
 
         Assert.Equal(written.Order(), BrowserPolicy.ManagedValueNames.Order());
     }

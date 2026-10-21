@@ -17,15 +17,23 @@ namespace FocusTool.Enforcement.Windows;
 /// Accounts are found from the registry's profile list instead.
 /// </remarks>
 [SupportedOSPlatform("windows")]
-public sealed class EdgeProfileExtensionProbe : IExtensionInstallProbe
+public sealed class ChromiumProfileExtensionProbe : IExtensionInstallProbe
 {
     private const string ProfileList = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList";
 
-    public InstallProbeResult Probe()
+    public InstallProbeResult Probe() => Probe(ManagedBrowser.Edge);
+
+    /// <remarks>
+    /// Edge and Chrome keep the same profile settings format, being both Chromium, so
+    /// one reader serves both; only the folder differs.
+    /// </remarks>
+    public InstallProbeResult Probe(ManagedBrowser browser)
     {
+        ArgumentNullException.ThrowIfNull(browser);
+
         var results = new List<InstallProbeResult>();
 
-        foreach (var userData in EdgeUserDataFolders())
+        foreach (var userData in UserDataFolders(browser))
         {
             var localState = TryRead(Path.Combine(userData, "Local State"));
             if (localState is null) continue;
@@ -52,7 +60,7 @@ public sealed class EdgeProfileExtensionProbe : IExtensionInstallProbe
         return EdgeProfileSettings.Combine(results);
     }
 
-    private static IEnumerable<string> EdgeUserDataFolders()
+    private static IEnumerable<string> UserDataFolders(ManagedBrowser browser)
     {
         using var list = Registry.LocalMachine.OpenSubKey(ProfileList);
         if (list is null) yield break;
@@ -66,7 +74,7 @@ public sealed class EdgeProfileExtensionProbe : IExtensionInstallProbe
             if (entry?.GetValue("ProfileImagePath") is not string home) continue;
 
             var userData = Path.Combine(Environment.ExpandEnvironmentVariables(home),
-                "AppData", "Local", "Microsoft", "Edge", "User Data");
+                "AppData", "Local", browser.UserDataPath);
 
             if (Directory.Exists(userData)) yield return userData;
         }

@@ -48,7 +48,15 @@ public enum InstallProbeResult
 /// <summary>Reads Edge's profile settings for the extension. Behind an interface so it can be faked.</summary>
 public interface IExtensionInstallProbe
 {
+    /// <summary>Edge's profiles.</summary>
     InstallProbeResult Probe();
+
+    /// <summary>
+    /// <paramref name="browser"/>'s profiles. A probe that only knows Edge answers
+    /// Unknown for the others, which never locks a browser on its own.
+    /// </summary>
+    InstallProbeResult Probe(ManagedBrowser browser) =>
+        browser == ManagedBrowser.Edge ? Probe() : InstallProbeResult.Unknown;
 }
 
 /// <summary>
@@ -88,66 +96,97 @@ public sealed class ExtensionLiveness
 
     private readonly IMonotonicClock _clock;
     private readonly object _gate = new();
-
-    private long? _lastBeatTicks;
-    private long? _edgeRunningSinceTicks;
-    private bool _removed;
+    private readonly Dictionary<string, State> _browsers = new(StringComparer.Ordinal);
 
     public ExtensionLiveness(IMonotonicClock clock) =>
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
 
-    /// <summary>A check-in from the extension.</summary>
-    public void RecordBeat()
+    /// <summary>A check-in from the extension in Edge. Kept for callers written before Chrome.</summary>
+    public void RecordBeat() => RecordBeat(ManagedBrowser.Edge);
+
+    /// <summary>A check-in from the extension in <paramref name="browser"/>.</summary>
+    public void RecordBeat(ManagedBrowser browser)
     {
         lock (_gate)
         {
-            _lastBeatTicks = _clock.Ticks;
-            _removed = false;
+            var state = For(browser);
+            state.LastBeatTicks = _clock.Ticks;
+            state.Removed = false;
         }
     }
+
+    /// <summary>The extension in Edge reported its own removal. Kept for callers written before Chrome.</summary>
+    public void RecordRemoved() => RecordRemoved(ManagedBrowser.Edge);
 
     /// <summary>The extension reported its own removal, through its uninstall address.</summary>
-    public void RecordRemoved()
+    public void RecordRemoved(ManagedBrowser browser)
     {
         lock (_gate)
         {
-            _removed = true;
-            _lastBeatTicks = null;
+            var state = For(browser);
+            state.Removed = true;
+            state.LastBeatTicks = null;
         }
     }
 
-    public ExtensionPresence Evaluate(bool edgeRunning, InstallProbeResult probe)
+    /// <summary>Edge's presence. Kept for callers written before Chrome.</summary>
+    public ExtensionPresence Evaluate(bool edgeRunning, InstallProbeResult probe) =>
+        Evaluate(ManagedBrowser.Edge, edgeRunning, probe);
+
+    /// <summary>Whether the extension is there in <paramref name="browser"/>, judged on its own.</summary>
+    public ExtensionPresence Evaluate(ManagedBrowser browser, bool running, InstallProbeResult probe)
     {
         lock (_gate)
         {
+            var state = For(browser);
             var now = _clock.Ticks;
 
-            if (!edgeRunning)
+            if (!running)
             {
-                _edgeRunningSinceTicks = null;
+                state.RunningSinceTicks = null;
                 // Known to be gone: stay locked, so the next launch lands on the
                 // extensions page rather than on an unfiltered browser.
-                return _removed || probe == InstallProbeResult.NotInstalled
+                return state.Removed || probe == InstallProbeResult.NotInstalled
                     ? ExtensionPresence.Missing
                     : ExtensionPresence.EdgeNotRunning;
             }
 
             // A reboot restarts the monotonic clock; a baseline from before it is meaningless.
-            if (_edgeRunningSinceTicks is { } since && since > now) _edgeRunningSinceTicks = null;
-            if (_lastBeatTicks is { } beat && beat > now) _lastBeatTicks = null;
+            if (state.RunningSinceTicks is { } since && since > now) state.RunningSinceTicks = null;
+            if (state.LastBeatTicks is { } beat && beat > now) state.LastBeatTicks = null;
 
-            _edgeRunningSinceTicks ??= now;
+            state.RunningSinceTicks ??= now;
 
-            if (_removed || probe == InstallProbeResult.NotInstalled) return ExtensionPresence.Missing;
+            if (state.Removed || probe == InstallProbeResult.NotInstalled) return ExtensionPresence.Missing;
 
-            if (_lastBeatTicks is { } last && TimeSpan.FromTicks(now - last) <= StaleAfter)
+            if (state.LastBeatTicks is { } last && TimeSpan.FromTicks(now - last) <= StaleAfter)
             {
                 return ExtensionPresence.Present;
             }
 
-            return TimeSpan.FromTicks(now - _edgeRunningSinceTicks.Value) < StartupGrace
+            return TimeSpan.FromTicks(now - state.RunningSinceTicks.Value) < StartupGrace
                 ? ExtensionPresence.Starting
                 : ExtensionPresence.Missing;
         }
+    }
+
+    private State For(ManagedBrowser browser)
+    {
+        ArgumentNullException.ThrowIfNull(browser);
+
+        if (!_browsers.TryGetValue(browser.Key, out var state))
+        {
+            state = new State();
+            _browsers[browser.Key] = state;
+        }
+
+        return state;
+    }
+
+    private sealed class State
+    {
+        public long? LastBeatTicks;
+        public long? RunningSinceTicks;
+        public bool Removed;
     }
 }

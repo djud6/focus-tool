@@ -25,6 +25,17 @@ const HEARTBEAT_URL = `${SERVICE}/ext/heartbeat`;
 // rather than after the check-ins go stale.
 const REMOVED_URL = `${SERVICE}/ext/removed`;
 
+/**
+ * Which managed browser this is, so removing the extension from Chrome locks Chrome
+ * and not Edge. Read from the browser's brands, with the user-agent string as the
+ * fallback; Edge marks itself in both, and anything else here is Chrome.
+ */
+function browserKey(): "edge" | "chrome" {
+  const brands = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands;
+  if (brands?.some((b) => b.brand === "Microsoft Edge")) return "edge";
+  return navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
+}
+
 // The service treats 45 seconds without a check-in as the extension being gone.
 const HEARTBEAT_MS = 10_000;
 
@@ -78,7 +89,7 @@ async function heartbeat(): Promise<void> {
     await fetch(HEARTBEAT_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ installId: await installId(), family: "chromium" })
+      body: JSON.stringify({ installId: await installId(), family: "chromium", browser: browserKey() })
     });
   } catch {
     // A missed heartbeat is self-correcting: the next one lands, and until then the
@@ -97,7 +108,7 @@ chrome.runtime.onInstalled.addListener(() => {
   void tick();
 });
 
-void chrome.runtime.setUninstallURL(REMOVED_URL);
+void chrome.runtime.setUninstallURL(`${REMOVED_URL}?browser=${browserKey()}`);
 
 // Check in every ten seconds for as long as the worker runs. Calling an extension API
 // each time resets the browser's idle timer, which would otherwise stop the worker

@@ -112,9 +112,9 @@ public class ReconcilerTests
 
         var outcome = await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoonSchedule, Trusted);
 
-        // Edge written on the first pass, from nothing.
-        Assert.Equal(1, outcome.BrowsersRepaired);
-        Assert.Equal(1, registry.Writes);
+        // Edge and Chrome written on the first pass, from nothing.
+        Assert.Equal(ManagedBrowser.All.Count, outcome.BrowsersRepaired);
+        Assert.Equal(ManagedBrowser.All.Count, registry.Writes);
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public class ReconcilerTests
         var outcome = await reconciler.ReconcileAsync(
             new RuleSet([Blocked("youtube.com")]), Schedule(WedNoon, trusted: false), trustedNow: null);
 
-        Assert.Equal(1, outcome.BrowsersRepaired);
+        Assert.Equal(ManagedBrowser.All.Count, outcome.BrowsersRepaired);
         Assert.Equal(
             [EnforcementInsightKinds.SystemClockUsedForSchedules],
             sink.Events.Select(e => e.Kind).ToArray());
@@ -293,7 +293,7 @@ public class ReconcilerTests
         var outcome = await reconciler.ReconcileAsync(new RuleSet([Blocked("youtube.com")]), WedNoonSchedule, Trusted);
 
         // Browser pass still counted; process pass degraded to zero rather than crashing.
-        Assert.Equal(1, outcome.BrowsersRepaired);
+        Assert.Equal(ManagedBrowser.All.Count, outcome.BrowsersRepaired);
         Assert.Equal(0, outcome.ProcessesTerminated);
     }
 
