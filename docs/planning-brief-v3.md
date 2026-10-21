@@ -24,8 +24,10 @@ is. In the library, breaks end on their own. The tool should do what the library
 It covers every setting, not only rules: blocks, windows, tiers, break length,
 escalation waits, and YouTube taming.
 
-"The next morning" means the first 06:00 local time that is also at least eight hours
-away on the machine's own timer, so a request at 05:50 does not land at 06:00.
+"The next morning" means 06:00 on tomorrow's date, so a request at 05:50 lands
+tomorrow rather than in ten minutes. At least six hours must also pass on the
+machine's own timer, the least that rule can give, so moving the clock forward to
+tomorrow morning does not finish it.
 Changing a pending loosening restarts it from the change.
 
 Replaces the seven-day wait throughout v2.

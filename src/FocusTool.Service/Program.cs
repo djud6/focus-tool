@@ -46,6 +46,7 @@ builder.Services.AddSingleton<IRuleStore>(services =>
 builder.Services.AddSingleton<IUnlockRequestStore>(_ => new SqliteUnlockRequestStore(database));
 
 builder.Services.AddSingleton(services => new ScheduleClock(services.GetRequiredService<ITrustedClock>()));
+builder.Services.AddSingleton<IScheduleClock>(services => services.GetRequiredService<ScheduleClock>());
 
 builder.Services.AddSingleton<ILockStore>(_ => new SqliteLockStore(database));
 
@@ -53,6 +54,12 @@ builder.Services.AddSingleton<ILockStore>(_ => new SqliteLockStore(database));
 builder.Services.AddSingleton<IUninstallStore>(_ => new SqliteUninstallStore(database));
 builder.Services.AddSingleton<UninstallService>();
 builder.Services.AddHostedService<UninstallTicker>();
+
+// Breaks: a fixed time with the non-permanent rules lifted, ending on its own.
+builder.Services.AddSingleton<IBreakStore>(_ => new SqliteBreakStore(database));
+builder.Services.AddSingleton<BreakService>();
+builder.Services.AddSingleton<FocusTool.Enforcement.IBreakGate>(services => services.GetRequiredService<BreakService>());
+builder.Services.AddHostedService<BreakTicker>();
 
 // Who decides when a seven-day wait is served. The remote store when configured,
 // because a countdown on this machine can be edited by the person it restrains.
@@ -218,6 +225,7 @@ app.Use(async (context, next) =>
 });
 
 app.MapEnforcementEndpoints();
+app.MapBreakEndpoints();
 app.MapPersonalEndpoints();
 app.MapInsightEndpoints();
 app.MapExtensionEndpoints();

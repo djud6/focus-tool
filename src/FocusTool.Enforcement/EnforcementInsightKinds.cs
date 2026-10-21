@@ -25,6 +25,18 @@ public static class EnforcementInsightKinds
     public const string UnlockRequestCompleted = "UnlockRequestCompleted";
     public const string ForbiddenChangeRejected = "ForbiddenChangeRejected";
 
+    // Breaks. Unplanned ones carry their reason as a tag.
+    public const string BreakRequested = "BreakRequested";
+    public const string BreakStarted = "BreakStarted";
+    public const string BreakEnded = "BreakEnded";
+    public const string BreakEndedEarly = "BreakEndedEarly";
+    public const string BreakCancelledDuringWait = "BreakCancelledDuringWait";
+    public const string BreakEndedByRestart = "BreakEndedByRestart";
+    public const string PlannedBreakBooked = "PlannedBreakBooked";
+    public const string BreakSettingsTightened = "BreakSettingsTightened";
+    public const string BreakSettingsLoosenRequested = "BreakSettingsLoosenRequested";
+    public const string BreakSettingsLoosened = "BreakSettingsLoosened";
+
     // Tamper. Recorded rather than merely prevented, because the brief chose
     // evidence over the pretence of prevention.
     public const string ServiceTerminatedUnexpectedly = "ServiceTerminatedUnexpectedly";

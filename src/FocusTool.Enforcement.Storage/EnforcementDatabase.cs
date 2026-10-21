@@ -108,6 +108,11 @@ public sealed class EnforcementDatabase
                 last_trusted_utc              TEXT    NULL,
                 elapsed_ticks_at_last_trusted INTEGER NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS break_state (
+                id         INTEGER PRIMARY KEY CHECK (id = 1),
+                state_json TEXT    NOT NULL
+            );
             """,
             cancellationToken).ConfigureAwait(false);
 

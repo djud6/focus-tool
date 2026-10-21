@@ -91,14 +91,21 @@ public static class ExtensionEndpoints
     private static async Task<IResult> GetPlan(
         RuleProposalService proposals,
         ScheduleClock schedule,
+        IBreakGate breaks,
         CancellationToken cancellationToken)
     {
         var snapshot = await proposals.GetCurrentAsync(cancellationToken);
 
+        // The same lift the enforcement loop applies, so the extension lets go of a
+        // site at the same moment the browser policy does.
+        var rules = await breaks.IsBreakActiveAsync(cancellationToken)
+            ? Core.Breaks.BreakEffect.Lift(snapshot.Rules)
+            : snapshot.Rules;
+
         // The same schedule clock the reconciler uses, so the extension, the browser
         // policy and the desktop app never disagree about whether a window is open.
         var reading = schedule.Now();
-        var plan = EnforcementPlan.For(snapshot.Rules, reading.Utc.ToLocalTime().DateTime);
+        var plan = EnforcementPlan.For(rules, reading.Utc.ToLocalTime().DateTime);
 
         return Results.Ok(new ExtensionView(
             [.. plan.BlockedWebsites],

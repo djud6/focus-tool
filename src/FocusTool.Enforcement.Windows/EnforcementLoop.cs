@@ -125,6 +125,7 @@ public sealed class EnforcementLoop : BackgroundService
     private bool _wasOnSystemClock;
 
     private long _startedTicks;
+    private readonly IBreakGate? _breaks;
     private string _lastDryRunSummary = string.Empty;
 
     public EnforcementLoop(
@@ -136,8 +137,10 @@ public sealed class EnforcementLoop : BackgroundService
         ScheduleClock schedule,
         IInsightSink insight,
         EnforcementOptions options,
-        ILogger<EnforcementLoop> logger)
+        ILogger<EnforcementLoop> logger,
+        IBreakGate? breaks = null)
     {
+        _breaks = breaks;
         _reconciler = reconciler;
         _registry = registry;
         _monotonic = monotonic;
@@ -254,6 +257,12 @@ public sealed class EnforcementLoop : BackgroundService
             }
 
             var snapshot = await _rules.LoadAsync(cancellationToken).ConfigureAwait(false);
+
+            // A break lifts everything but the permanent tier, here before the plan is
+            // computed, so policy, processes and the next wake all see the same rules.
+            var rules = _breaks is not null && await _breaks.IsBreakActiveAsync(cancellationToken).ConfigureAwait(false)
+                ? Core.Breaks.BreakEffect.Lift(snapshot.Rules)
+                : snapshot.Rules;
             var trustedNow = _clock.TryGetNowUtc();
             var schedule = _schedule.Now();
 
@@ -267,12 +276,12 @@ public sealed class EnforcementLoop : BackgroundService
                     LockBrowserWithoutExtension: _options.LockBrowserWithoutExtension);
 
             var outcome = await _reconciler
-                .ReconcileAsync(snapshot.Rules, schedule, trustedNow, cancellationToken, behaviour)
+                .ReconcileAsync(rules, schedule, trustedNow, cancellationToken, behaviour)
                 .ConfigureAwait(false);
 
             if (_options.Mode == EnforcementMode.DryRun) ReportDryRun(outcome);
 
-            return NextWake(snapshot.Rules, schedule);
+            return NextWake(rules, schedule);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
