@@ -13,7 +13,7 @@
  * extension is not a quiet failure.
  */
 import { computeUpdate } from "./apply";
-import { buildRules, type EnforcementView } from "./rules";
+import { blockedPatternFor, blockPageUrl, buildRules, type EnforcementView } from "./rules";
 
 // The service on loopback. The plan and heartbeat endpoints are loopback-only and
 // carry nothing secret, so they need no token the extension could not hold anyway.
@@ -24,6 +24,17 @@ const HEARTBEAT_URL = `${SERVICE}/ext/heartbeat`;
 // Opened by Edge the moment the extension is removed, so the lockdown starts at once
 // rather than after the check-ins go stale.
 const REMOVED_URL = `${SERVICE}/ext/removed`;
+
+/**
+ * Which managed browser this is, so removing the extension from Chrome locks Chrome
+ * and not Edge. Read from the browser's brands, with the user-agent string as the
+ * fallback; Edge marks itself in both, and anything else here is Chrome.
+ */
+function browserKey(): "edge" | "chrome" {
+  const brands = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands;
+  if (brands?.some((b) => b.brand === "Microsoft Edge")) return "edge";
+  return navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
+}
 
 // The service treats 45 seconds without a check-in as the extension being gone.
 const HEARTBEAT_MS = 10_000;
@@ -59,6 +70,15 @@ async function sync(): Promise<void> {
     return;
   }
 
+  // Kept for the block page redirect, in session storage because the worker does
+  // not live long enough to hold it in memory between navigations.
+  await chrome.storage.session.set({ view });
+
+  // In local storage, which the YouTube content script can read; session storage it
+  // cannot. Written every sync, so a break starting or a window closing reaches the
+  // page within one sync.
+  await chrome.storage.local.set({ tamedWebsites: view.tamedWebsites ?? [] });
+
   const desired = buildRules(view);
   const update = computeUpdate(await currentDynamicRuleIds(), desired);
 
@@ -74,7 +94,7 @@ async function heartbeat(): Promise<void> {
     await fetch(HEARTBEAT_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ installId: await installId(), family: "chromium" })
+      body: JSON.stringify({ installId: await installId(), family: "chromium", browser: browserKey() })
     });
   } catch {
     // A missed heartbeat is self-correcting: the next one lands, and until then the
@@ -93,7 +113,7 @@ chrome.runtime.onInstalled.addListener(() => {
   void tick();
 });
 
-void chrome.runtime.setUninstallURL(REMOVED_URL);
+void chrome.runtime.setUninstallURL(`${REMOVED_URL}?browser=${browserKey()}`);
 
 // Check in every ten seconds for as long as the worker runs. Calling an extension API
 // each time resets the browser's idle timer, which would otherwise stop the worker
@@ -106,6 +126,33 @@ setInterval(() => {
 void heartbeat();
 
 chrome.runtime.onStartup.addListener(() => void tick());
+
+// Both ways a page gets blocked: by this extension's rules, or by Edge's own policy
+// list, which holds the same sites so blocking survives the extension being off.
+const BLOCKED_ERRORS = new Set(["net::ERR_BLOCKED_BY_CLIENT", "net::ERR_BLOCKED_BY_ADMINISTRATOR"]);
+
+/**
+ * Sends a blocked tab to the block page instead of the browser's error page.
+ *
+ * Done after the fact, from the navigation error, rather than with a redirect rule.
+ * A redirect rule would need access to every site, and would never see a page Edge's
+ * policy blocked first; this needs neither, and catches both.
+ */
+chrome.webNavigation.onErrorOccurred.addListener((details) => {
+  if (details.frameId !== 0 || !BLOCKED_ERRORS.has(details.error)) return;
+
+  void (async () => {
+    const { view } = (await chrome.storage.session.get("view")) as { view?: EnforcementView };
+    if (!view) return;
+
+    const pattern = blockedPatternFor(view, details.url);
+    if (!pattern) return;
+
+    await chrome.tabs.update(details.tabId, {
+      url: blockPageUrl(chrome.runtime.getURL("block-page.html"), pattern, details.url)
+    });
+  })();
+});
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === SYNC_ALARM) void tick();

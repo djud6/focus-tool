@@ -281,6 +281,49 @@ public sealed class RuleProposalService
     }
 
     /// <summary>
+    /// Applies every pending request whose wait has been served. Called every minute,
+    /// so a change requested last night is in force at six this morning without
+    /// anyone resubmitting it.
+    /// </summary>
+    /// <remarks>
+    /// Opens no edit window, unlike a resubmitted served request. Applying one change
+    /// automatically is the change that waited; opening a window on top would let
+    /// anything else be loosened at once the next morning without waiting at all.
+    ///
+    /// A request whose base is no longer the current rules is left pending. Applying
+    /// it over the newer rules would undo whatever was tightened since, which is a
+    /// loosening nobody waited for.
+    /// </remarks>
+    public async Task<int> ApplyServedAsync(CancellationToken cancellationToken = default)
+    {
+        var applied = 0;
+
+        foreach (var request in await _requestStore.ListAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var credited = await CreditAsync(request, cancellationToken).ConfigureAwait(false);
+            if (!await _authority.IsServedAsync(credited, cancellationToken).ConfigureAwait(false)) continue;
+
+            var current = await _ruleStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+            if (!string.Equals(current.Version, credited.BaseVersion, StringComparison.Ordinal)) continue;
+
+            // Permanent stays permanent, whatever was waited for.
+            var classification = ChangeClassifier.Classify(current.Rules, credited.ProposedRules);
+            if (classification.IsForbidden) continue;
+
+            var result = await ApplyAsync(credited.ProposedRules, credited.BaseVersion, classification, cancellationToken)
+                .ConfigureAwait(false);
+            if (result is not ProposalResult.Applied) continue;
+
+            await _requestStore.DeleteAsync(credited.Id, cancellationToken).ConfigureAwait(false);
+            await _authority.ConsumedAsync(credited, cancellationToken).ConfigureAwait(false);
+            await RecordAsync(EnforcementInsightKinds.UnlockRequestCompleted, cancellationToken).ConfigureAwait(false);
+            applied++;
+        }
+
+        return applied;
+    }
+
+    /// <summary>
     /// Credits every pending request. Called by the background ticker.
     /// </summary>
     public async Task CreditAllAsync(CancellationToken cancellationToken = default)

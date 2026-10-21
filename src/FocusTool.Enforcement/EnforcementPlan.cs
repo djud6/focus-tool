@@ -35,6 +35,12 @@ public sealed record EnforcementPlan
     /// </summary>
     public required ImmutableArray<string> ScheduledWebsites { get; init; }
 
+    /// <summary>
+    /// Website patterns reachable right now whose rule tames YouTube. Empty during a
+    /// break, because a break lifts the rule and with it the taming.
+    /// </summary>
+    public ImmutableArray<string> TamedWebsites { get; init; } = [];
+
     public static EnforcementPlan Empty { get; } = new()
     {
         BlockedWebsites = [],
@@ -59,6 +65,7 @@ public sealed record EnforcementPlan
         var blockedProcesses = ImmutableArray.CreateBuilder<string>();
         var safeSearch = ImmutableArray.CreateBuilder<string>();
         var scheduledSites = ImmutableArray.CreateBuilder<string>();
+        var tamedSites = ImmutableArray.CreateBuilder<string>();
 
         foreach (var target in rules.Targets)
         {
@@ -88,6 +95,12 @@ public sealed record EnforcementPlan
             {
                 safeSearch.Add(target.Pattern);
             }
+
+            // Taming, likewise, only while the window is open.
+            if (target.Kind == RuleKind.Website && permittedNow && rules.TameYouTubeEnabled(target))
+            {
+                tamedSites.Add(target.Pattern);
+            }
         }
 
         return new EnforcementPlan
@@ -95,7 +108,8 @@ public sealed record EnforcementPlan
             BlockedWebsites = Sorted(blockedSites),
             BlockedProcesses = Sorted(blockedProcesses),
             SafeSearchWebsites = Sorted(safeSearch),
-            ScheduledWebsites = Sorted(scheduledSites)
+            ScheduledWebsites = Sorted(scheduledSites),
+            TamedWebsites = Sorted(tamedSites)
         };
     }
 

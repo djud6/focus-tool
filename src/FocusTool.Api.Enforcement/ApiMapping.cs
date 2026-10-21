@@ -15,7 +15,8 @@ public static class ApiMapping
         rule.Windows.Select(ToApi).ToArray(),
         rule.SafeSearch,
         rule.BudgetMinutes,
-        rule.CreatedAtUtc);
+        rule.CreatedAtUtc,
+        rule.TameYouTube);
 
     public static ApiTimeWindow ToApi(TimeWindow window) => new(
         Lower(window.Day.ToString()),
@@ -27,11 +28,19 @@ public static class ApiMapping
         snapshot.Version,
         snapshot.SavedAtUtc);
 
-    public static ApiChangeClassification ToApi(this ChangeClassification classification) => new(
+    /// <param name="localNow">
+    /// Now, local wall-clock time, to say when a change that waits would apply if
+    /// submitted now. Omitted where the answer is not wanted.
+    /// </param>
+    public static ApiChangeClassification ToApi(this ChangeClassification classification, DateTime? localNow = null) => new(
         Lower(classification.Outcome.ToString()),
         classification.AppliesImmediately,
         classification.RequiresWait,
-        classification.RequiresWait ? 7 : null,
+        // Deprecated by brief v3: waits are until the next morning, not a count of days.
+        WaitDays: null,
+        classification.RequiresWait && localNow is { } now
+            ? BreakEndpoints.Local(Core.Breaks.NextMorning.After(now))
+            : null,
         classification.Reasons.Select(ToApi).ToArray());
 
     public static ApiChangeReason ToApi(ChangeReason reason) => new(
@@ -68,7 +77,8 @@ public static class ApiMapping
             (rule.Windows ?? []).Select(ToDomain),
             rule.BudgetMinutes,
             rule.SafeSearch,
-            rule.CreatedAtUtc);
+            rule.CreatedAtUtc,
+            rule.TameYouTube);
     }
 
     public static TimeWindow ToDomain(ApiTimeWindow window)

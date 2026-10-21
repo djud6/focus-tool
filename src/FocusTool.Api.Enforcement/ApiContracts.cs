@@ -20,7 +20,8 @@ public sealed record ApiRule(
     ApiTimeWindow[] Windows,
     bool SafeSearch,
     int? BudgetMinutes,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    bool TameYouTube = false);
 
 public sealed record ApiRuleSetSnapshot(ApiRule[] Rules, string Version, DateTimeOffset? SavedAtUtc);
 
@@ -33,6 +34,7 @@ public sealed record ApiChangeClassification(
     bool AppliesImmediately,
     bool RequiresWait,
     int? WaitDays,
+    string? EffectiveAtLocal,
     ApiChangeReason[] Reasons);
 
 public sealed record ApiProposalApplied(
@@ -52,6 +54,7 @@ public sealed record ApiUnlockRequest(
     DateTimeOffset? RequestedAtTrustedUtc,
     long ElapsedSeconds,
     long RequiredSeconds,
+    string? EffectiveAtLocal,
     bool CountdownRunning,
     ApiChangeClassification Classification,
     ApiRule[] ProposedRules);

@@ -3,6 +3,44 @@ using FocusTool.Time;
 
 namespace FocusTool.Enforcement.Tests;
 
+public class PerBrowserLivenessTests
+{
+    private sealed class Clock : FocusTool.Time.IMonotonicClock
+    {
+        public long Ticks { get; set; } = TimeSpan.FromHours(1).Ticks;
+    }
+
+    [Fact]
+    public void RemovingItFromChromeLeavesEdgeAlone()
+    {
+        var clock = new Clock();
+        var liveness = new ExtensionLiveness(clock);
+
+        liveness.RecordBeat(ManagedBrowser.Edge);
+        liveness.RecordBeat(ManagedBrowser.Chrome);
+        liveness.RecordRemoved(ManagedBrowser.Chrome);
+
+        Assert.Equal(ExtensionPresence.Present,
+            liveness.Evaluate(ManagedBrowser.Edge, running: true, InstallProbeResult.Installed));
+        Assert.Equal(ExtensionPresence.Missing,
+            liveness.Evaluate(ManagedBrowser.Chrome, running: true, InstallProbeResult.Installed));
+    }
+
+    [Fact]
+    public void ACheckInFromEdgeDoesNotVouchForChrome()
+    {
+        var clock = new Clock();
+        var liveness = new ExtensionLiveness(clock);
+
+        liveness.Evaluate(ManagedBrowser.Chrome, running: true, InstallProbeResult.Unknown);
+        clock.Ticks += ExtensionLiveness.StartupGrace.Ticks;
+        liveness.RecordBeat(ManagedBrowser.Edge);
+
+        Assert.Equal(ExtensionPresence.Missing,
+            liveness.Evaluate(ManagedBrowser.Chrome, running: true, InstallProbeResult.Unknown));
+    }
+}
+
 internal sealed class SteppingClock : IMonotonicClock
 {
     public long Ticks { get; set; } = TimeSpan.FromHours(1).Ticks;

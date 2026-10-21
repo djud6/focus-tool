@@ -28,11 +28,13 @@ public enum ChangeReasonKind
     BudgetIncreased,
     BudgetRemoved,
     SafeSearchDisabled,
+    TameYouTubeDisabled,
 
     TimeClosed,
     BudgetIntroduced,
     BudgetDecreased,
-    SafeSearchEnabled
+    SafeSearchEnabled,
+    TameYouTubeEnabled
 }
 
 /// <summary>
@@ -51,7 +53,8 @@ public sealed record ChangeReason(ChangeReasonKind Kind, TargetKey Target, strin
         ChangeReasonKind.TimeOpened
             or ChangeReasonKind.BudgetIncreased
             or ChangeReasonKind.BudgetRemoved
-            or ChangeReasonKind.SafeSearchDisabled => ChangeOutcome.Loosening,
+            or ChangeReasonKind.SafeSearchDisabled
+            or ChangeReasonKind.TameYouTubeDisabled => ChangeOutcome.Loosening,
 
         _ => ChangeOutcome.Tightening
     };
@@ -105,6 +108,7 @@ public static class ChangeClassifier
             AddTimeReasons(current, proposed, target, reasons);
             AddBudgetReasons(current, proposed, target, reasons);
             AddSafeSearchReasons(current, proposed, target, reasons);
+            AddTameReasons(current, proposed, target, reasons);
         }
 
         var outcome = ChangeOutcome.Unchanged;
@@ -201,6 +205,28 @@ public static class ChangeClassifier
                 ChangeReasonKind.SafeSearchDisabled,
                 target,
                 $"{target} would no longer have safe search pinned during its window."));
+    }
+
+    private static void AddTameReasons(
+        RuleSet current,
+        RuleSet proposed,
+        TargetKey target,
+        ImmutableArray<ChangeReason>.Builder reasons)
+    {
+        var before = current.TameYouTubeEnabled(target);
+        var after = proposed.TameYouTubeEnabled(target);
+
+        if (before == after) return;
+
+        reasons.Add(after
+            ? new ChangeReason(
+                ChangeReasonKind.TameYouTubeEnabled,
+                target,
+                $"{target} would hide recommendations, end screens and Shorts, and stop autoplay, in its window.")
+            : new ChangeReason(
+                ChangeReasonKind.TameYouTubeDisabled,
+                target,
+                $"{target} would show recommendations, end screens and Shorts again, with autoplay, in its window."));
     }
 
     private static void AddBudgetReasons(

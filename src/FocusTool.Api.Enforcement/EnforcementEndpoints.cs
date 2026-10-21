@@ -76,40 +76,47 @@ public static class EnforcementEndpoints
     private static async Task<IResult> Classify(
         ApiRuleSetProposal proposal,
         RuleProposalService proposals,
+        IScheduleClock schedule,
         CancellationToken cancellationToken)
     {
         if (!TryMap(proposal, out var rules, out var problem)) return problem;
 
         var classification = await proposals.ClassifyAsync(rules, cancellationToken);
 
-        return Results.Ok(classification.ToApi());
+        return Results.Ok(classification.ToApi(LocalNow(schedule)));
     }
 
     private static async Task<IResult> Submit(
         ApiRuleSetProposal proposal,
         RuleProposalService proposals,
+        IScheduleClock schedule,
+        IUnlockAuthority authority,
         CancellationToken cancellationToken)
     {
         if (!TryMap(proposal, out var rules, out var problem)) return problem;
 
         var result = await proposals.SubmitAsync(rules, proposal.BaseVersion, cancellationToken);
+        var localNow = LocalNow(schedule);
 
         return result switch
         {
             ProposalResult.Applied applied => Results.Ok(new ApiProposalApplied(
                 "applied",
-                applied.Classification.ToApi(),
+                applied.Classification.ToApi(localNow),
                 applied.Snapshot.ToApi())),
 
             ProposalResult.Pending pending => Results.Accepted(
                 $"/api/unlock-requests/{pending.Request.Id}",
                 new ApiProposalPending(
                     "pending",
-                    pending.Classification.ToApi(),
-                    ToApi(new PendingRequestView(pending.Request, pending.Classification)))),
+                    pending.Classification.ToApi(localNow),
+                    await ToApiAsync(
+                        new PendingRequestView(pending.Request, pending.Classification),
+                        authority,
+                        cancellationToken))),
 
             ProposalResult.Rejected rejected => Results.UnprocessableEntity(
-                new ApiProposalRejected("rejected", rejected.Classification.ToApi())),
+                new ApiProposalRejected("rejected", rejected.Classification.ToApi(localNow))),
 
             ProposalResult.VersionConflict conflict => Results.Conflict(new ApiProblem(
                 "The rules changed since this proposal was built.",
@@ -195,21 +202,26 @@ public static class EnforcementEndpoints
 
     private static async Task<IResult> ListRequests(
         RuleProposalService proposals,
+        IUnlockAuthority authority,
         CancellationToken cancellationToken)
     {
         var requests = await proposals.ListRequestsAsync(cancellationToken);
 
-        return Results.Ok(requests.Select(ToApi).ToArray());
+        var views = new List<ApiUnlockRequest>(requests.Count);
+        foreach (var request in requests) views.Add(await ToApiAsync(request, authority, cancellationToken));
+
+        return Results.Ok(views);
     }
 
     private static async Task<IResult> GetRequest(
         Guid requestId,
         RuleProposalService proposals,
+        IUnlockAuthority authority,
         CancellationToken cancellationToken)
     {
         var view = await proposals.GetRequestAsync(requestId, cancellationToken);
 
-        return view is null ? Results.NotFound() : Results.Ok(ToApi(view));
+        return view is null ? Results.NotFound() : Results.Ok(await ToApiAsync(view, authority, cancellationToken));
     }
 
     private static async Task<IResult> AbandonRequest(
@@ -222,11 +234,26 @@ public static class EnforcementEndpoints
         return removed ? Results.NoContent() : Results.NotFound();
     }
 
-    private static ApiUnlockRequest ToApi(PendingRequestView view) => new(
+    private static DateTime LocalNow(IScheduleClock schedule) => schedule.Now().Utc.ToLocalTime().DateTime;
+
+    private static async Task<ApiUnlockRequest> ToApiAsync(
+        PendingRequestView view,
+        IUnlockAuthority authority,
+        CancellationToken cancellationToken)
+    {
+        var effectiveAt = authority is MorningUnlockAuthority morning
+            ? await morning.EffectiveAtLocalAsync(view.Request.Id, cancellationToken)
+            : null;
+
+        return ToApi(view, effectiveAt);
+    }
+
+    private static ApiUnlockRequest ToApi(PendingRequestView view, DateTime? effectiveAtLocal) => new(
         view.Request.Id,
         view.Request.RequestedAtTrustedUtc,
         view.Request.ElapsedSeconds,
-        (long)UnlockCountdown.Required.TotalSeconds,
+        (long)Core.Breaks.NextMorning.AtLeast.TotalSeconds,
+        effectiveAtLocal is { } at ? BreakEndpoints.Local(at) : null,
         // A countdown only runs while there is a trusted instant to measure from.
         // Surfaced so the UI can say "paused" rather than showing a frozen number
         // that looks like a bug.

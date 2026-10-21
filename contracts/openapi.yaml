@@ -52,7 +52,10 @@ tags:
   - name: Unlock
     description: Pending requests and their countdowns.
   - name: Lock
-    description: The blind commitment code.
+    description: |
+      The blind commitment code. Deprecated by brief v3: the code no longer gates
+      anything, and every loosening waits until the next morning. Still served so
+      older screens keep working; to be removed.
   - name: Status
     description: Enforcement and trusted-time health.
   - name: Tasks
@@ -213,6 +216,7 @@ paths:
 
   /lock:
     get:
+      deprecated: true
       tags: [Lock]
       summary: Whether a commitment code is set and whether rules are locked
       responses:
@@ -222,6 +226,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LockState" }
     post:
+      deprecated: true
       tags: [Lock]
       summary: Set a new blind code
       description: |
@@ -251,6 +256,7 @@ paths:
 
   /lock/attempt:
     post:
+      deprecated: true
       tags: [Lock]
       summary: Submit a code
       description: |
@@ -849,9 +855,8 @@ components:
         effectiveAtLocal:
           type: [string, "null"]
           description: |
-            When a change that requires a wait would apply if submitted now: the
-            first 06:00 local that is also at least eight hours away. Local
-            wall-clock time. Null when no wait is required.
+            When a change that requires a wait would apply if submitted now: 06:00
+            on tomorrow's date. Local wall-clock time. Null when no wait is required.
         reasons:
           type: array
           items: { $ref: "#/components/schemas/ChangeReason" }
@@ -893,8 +898,8 @@ components:
         effectiveAtLocal:
           type: [string, "null"]
           description: |
-            When the change applies: the first 06:00 local that is also at least
-            eight hours after the request on the machine's own timer. Local
+            When the change applies: 06:00 on the date after the request, once at
+            least six hours have also passed on the machine's own timer. Local
             wall-clock time. Show this rather than a countdown of days.
         elapsedSeconds:
           type: integer
@@ -903,7 +908,7 @@ components:
             so that moving the system clock cannot rewind it.
         requiredSeconds:
           type: integer
-          description: Eight hours, the least a wait can be. The morning boundary is `effectiveAtLocal`.
+          description: Six hours, the least a wait can be. The morning boundary is `effectiveAtLocal`.
         countdownRunning:
           type: boolean
           description: |

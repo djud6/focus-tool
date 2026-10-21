@@ -55,22 +55,22 @@ public class UninstallServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheWaitIsFiveDays()
+    public async Task TheWaitIsOneDay()
     {
         var status = await NewService().RequestAsync();
 
         Assert.Equal(UninstallState.Waiting, status.State);
-        Assert.Equal(TimeSpan.FromDays(5), status.Required);
+        Assert.Equal(TimeSpan.FromDays(1), status.Required);
         Assert.Equal(TimeSpan.Zero, status.Elapsed);
     }
 
     [Fact]
-    public async Task FiveDaysOfflineServesTheWait()
+    public async Task ADayOfflineServesTheWait()
     {
         var service = NewService();
         await service.RequestAsync();
 
-        _monotonic.Advance(TimeSpan.FromDays(5) - TimeSpan.FromMinutes(1));
+        _monotonic.Advance(TimeSpan.FromDays(1) - TimeSpan.FromMinutes(1));
         Assert.Equal(UninstallState.Waiting, (await service.AdvanceAsync()).State);
 
         _monotonic.Advance(TimeSpan.FromMinutes(1));
@@ -85,23 +85,23 @@ public class UninstallServiceTests : IAsyncLifetime
     {
         var service = NewService();
         await service.RequestAsync();
-        _monotonic.Advance(TimeSpan.FromDays(2));
+        _monotonic.Advance(TimeSpan.FromHours(10));
 
         var again = await service.RequestAsync();
 
-        Assert.Equal(TimeSpan.FromDays(2), again.Elapsed);
+        Assert.Equal(TimeSpan.FromHours(10), again.Elapsed);
     }
 
     [Fact]
     public async Task TheWaitSurvivesTheServiceRestarting()
     {
         await NewService().RequestAsync();
-        _monotonic.Advance(TimeSpan.FromDays(3));
+        _monotonic.Advance(TimeSpan.FromHours(15));
 
         // A new service over the same database, as after a crash or an update.
         var status = await NewService().AdvanceAsync();
 
-        Assert.Equal(TimeSpan.FromDays(3), status.Elapsed);
+        Assert.Equal(TimeSpan.FromHours(15), status.Elapsed);
     }
 
     [Fact]
@@ -109,13 +109,13 @@ public class UninstallServiceTests : IAsyncLifetime
     {
         var service = NewService();
         await service.RequestAsync();
-        _monotonic.Advance(TimeSpan.FromDays(1));
+        _monotonic.Advance(TimeSpan.FromHours(8));
         await service.AdvanceAsync();
 
         _monotonic.RebootAndRunFor(TimeSpan.FromHours(3));
         var status = await NewService().AdvanceAsync();
 
-        Assert.Equal(TimeSpan.FromDays(1) + TimeSpan.FromHours(3), status.Elapsed);
+        Assert.Equal(TimeSpan.FromHours(11), status.Elapsed);
     }
 
     [Fact]
@@ -144,13 +144,13 @@ public class UninstallServiceTests : IAsyncLifetime
     {
         var service = NewService();
         await service.RequestAsync();
-        _monotonic.Advance(TimeSpan.FromDays(4));
+        _monotonic.Advance(TimeSpan.FromHours(20));
 
         await service.AbandonAsync();
 
         Assert.Equal(UninstallState.None, (await service.AdvanceAsync()).State);
 
-        // And a new request starts from zero rather than inheriting the four days.
+        // And a new request starts from zero rather than inheriting the twenty hours.
         Assert.Equal(TimeSpan.Zero, (await service.RequestAsync()).Elapsed);
     }
 
@@ -159,7 +159,7 @@ public class UninstallServiceTests : IAsyncLifetime
     {
         var service = NewService();
         await service.RequestAsync();
-        _monotonic.Advance(TimeSpan.FromDays(5));
+        _monotonic.Advance(TimeSpan.FromDays(1));
 
         var ready = await service.AdvanceAsync();
         Assert.Equal(UninstallState.Ready, ready.State);
@@ -177,8 +177,8 @@ public class UninstallServiceTests : IAsyncLifetime
         var service = NewService();
 
         await service.RequestAsync();
-        _monotonic.Advance(TimeSpan.FromDays(5));
-        _trusted.Now = _trusted.Now.Value.AddDays(5);
+        _monotonic.Advance(TimeSpan.FromDays(1));
+        _trusted.Now = _trusted.Now.Value.AddDays(1);
         await service.AdvanceAsync();
         await service.AbandonAsync();
 

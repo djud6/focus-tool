@@ -62,10 +62,12 @@ finally {
 if (-not $reverted) {
     # Mirrors BrowserPolicy.ManagedValueNames. Only used when the build is unavailable.
     $values = 'URLBlocklist', 'URLAllowlist', 'DnsOverHttpsMode', 'DnsOverHttpsTemplates',
-              'InPrivateModeAvailability', 'BrowserGuestModeEnabled', 'BrowserAddProfileEnabled',
+              'InPrivateModeAvailability', 'IncognitoModeAvailability', 'BrowserGuestModeEnabled',
+              'BrowserAddProfileEnabled', 'BrowserAddPersonEnabled',
               'ForceGoogleSafeSearch', 'ForceBingSafeSearch', 'ForceYouTubeRestrict'
 
-    foreach ($root in 'HKLM:\SOFTWARE\Policies\Microsoft\Edge', 'HKLM:\SOFTWARE\WOW6432Node\Policies\Microsoft\Edge') {
+    foreach ($root in 'HKLM:\SOFTWARE\Policies\Microsoft\Edge', 'HKLM:\SOFTWARE\WOW6432Node\Policies\Microsoft\Edge',
+                      'HKLM:\SOFTWARE\Policies\Google\Chrome', 'HKLM:\SOFTWARE\WOW6432Node\Policies\Google\Chrome') {
         if (-not (Test-Path $root)) { continue }
         foreach ($value in $values) {
             Remove-ItemProperty -Path $root -Name $value -ErrorAction SilentlyContinue
@@ -73,7 +75,7 @@ if (-not $reverted) {
             if (Test-Path $listKey) { Remove-Item -Path $listKey -Recurse -Force }
         }
     }
-    Write-Host 'Removed Focus Tool policy values from Edge.'
+    Write-Host 'Removed Focus Tool policy values from Edge and Chrome.'
 }
 
 # --- 3. Data, only if asked ---------------------------------------------------
@@ -90,4 +92,4 @@ if (-not $KeepData -and (Test-Path $data)) {
 
 Write-Host ''
 Write-Host 'Focus Tool is not enforcing anything on this PC.' -ForegroundColor Green
-Write-Host 'Restart Edge to be sure its policy is re-read. Check edge://policy: it should list none of ours.'
+Write-Host 'Restart Edge and Chrome so they re-read policy. edge://policy and chrome://policy should list none of ours.'

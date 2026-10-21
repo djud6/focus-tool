@@ -1,44 +1,94 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-    Removes Focus Tool. In the real product this path is gated by the seven-day wait;
-    this script is the VM and developer escape hatch.
+    Removes Focus Tool, once the one-day uninstall wait has been served.
 
 .DESCRIPTION
-    On a real install, uninstalling is a loosening and goes through the same request and
-    wait as any other. This raw script deliberately bypasses that, because the VM needs
-    a clean teardown and reverting a checkpoint is not always convenient. It must never
-    ship as the user-facing uninstaller.
+    Uninstalling removes every rule at once, including the permanent tier, so it waits
+    a day like any other loosening (planning-brief-v3.md). Run it once to ask; run it
+    again a day later to uninstall. The wait is the service's, measured on the
+    machine's own timer, and can be cancelled from LOCK in the app.
 
-    It tears down in the reverse order of install, and does not fail if a piece is
-    already gone, so it doubles as a repair for a half-finished install.
+    Once served, uninstalling stays available for 24 hours, then lapses.
+
+    For a developer machine or a trial, tools\trial\Remove-Trial.ps1 removes everything
+    without waiting. It is not installed with the product.
+
+.PARAMETER DeleteData
+    Also delete the rules, tasks and Insight Log in ProgramData. Kept by default.
 #>
 
-$ErrorActionPreference = 'Continue'
+param(
+    [switch]$DeleteData
+)
 
-$names = 'FocusToolSvc', 'FocusToolWatchdog'
-$repairTask = 'FocusToolRepair'
+$ErrorActionPreference = 'Stop'
+$serviceName = 'FocusToolSvc'
+$api = 'http://127.0.0.1:47810/api'
+$data = Join-Path $env:ProgramData 'FocusTool'
 
-# Stop the watchdog first, then the service, so neither restarts the other mid-teardown.
-foreach ($name in @('FocusToolWatchdog', 'FocusToolSvc')) {
-    if (Get-Service $name -ErrorAction SilentlyContinue) {
-        Stop-Service $name -Force -ErrorAction SilentlyContinue
-        & sc.exe delete $name | Out-Null
-        Write-Host "Removed service $name."
+$service = Get-Service $serviceName -ErrorAction SilentlyContinue
+if (-not $service) {
+    Write-Host 'Focus Tool is not installed.'
+    return
+}
+
+# The wait is measured by the service, so it has to be running to be asked.
+if ($service.Status -ne 'Running') {
+    throw "The Focus Tool service is not running, so the wait cannot be checked. Start it with: Start-Service $serviceName"
+}
+
+$token = (Get-Content (Join-Path $data 'api-token') -Raw).Trim()
+$headers = @{ Authorization = "Bearer $token" }
+$status = Invoke-RestMethod "$api/uninstall" -Headers $headers
+
+function Format-Hours([long]$seconds) {
+    $span = [TimeSpan]::FromSeconds($seconds)
+    return '{0} h {1} min' -f [int][Math]::Floor($span.TotalHours), $span.Minutes
+}
+
+switch ($status.state) {
+    'none' {
+        Invoke-RestMethod "$api/uninstall" -Method Post -Headers $headers | Out-Null
+        Write-Host 'Asked to uninstall. Run this again in one day.' -ForegroundColor Yellow
+        Write-Host 'You can cancel it any time from LOCK in the app.'
+        return
+    }
+    'waiting' {
+        $left = [long]$status.requiredSeconds - [long]$status.elapsedSeconds
+        Write-Host "Uninstalling is available in $(Format-Hours $left). Run this again then." -ForegroundColor Yellow
+        return
+    }
+    'ready' {
+        Write-Host "The wait is served. Uninstalling now (available for another $(Format-Hours $status.readyWindowRemainingSeconds))."
+    }
+    default {
+        throw "Unexpected uninstall state '$($status.state)'."
     }
 }
 
-Unregister-ScheduledTask -TaskName $repairTask -Confirm:$false -ErrorAction SilentlyContinue
-Write-Host "Removed scheduled task $repairTask (if present)."
+$binPath = (Get-CimInstance Win32_Service -Filter "Name='$serviceName'").PathName.Trim('"')
+$installDir = Split-Path $binPath -Parent
 
-foreach ($name in $names) {
-    foreach ($hive in 'Minimal', 'Network') {
-        $key = "HKLM:\SYSTEM\CurrentControlSet\Control\SafeBoot\$hive\$name"
-        if (Test-Path $key) { Remove-Item $key -Force -Recurse }
-    }
+Stop-Service $serviceName -Force
+& sc.exe delete $serviceName | Out-Null
+Write-Host 'Removed the service.'
+
+# The service's own revert, so the list of values cannot drift from what it writes.
+& $binPath --revert-policy
+if ($LASTEXITCODE -ne 0) { Write-Warning 'Could not remove the browser policy. Run tools\trial\Remove-Trial.ps1.' }
+
+Remove-Item (Join-Path $data 'service.json') -Force -ErrorAction SilentlyContinue
+
+if ($DeleteData) {
+    Remove-Item $data -Recurse -Force
+    Write-Host 'Deleted the rules, tasks and Insight Log.'
+} else {
+    Write-Host "Kept the rules, tasks and Insight Log in $data."
 }
-Write-Host 'Removed Safe Boot registration.'
 
+# Last, because this script may be running from inside it.
+Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host ''
-Write-Host 'Uninstalled. Browser policy and databases are left in place;' -ForegroundColor Yellow
-Write-Host 'remove C:\ProgramData\FocusTool and the browser policy keys by hand if wanted.'
+Write-Host 'Focus Tool is uninstalled. Restart Edge and Chrome so they re-read their policy.' -ForegroundColor Green
+Write-Host 'Remove the extension from edge://extensions and chrome://extensions.'

@@ -44,7 +44,8 @@ public sealed record Rule
         IEnumerable<TimeWindow>? windows = null,
         int? budgetMinutes = null,
         bool safeSearch = false,
-        DateTimeOffset? createdAtUtc = null)
+        DateTimeOffset? createdAtUtc = null,
+        bool tameYouTube = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(pattern);
@@ -102,6 +103,14 @@ public sealed record Rule
                 nameof(safeSearch));
         }
 
+        // Taming works inside a window, like safe search, so it needs one.
+        if (tameYouTube && (tier != RuleTier.Scheduled || kind != RuleKind.Website))
+        {
+            throw new ArgumentException(
+                "Taming YouTube applies inside a website rule's window, so it needs a Scheduled website rule.",
+                nameof(tameYouTube));
+        }
+
         Id = id;
         Kind = kind;
         // Normalised so that target identity is case-insensitive. Domains and
@@ -113,6 +122,7 @@ public sealed record Rule
         Windows = windowList;
         BudgetMinutes = budgetMinutes;
         SafeSearch = safeSearch;
+        TameYouTube = tameYouTube;
         CreatedAtUtc = createdAtUtc ?? DateTimeOffset.UnixEpoch;
     }
 
@@ -146,6 +156,16 @@ public sealed record Rule
     /// still cover that category at all times and carry most of the enforcement.
     /// </remarks>
     public bool SafeSearch { get; }
+
+    /// <summary>
+    /// Whether, inside this rule's window, YouTube's recommendations, end screens and
+    /// Shorts are hidden and autoplay is off (planning-brief-v3.md).
+    /// </summary>
+    /// <remarks>
+    /// What makes an hour become an evening is the next video being handed over, not
+    /// YouTube as such. Off by default, because a window is time chosen not to work.
+    /// </remarks>
+    public bool TameYouTube { get; }
 
     public DateTimeOffset CreatedAtUtc { get; }
 

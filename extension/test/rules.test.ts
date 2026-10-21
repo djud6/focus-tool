@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRules, toHost, type EnforcementView } from "../src/rules";
+import { blockedPatternFor, blockPageUrl, buildRules, toHost, type EnforcementView } from "../src/rules";
 
 const view = (over: Partial<EnforcementView> = {}): EnforcementView => ({
   blockedWebsites: [],
@@ -71,5 +71,31 @@ describe("buildRules", () => {
     const block = rules.find((r) => r.action.type === "block")!;
     const redirect = rules.find((r) => r.action.type === "redirect")!;
     expect(block.priority).toBeGreaterThan(redirect.priority);
+  });
+});
+
+describe("blockedPatternFor", () => {
+  const view = { blockedWebsites: ["youtube.com", "chess.com/play/*"], safeSearchWebsites: [] };
+
+  it("finds the pattern for the host and its subdomains", () => {
+    expect(blockedPatternFor(view, "https://youtube.com/watch?v=1")).toBe("youtube.com");
+    expect(blockedPatternFor(view, "https://m.youtube.com/")).toBe("youtube.com");
+    expect(blockedPatternFor(view, "https://www.chess.com/home")).toBe("chess.com/play/*");
+  });
+
+  it("does not match a host that only ends with the same letters", () => {
+    expect(blockedPatternFor(view, "https://notyoutube.com/")).toBeNull();
+  });
+
+  it("returns null for what the plan does not cover, or for nonsense", () => {
+    expect(blockedPatternFor(view, "https://example.com/")).toBeNull();
+    expect(blockedPatternFor(view, "not a url")).toBeNull();
+  });
+});
+
+describe("blockPageUrl", () => {
+  it("carries the pattern and the original address, encoded", () => {
+    expect(blockPageUrl("chrome-extension://id/block-page.html", "youtube.com", "https://youtube.com/watch?v=1&t=2"))
+      .toBe("chrome-extension://id/block-page.html?pattern=youtube.com&url=https%3A%2F%2Fyoutube.com%2Fwatch%3Fv%3D1%26t%3D2");
   });
 });

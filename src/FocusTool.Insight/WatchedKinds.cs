@@ -46,6 +46,8 @@ public static class WatchedKinds
     public static IReadOnlySet<string> TamperKinds { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         "ServiceTerminatedUnexpectedly",
+        "ServiceStoppedOnRequest",
+        "EnforcementSwitchedOff",
         "WatchdogTerminatedUnexpectedly",
         "ServiceConfigAltered",
         "SafeBootRegistrationRemoved",

@@ -29,6 +29,7 @@ internal sealed record RuleDto
     public TimeWindowDto[] Windows { get; init; } = [];
     public int? BudgetMinutes { get; init; }
     public bool SafeSearch { get; init; }
+    public bool TameYouTube { get; init; }
     public DateTimeOffset CreatedAtUtc { get; init; }
 
     public static RuleDto From(Rule rule) => new()
@@ -40,6 +41,7 @@ internal sealed record RuleDto
         Windows = rule.Windows.Select(TimeWindowDto.From).ToArray(),
         BudgetMinutes = rule.BudgetMinutes,
         SafeSearch = rule.SafeSearch,
+        TameYouTube = rule.TameYouTube,
         CreatedAtUtc = rule.CreatedAtUtc
     };
 
@@ -51,7 +53,8 @@ internal sealed record RuleDto
         Windows.Select(w => w.ToWindow()),
         BudgetMinutes,
         SafeSearch,
-        CreatedAtUtc);
+        CreatedAtUtc,
+        TameYouTube);
 }
 
 internal sealed record TimeWindowDto

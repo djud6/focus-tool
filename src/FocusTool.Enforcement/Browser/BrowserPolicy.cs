@@ -2,18 +2,59 @@ namespace FocusTool.Enforcement.Browser;
 
 /// <summary>A browser the tool manages.</summary>
 /// <remarks>
-/// Edge only, by decision. On a Windows PC that is not joined to a domain or to
-/// Entra ID, neither Chrome nor Edge will force-install an extension from outside
-/// its store, and publishing was ruled out. So the extension is loaded from a
-/// folder, and enforcement makes removing it pointless rather than impossible:
-/// see <see cref="ExtensionLiveness"/>. Chrome is terminated like every other
-/// browser, because Edge is the one whose policy is managed.
+/// Edge and Chrome (planning-brief-v3.md). On a Windows PC that is not joined to a
+/// domain or to Entra ID, neither will force-install an extension from outside its
+/// store, and publishing was ruled out. So the extension is loaded from a folder in
+/// each, and enforcement makes removing it pointless rather than impossible: see
+/// <see cref="ExtensionLiveness"/>. Every other browser is terminated.
+///
+/// Both are Chromium, so the policies and the profile settings share a format; what
+/// differs is named here.
 /// </remarks>
-public sealed record ManagedBrowser(string Name, string PolicyRoot)
+/// <param name="Key">The name the extension reports itself under: <c>edge</c> or <c>chrome</c>.</param>
+/// <param name="ExecutableName">The browser process, which decides whether it is running.</param>
+/// <param name="UserDataPath">Its profile folder under a user's local application data.</param>
+/// <param name="PrivateModeValue">The policy that turns off its private windows.</param>
+/// <param name="AddProfileValue">The policy that stops new profiles being added.</param>
+/// <param name="ForcesBingSafeSearch">Whether it has a Bing safe-search policy. Chrome does not.</param>
+public sealed record ManagedBrowser(
+    string Name,
+    string Key,
+    string PolicyRoot,
+    string ExtensionsPage,
+    string ExecutableName,
+    string UserDataPath,
+    string PrivateModeValue,
+    string AddProfileValue,
+    bool ForcesBingSafeSearch)
 {
-    public static ManagedBrowser Edge { get; } = new("Edge", @"SOFTWARE\Policies\Microsoft\Edge");
+    public static ManagedBrowser Edge { get; } = new(
+        "Edge",
+        "edge",
+        @"SOFTWARE\Policies\Microsoft\Edge",
+        "edge://extensions",
+        "msedge.exe",
+        @"Microsoft\Edge\User Data",
+        "InPrivateModeAvailability",
+        "BrowserAddProfileEnabled",
+        ForcesBingSafeSearch: true);
 
-    public static IReadOnlyList<ManagedBrowser> All { get; } = [Edge];
+    public static ManagedBrowser Chrome { get; } = new(
+        "Chrome",
+        "chrome",
+        @"SOFTWARE\Policies\Google\Chrome",
+        "chrome://extensions",
+        "chrome.exe",
+        @"Google\Chrome\User Data",
+        "IncognitoModeAvailability",
+        "BrowserAddPersonEnabled",
+        ForcesBingSafeSearch: false);
+
+    public static IReadOnlyList<ManagedBrowser> All { get; } = [Edge, Chrome];
+
+    /// <summary>The browser an extension reported, or Edge when it named none, as older builds did not.</summary>
+    public static ManagedBrowser FromKey(string? key) =>
+        All.FirstOrDefault(b => string.Equals(b.Key, key, StringComparison.OrdinalIgnoreCase)) ?? Edge;
 }
 
 /// <summary>What the browser policy is built from on each cycle.</summary>
@@ -67,7 +108,7 @@ public static class BrowserPolicy
     /// <summary>Exceptions to URLBlocklist. Used only by the lockdown.</summary>
     public const string UrlAllowlistValue = "URLAllowlist";
 
-    /// <summary>The one page a locked-down browser can open: where the extension is put back.</summary>
+    /// <summary>Edge's extensions page, the one page a locked-down Edge can open.</summary>
     public const string ExtensionsPage = "edge://extensions";
 
     public const string DnsOverHttpsModeValue = "DnsOverHttpsMode";
@@ -77,16 +118,19 @@ public static class BrowserPolicy
     public const string FamilyDnsTemplate = "https://family.cloudflare-dns.com/dns-query";
 
     public const string InPrivateModeAvailabilityValue = "InPrivateModeAvailability";
+    public const string IncognitoModeAvailabilityValue = "IncognitoModeAvailability";
     public const string GuestModeValue = "BrowserGuestModeEnabled";
     public const string AddProfileValue = "BrowserAddProfileEnabled";
+    public const string AddPersonValue = "BrowserAddPersonEnabled";
 
     public const string ForceGoogleSafeSearchValue = "ForceGoogleSafeSearch";
     public const string ForceBingSafeSearchValue = "ForceBingSafeSearch";
     public const string ForceYouTubeRestrictValue = "ForceYouTubeRestrict";
 
     /// <summary>
-    /// Every value this tool writes, and therefore everything it removes when it
-    /// stops. Nothing else under the browser's policy root is touched.
+    /// Every value this tool writes to any browser, and therefore everything it removes
+    /// when it stops. Nothing else under a browser's policy root is touched. Clearing a
+    /// name one browser never had is harmless.
     /// </summary>
     public static IReadOnlyList<string> ManagedValueNames { get; } =
     [
@@ -95,44 +139,57 @@ public static class BrowserPolicy
         DnsOverHttpsModeValue,
         DnsOverHttpsTemplatesValue,
         InPrivateModeAvailabilityValue,
+        IncognitoModeAvailabilityValue,
         GuestModeValue,
         AddProfileValue,
+        AddPersonValue,
         ForceGoogleSafeSearchValue,
         ForceBingSafeSearchValue,
         ForceYouTubeRestrictValue
     ];
 
+    /// <summary>Edge's policy values. Kept for callers written before Chrome was managed.</summary>
+    public static IReadOnlyDictionary<string, PolicyValue> AllValues(BrowserPolicyInput input) =>
+        AllValues(ManagedBrowser.Edge, input);
+
     /// <summary>Every policy value for a browser, as name/data pairs ready to write.</summary>
-    public static IReadOnlyDictionary<string, PolicyValue> AllValues(BrowserPolicyInput input)
+    public static IReadOnlyDictionary<string, PolicyValue> AllValues(ManagedBrowser browser, BrowserPolicyInput input)
     {
+        ArgumentNullException.ThrowIfNull(browser);
         ArgumentNullException.ThrowIfNull(input);
 
         var lockdown = input.Presence == ExtensionPresence.Missing;
 
-        return new Dictionary<string, PolicyValue>(StringComparer.Ordinal)
+        var values = new Dictionary<string, PolicyValue>(StringComparer.Ordinal)
         {
             // Both lists are written every cycle, so leaving the lockdown is an active
             // change rather than a "*" left behind in the registry.
             [UrlBlocklistValue] = PolicyValue.List(
                 lockdown ? ["*"] : UrlBlocklist(input.PermanentPatterns, input.BlockedNowPatterns)),
-            [UrlAllowlistValue] = PolicyValue.List(lockdown ? [ExtensionsPage] : []),
+            [UrlAllowlistValue] = PolicyValue.List(lockdown ? [browser.ExtensionsPage] : []),
 
             [DnsOverHttpsModeValue] = PolicyValue.String("secure"),
             [DnsOverHttpsTemplatesValue] = PolicyValue.String(FamilyDnsTemplate),
 
-            // 1 is "InPrivate mode disabled".
-            [InPrivateModeAvailabilityValue] = PolicyValue.Dword(1),
+            // 1 is "private windows disabled", in both browsers' versions of the policy.
+            [browser.PrivateModeValue] = PolicyValue.Dword(1),
             [GuestModeValue] = PolicyValue.Dword(0),
-            [AddProfileValue] = PolicyValue.Dword(0),
+            [browser.AddProfileValue] = PolicyValue.Dword(0),
 
             // Written every cycle, including the zero, so turning safe search off is an
             // active change rather than a value left stale from an earlier window.
             [ForceGoogleSafeSearchValue] = PolicyValue.Dword(input.PinSafeSearch ? 1 : 0),
-            // Bing: 0 off, 2 strict.
-            [ForceBingSafeSearchValue] = PolicyValue.Dword(input.PinSafeSearch ? 2 : 0),
             // YouTube: 0 off, 1 moderate. Strict hides too much ordinary content.
             [ForceYouTubeRestrictValue] = PolicyValue.Dword(input.PinSafeSearch ? 1 : 0)
         };
+
+        // Bing: 0 off, 2 strict. Edge only; Chrome has no such policy.
+        if (browser.ForcesBingSafeSearch)
+        {
+            values[ForceBingSafeSearchValue] = PolicyValue.Dword(input.PinSafeSearch ? 2 : 0);
+        }
+
+        return values;
     }
 
     /// <summary>

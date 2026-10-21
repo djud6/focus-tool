@@ -6,18 +6,43 @@ using FocusTool.Api.Personal;
 using FocusTool.Core.Storage;
 using FocusTool.Enforcement.Storage;
 using FocusTool.Time;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = WebApplication.CreateBuilder(args);
+// The uninstaller's last step: take every browser policy value this tool wrote back
+// off, and nothing else, then exit. Uses the same list the service writes from, so
+// the two cannot drift apart.
+if (args.Contains("--revert-policy", StringComparer.OrdinalIgnoreCase))
+{
+    var registry = new FocusTool.Enforcement.Windows.WindowsPolicyRegistry();
+    foreach (var browser in FocusTool.Enforcement.Browser.ManagedBrowser.All)
+    {
+        registry.Clear(browser, FocusTool.Enforcement.Browser.BrowserPolicy.ManagedValueNames);
+        Console.WriteLine($"Removed Focus Tool's policy from {browser.Name}.");
+    }
 
-// The remote store's address and shared secret, written during deployment (see
-// remote/README.md). Read from ProgramData rather than the repository because it
-// holds the secret. Environment variables are re-applied afterwards so they still
-// win, which is how tests and one-off runs point the service somewhere else.
+    return;
+}
+
+var runningAsService = WindowsServiceHelpers.IsWindowsService();
+
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    // Windows starts a service in System32; its files are beside the executable.
+    ContentRootPath = runningAsService ? AppContext.BaseDirectory : null
+});
+
+builder.Host.UseWindowsService(options => options.ServiceName = "FocusToolSvc");
+
+// The installed service's settings, written by the installer. In ProgramData, which
+// only an administrator can change, rather than beside the executable. Environment
+// variables are re-applied afterwards so they still win, which is how the trial and
+// one-off runs set the mode.
 builder.Configuration.AddJsonFile(
     Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
         "FocusTool",
-        "remote.json"),
+        "service.json"),
     optional: true,
     reloadOnChange: false);
 builder.Configuration.AddEnvironmentVariables();
@@ -46,51 +71,39 @@ builder.Services.AddSingleton<IRuleStore>(services =>
 builder.Services.AddSingleton<IUnlockRequestStore>(_ => new SqliteUnlockRequestStore(database));
 
 builder.Services.AddSingleton(services => new ScheduleClock(services.GetRequiredService<ITrustedClock>()));
+builder.Services.AddSingleton<IScheduleClock>(services => services.GetRequiredService<ScheduleClock>());
 
 builder.Services.AddSingleton<ILockStore>(_ => new SqliteLockStore(database));
 
-// The uninstall wait: five days on the machine's own timer, so it counts offline.
+// The uninstall wait: one day on the machine's own timer, so it counts offline.
 builder.Services.AddSingleton<IUninstallStore>(_ => new SqliteUninstallStore(database));
 builder.Services.AddSingleton<UninstallService>();
 builder.Services.AddHostedService<UninstallTicker>();
 
-// Who decides when a seven-day wait is served. The remote store when configured,
-// because a countdown on this machine can be edited by the person it restrains.
-// Local otherwise, so the tool works before the Worker is deployed.
-var remoteUrl = builder.Configuration["FocusTool:Remote:BaseUrl"];
-var remoteSecret = builder.Configuration["FocusTool:Remote:Secret"];
-var remoteConfigured = !string.IsNullOrWhiteSpace(remoteUrl) && !string.IsNullOrWhiteSpace(remoteSecret);
+// Breaks: a fixed time with the non-permanent rules lifted, ending on its own.
+builder.Services.AddSingleton<IBreakStore>(_ => new SqliteBreakStore(database));
+builder.Services.AddSingleton<BreakService>();
+builder.Services.AddSingleton<FocusTool.Enforcement.IBreakGate>(services => services.GetRequiredService<BreakService>());
+builder.Services.AddHostedService<BreakTicker>();
 
-if (string.IsNullOrWhiteSpace(remoteUrl) != string.IsNullOrWhiteSpace(remoteSecret))
-{
-    // Half-configured is a mistake made at install time, not an outage. Quietly
-    // falling back to the local countdown would silently downgrade the one
-    // protection this configuration exists to turn on, so refuse to start instead.
-    throw new InvalidOperationException(
-        "The remote store is half-configured. Set both FocusTool:Remote:BaseUrl and "
-        + "FocusTool:Remote:Secret, or neither.");
-}
-
-if (remoteConfigured)
-{
-    builder.Services.AddSingleton<IUnlockAuthority>(services => new RemoteUnlockAuthority(
-        new Uri(remoteUrl!),
-        remoteSecret!,
-        // Overridable so verification runs against the live store use a throwaway
-        // device and never write test events into the real device's history.
-        builder.Configuration["FocusTool:Remote:DeviceId"] is { Length: >= 8 } overrideId
-            ? overrideId
-            : DeviceIdentity.LoadOrCreate(),
-        services.GetRequiredService<IUnlockRequestStore>()));
-}
-else
-{
-    builder.Services.AddSingleton<IUnlockAuthority>(services => new LocalUnlockAuthority(
-        services.GetRequiredService<IUnlockRequestStore>(),
-        services.GetRequiredService<ITrustedClock>()));
-}
+// Who decides when a rule change's wait is served: the next morning, measured on
+// this machine (planning-brief-v3.md). The remote store is retired; any
+// FocusTool:Remote settings left in place are ignored.
+builder.Services.AddSingleton<IUnlockWaitStore>(_ => new SqliteUnlockWaitStore(database));
+builder.Services.AddSingleton<MorningUnlockAuthority>();
+builder.Services.AddSingleton<IUnlockAuthority>(services => services.GetRequiredService<MorningUnlockAuthority>());
+builder.Services.AddHostedService<UnlockTicker>();
 builder.Services.AddSingleton<CommitmentLockService>();
-builder.Services.AddSingleton<RuleProposalService>();
+// The commitment lock is not passed in: brief v3 drops the blind code. With it,
+// a machine with no code set loosened instantly and a served wait opened a window
+// to loosen anything; without it, every loosening waits until the next morning.
+builder.Services.AddSingleton(services => new RuleProposalService(
+    services.GetRequiredService<IRuleStore>(),
+    services.GetRequiredService<IUnlockRequestStore>(),
+    services.GetRequiredService<ITrustedClock>(),
+    commitmentLock: null,
+    services.GetRequiredService<FocusTool.Contracts.Insight.IInsightSink>(),
+    services.GetRequiredService<IUnlockAuthority>()));
 
 builder.Services.AddHostedService<TrustedTimeTicker>();
 
@@ -118,7 +131,7 @@ builder.Services.AddSingleton<FocusTool.Enforcement.IBrowserClassifier, FocusToo
 builder.Services.AddSingleton(services =>
     new FocusTool.Enforcement.Browser.ExtensionLiveness(services.GetRequiredService<IMonotonicClock>()));
 builder.Services.AddSingleton<FocusTool.Enforcement.Browser.IExtensionInstallProbe,
-    FocusTool.Enforcement.Windows.EdgeProfileExtensionProbe>();
+    FocusTool.Enforcement.Windows.ChromiumProfileExtensionProbe>();
 
 builder.Services.AddSingleton(services => new FocusTool.Enforcement.EnforcementReconciler(
     services.GetRequiredService<FocusTool.Enforcement.IPolicyRegistry>(),
@@ -128,6 +141,22 @@ builder.Services.AddSingleton(services => new FocusTool.Enforcement.EnforcementR
     services.GetRequiredService<FocusTool.Enforcement.Browser.ExtensionLiveness>(),
     services.GetRequiredService<FocusTool.Enforcement.Browser.IExtensionInstallProbe>()));
 builder.Services.AddHostedService<FocusTool.Enforcement.Windows.EnforcementLoop>();
+
+// Light hardening (planning-brief-v3.md): as an installed service, every stop that is
+// not Windows shutting down leaves a mark. Not when run by hand or by the trial, where
+// stopping is the point.
+if (runningAsService)
+{
+    var stopReason = new ServiceStopReason();
+    builder.Services.AddSingleton(stopReason);
+    builder.Services.AddSingleton<IHostLifetime, RecordingServiceLifetime>();
+    builder.Services.AddHostedService(services => new ServiceRunRecorder(
+        Path.Combine(Path.GetDirectoryName(database.DatabasePath)!, "service-running"),
+        stopReason,
+        enforcementOptions.Mode == FocusTool.Enforcement.Windows.EnforcementMode.Enforce,
+        services.GetRequiredService<FocusTool.Contracts.Insight.IInsightSink>(),
+        services.GetRequiredService<IScheduleClock>()));
+}
 
 // --- Personal side. Separate databases, and no shared types with the above. ---
 
@@ -179,17 +208,6 @@ if (seeded > 0)
     app.Logger.LogInformation("Seeded {Count} permanent rule(s).", seeded);
 }
 
-if (remoteConfigured)
-{
-    app.Logger.LogInformation("Seven-day waits are measured by the remote store at {Url}.", remoteUrl);
-}
-else
-{
-    app.Logger.LogWarning(
-        "No remote store is configured, so seven-day waits are measured on this machine, where the "
-        + "countdown can be edited. Deploy the Worker in remote/ and set FocusTool:Remote:BaseUrl and "
-        + "FocusTool:Remote:Secret to close that.");
-}
 
 var token = ApiToken.LoadOrCreate(app.Logger);
 
@@ -218,6 +236,7 @@ app.Use(async (context, next) =>
 });
 
 app.MapEnforcementEndpoints();
+app.MapBreakEndpoints();
 app.MapPersonalEndpoints();
 app.MapInsightEndpoints();
 app.MapExtensionEndpoints();
@@ -244,30 +263,34 @@ internal sealed class TrustedClockAdapter : FocusTool.Personal.IPersonalClock
 }
 
 /// <summary>
-/// A stable, meaningless identifier for this installation, used by the remote store.
+/// The Windows service lifetime, telling a stop someone asked for apart from Windows
+/// shutting down, which only this hears.
 /// </summary>
-/// <remarks>
-/// Random rather than derived from the machine or the user, so the server learns
-/// nothing about who or what it is talking to. Kept beside the API token.
-/// </remarks>
-internal static class DeviceIdentity
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+internal sealed class RecordingServiceLifetime : WindowsServiceLifetime
 {
-    public static string LoadOrCreate()
+    private readonly ServiceStopReason _reason;
+
+    public RecordingServiceLifetime(
+        IHostEnvironment environment,
+        IHostApplicationLifetime applicationLifetime,
+        ILoggerFactory loggerFactory,
+        Microsoft.Extensions.Options.IOptions<HostOptions> optionsAccessor,
+        Microsoft.Extensions.Options.IOptions<WindowsServiceLifetimeOptions> windowsServiceOptionsAccessor,
+        ServiceStopReason reason)
+        : base(environment, applicationLifetime, loggerFactory, optionsAccessor, windowsServiceOptionsAccessor) =>
+        _reason = reason;
+
+    protected override void OnStop()
     {
-        var path = Path.Combine(Path.GetDirectoryName(EnforcementDatabase.DefaultPath)!, "device-id");
+        _reason.StopRequested();
+        base.OnStop();
+    }
 
-        if (File.Exists(path))
-        {
-            var existing = File.ReadAllText(path).Trim();
-            if (existing.Length >= 8) return existing;
-        }
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-
-        var id = Guid.NewGuid().ToString("N");
-        File.WriteAllText(path, id);
-
-        return id;
+    protected override void OnShutdown()
+    {
+        _reason.SystemShuttingDown();
+        base.OnShutdown();
     }
 }
 

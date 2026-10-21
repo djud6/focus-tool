@@ -37,17 +37,18 @@ public sealed class WindowsBrowserClassifier : IBrowserClassifier
 {
     private sealed record Family(string OriginalFileName, string PublisherContains, string AppPathsKey);
 
-    // The one family we manage. OriginalFileName is what the PE carries internally.
+    // The families we manage. OriginalFileName is what the PE carries internally.
     private static readonly Family[] Managed =
     [
-        new("msedge.exe", "Microsoft Corporation", "msedge.exe")
+        new("msedge.exe", "Microsoft Corporation", "msedge.exe"),
+        new("chrome.exe", "Google LLC", "chrome.exe")
     ];
 
     // Browser-class markers we never manage. Present so they are recognised as
     // browsers and terminated, rather than mistaken for ordinary applications.
     private static readonly string[] UnmanagedBrowserFiles =
     [
-        "chrome.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "browser.exe", "chromium.exe"
+        "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "browser.exe", "chromium.exe"
     ];
 
     public BrowserClass Classify(RunningProcess process)

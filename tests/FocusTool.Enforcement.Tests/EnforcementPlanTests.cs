@@ -128,6 +128,18 @@ public class EnforcementPlanTests
     }
 
     [Fact]
+    public void YouTubeIsTamedOnlyWhileItsWindowIsOpen()
+    {
+        static RuleSet Tamed(int start, int end) => new([
+            new Rule("yt", RuleKind.Website, "youtube.com", RuleTier.Scheduled,
+                [new TimeWindow(DayOfWeek.Wednesday, new TimeOnly(start, 0), new TimeOnly(end, 0))],
+                tameYouTube: true)]);
+
+        Assert.Equal(["youtube.com"], EnforcementPlan.For(Tamed(10, 14), WedNoon).TamedWebsites.ToArray());
+        Assert.Empty(EnforcementPlan.For(Tamed(18, 22), WedNoon).TamedWebsites);
+    }
+
+    [Fact]
     public void NextOpeningIsTheStartOfTheNextWindow()
     {
         var rules = new RuleSet([Scheduled("reddit.com", 18, 22)]);

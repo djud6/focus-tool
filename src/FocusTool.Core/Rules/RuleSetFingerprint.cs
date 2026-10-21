@@ -46,6 +46,9 @@ public static class RuleSetFingerprint
                 .Append(rule.SafeSearch ? '1' : '0').Append('')
                 .Append(rule.BudgetMinutes?.ToString() ?? "-").Append('');
 
+            // Only when on, so every fingerprint taken before taming existed is unchanged.
+            if (rule.TameYouTube) canonical.Append("tame").Append('');
+
             var windows = rule.Windows
                 .OrderBy(w => w.Day)
                 .ThenBy(w => w.Start)

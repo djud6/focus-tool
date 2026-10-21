@@ -24,8 +24,10 @@ is. In the library, breaks end on their own. The tool should do what the library
 It covers every setting, not only rules: blocks, windows, tiers, break length,
 escalation waits, and YouTube taming.
 
-"The next morning" means the first 06:00 local time that is also at least eight hours
-away on the machine's own timer, so a request at 05:50 does not land at 06:00.
+"The next morning" means 06:00 on tomorrow's date, so a request at 05:50 lands
+tomorrow rather than in ten minutes. At least six hours must also pass on the
+machine's own timer, the least that rule can give, so moving the clock forward to
+tomorrow morning does not finish it.
 Changing a pending loosening restarts it from the change.
 
 Replaces the seven-day wait throughout v2.
@@ -128,10 +130,26 @@ before.
 
 ---
 
-## Open
+## The blind code **[decided]**
 
-- **The blind code.** It existed to stop casual edits during a seven-day wait. With
-  loosening waiting only until the next morning, it may no longer earn its place.
+**Dropped.** It existed to stop casual edits during a seven-day wait, and it had two
+side effects that work against v3: a machine with no code set loosened instantly, and
+a served wait opened a window in which anything could be loosened at once. Now every
+loosening waits until the next morning, always. Setting rules up is unaffected,
+because adding rules is a tightening.
+
+## Hardening **[decided]**
+
+**Light.** One Windows service that Windows restarts if it stops, with every stop
+that was not a clean shutdown recorded to the Insight Log, and the one-day uninstall.
+No second watchdog service, no Safe Mode registration, no repair task, and no hosts
+file or firewall backstop: with breaks as the valve and a one-day uninstall, the cost
+of getting around the tool needs to be deliberate and visible, not heroic. The adult
+list keeps three independent layers without the hosts file: the extension, the
+browser's own blocklist, and the family DNS resolver.
+
+Stopping the service does not unblock anything by itself. The browser policy stays in
+the registry and the extension keeps its last rules; only schedules stop moving.
 
 ## Later
 
