@@ -6,36 +6,41 @@ tasks, a standalone pomodoro timer, a calendar, and a follow-through log.
 **The blocker is scaffolding, not the point.** The goal is finishing what gets
 planned, and eventually needing less restriction to do it. The Insight Log is
 the module that decides whether this project succeeded. See
-[docs/planning-brief-v2.md](docs/planning-brief-v2.md) for the full rationale
-and every decision taken during planning.
+[docs/planning-brief-v2.md](docs/planning-brief-v2.md) for the full rationale,
+and [docs/planning-brief-v3.md](docs/planning-brief-v3.md) for what replaced
+parts of it: breaks, next-morning waits, a one-day uninstall, and Chrome.
 
 ---
 
 ## Status
 
-Everything that needs no privileges is built and served by the local API: rules,
-trusted time, the commitment lock, tasks, pomodoro, calendar, and the Insight Log.
-Nothing is enforced yet. Enforcement, persistence and the uninstaller need the
-test virtual machine, and the remote state store needs a Cloudflare sign-in.
+Everything except the hardening is built, tested, and served by the local API.
+Enforcement runs, and can be tried on a machine in daily use with the reversible
+trial in [docs/trial-on-this-pc.md](docs/trial-on-this-pc.md). What is left makes
+it hard to remove: the watchdog, the hosts and firewall backstop, and the
+uninstaller's user path. The remaining work and who is doing it is in
+[docs/work-split.md](docs/work-split.md).
 
 | Module | State |
 | --- | --- |
-| 0. API contract | Frozen, and now served. OpenAPI plus generated TypeScript types in [contracts/](contracts/) |
-| 0. Local API | Running. Rules, classify, proposal, unlock requests, and status, on loopback with a bearer token |
+| 0. API contract | Served. OpenAPI plus generated TypeScript types in [contracts/](contracts/) |
+| 0. Local API | Running on loopback with a bearer token |
 | 0. Separation guard | Done. Banned symbols, architecture tests, and a test that proves a violation fails the build |
-| 1. Rule Engine & Store | Done. Domain model, change classifier, and SQLite store with append-only revisions |
-| 2. Trusted Time | Done. Agreement, monotonic clock, countdown accounting, and network sources. Verified live |
-| 3. Remote State Store | Deployed to Cloudflare and verified live end to end |
-| 4. Browser Enforcement | Decision logic and policy generation done and tested. Registry adapter and VM check pending |
-| 5. App Enforcement | Reconciler logic done and tested. Process and classifier adapters and VM check pending |
-| 6. Commitment Lock | Done. Blind code, uniform-time checks, and the edit window that serving a wait opens |
-| 7. Persistence Layer | Restart governor and install descriptors done and tested. Watchdog P/Invoke and VM check pending |
-| 8. Custom Uninstaller | Install/uninstall scripts done. Wait-gated user path pending |
-| 9. Daily Task List | Done. Domain, storage, and endpoints |
+| 1. Rule Engine & Store | Done. Loosening waits until the next morning and then applies on its own |
+| 2. Trusted Time | Done. Now tops up waits rather than gating them |
+| 3. Remote State Store | Retired by brief v3. The service no longer uses it |
+| 4. Browser Enforcement | Done for Edge and Chrome, checked read-only on this laptop. Block page and YouTube taming in the extension |
+| 5. App Enforcement | Done. Firefox and other browsers closed; hosts and firewall backstop pending |
+| 6. Commitment Lock | Done. Whether the blind code stays is open in brief v3 |
+| 7. Persistence Layer | Restart governor and install descriptors done. Watchdog executables pending |
+| 8. Custom Uninstaller | Install/uninstall scripts done; the wait is one day. User path pending |
+| 9. Daily Task List | Done |
 | 10. Pomodoro Timer | Done. Standalone, and incapable of touching the blocker |
 | 11. Calendar View | Done. Local events only |
-| 12. Daily Dashboard | Not started. Composed from the endpoints above |
-| 13. Insight Log | Done. Event recording, daily figures, and both trend lines |
+| 12. Daily Dashboard | The NOW screen |
+| 13. Insight Log | Done. Blocked visits and breaks now recorded |
+| Breaks | Done. A fixed time off that ends on its own, with waits that grow with use |
+| Desktop UI | All screens built; Tauri shell and design pass in progress |
 
 ---
 
@@ -45,7 +50,7 @@ test virtual machine, and the remote state store needs a Cloudflare sign-in.
 | --- | --- |
 | Enforcement, service, watchdog, uninstaller, local API | C# / .NET |
 | Desktop UI | React + TypeScript in a Tauri shell |
-| Browser extension | TypeScript, Edge only, loaded from a folder |
+| Browser extension | TypeScript, Edge and Chrome, loaded from a folder |
 | Tests | xUnit |
 
 ---
@@ -97,28 +102,18 @@ having no endpoint that can loosen a restriction rather than from the token.
 To point it at a scratch database instead of the real one, set
 `FocusTool__DatabasePath`.
 
-### Measuring waits remotely
+### How waits are measured
 
-Without further configuration, seven-day waits are measured on this machine,
-where the countdown can be edited, and the service logs a warning saying so.
-Once the Worker in [remote/](remote/) is deployed, set both of these and the
-server decides instead:
-
-```powershell
-$env:FocusTool__Remote__BaseUrl = "https://focus-tool-remote.<your-subdomain>.workers.dev"
-$env:FocusTool__Remote__Secret  = "<the same API_SECRET given to the Worker>"
-```
-
-Setting only one of them stops the service from starting. That is deliberate:
-a half-finished configuration silently falling back to the local countdown
-would quietly disable the protection it was meant to switch on.
-
-If the Worker cannot be reached, waits pause and restrictions stay on.
+Every wait runs on this machine: loosening a rule lands at 06:00 the next
+morning, uninstalling takes a day, and a break's wait is minutes. Each is also
+measured on the machine's own timer, which counts through sleep and cannot be
+set, so moving the clock forward does not finish one. The remote store in
+[remote/](remote/) is retired; `FocusTool:Remote` settings are ignored.
 
 ## Checking the clock
 
-The seven-day wait is only as good as the clock behind it, so there is a
-diagnostic that shows whether this machine can reach agreement on the time.
+Trusted time tops up waits across shutdowns, so there is a diagnostic that
+shows whether this machine can reach agreement on the time.
 
 ```powershell
 dotnet run --project src/FocusTool.TimeCheck
@@ -139,7 +134,9 @@ project builds a service that is deliberately hard to uninstall, containing a
 permanent rule tier with no removal path by design. A bad pattern tested on the
 host machine is not an inconvenience, it is a permanent block on a machine you
 depend on. Windows 11 Pro includes Hyper-V at no cost. Install on the host only
-once a build is trusted.
+once a build is trusted. The one exception is the trial in
+[docs/trial-on-this-pc.md](docs/trial-on-this-pc.md), which installs nothing,
+undoes itself when it stops, and lets go on its own after a set time.
 
 **Nothing secret is ever committed.** No code, no code hash, no local
 enforcement state, no request timestamps. The `.gitignore` covers the known
@@ -154,12 +151,14 @@ docs/          Planning briefs and the backend implementation plan.
 contracts/     OpenAPI contract and the TypeScript types generated from it.
 src/           C# projects: core logic, enforcement, personal data, service.
 tests/         xUnit test projects, including the architecture guards.
-extension/     Edge extension: adult list, Reddit filter, schedules, safe search, heartbeat.
-ui/            React + Tauri desktop UI. Not yet created.
+extension/     Edge and Chrome extension: adult list, Reddit filter, schedules, block page,
+               YouTube taming, safe search, check-in.
+ui/            React + Tauri desktop UI.
 ```
 
-`docs/planning-brief-v2.md` is the current specification and records every
-decision with its reasoning. `docs/backend-implementation-plan.md` is the build
+`docs/planning-brief-v2.md` is the specification and records every decision
+with its reasoning; `docs/planning-brief-v3.md` replaces parts of it and wins
+where they differ. `docs/backend-implementation-plan.md` is the build
 order derived from it.
 
 ---

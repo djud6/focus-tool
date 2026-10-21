@@ -22,7 +22,12 @@ the test VM actually running.
 | Restart governor, install descriptors, install/uninstall scripts | Done |
 | Browser extension: rules, apply, heartbeat | Built and tested; `/ext` endpoints verified against the running service |
 
-Test totals: 229 .NET, 12 extension, 21 Worker.
+Since brief v3, also done and tested: breaks, next-morning waits that apply on their
+own, the one-day uninstall wait, Chrome managed like Edge, the block page's
+endpoints and redirect, recording blocked visits, and YouTube taming. The remote
+store is retired.
+
+Test totals: 348 .NET, 65 extension, 21 Worker (the Worker is no longer used).
 
 ## Remaining, and why each needs the VM
 
@@ -30,8 +35,8 @@ Each of these changes system state or needs a browser, so it is verified in the
 disposable VM (see `tools/vm/`), never on the laptop first.
 
 1. **Enforcement enabled, for real.** Turn on `FocusTool:Enforcement:Enabled` in the
-   VM and confirm a blocked site fails to load in Edge within five seconds, Chrome and
-   Firefox are closed on launch,
+   VM and confirm a blocked site fails to load in Edge and Chrome within five seconds,
+   Firefox is closed on launch,
    a deleted policy key returns within one cycle, and it all holds after a reboot. The
    logic is tested; this proves the registry writes and process kills land.
 
@@ -52,7 +57,7 @@ disposable VM (see `tools/vm/`), never on the laptop first.
 4. **Hosts-file and firewall backstop.** The coarse fallback for the permanent tier.
    Writes to a system file, so VM first.
 
-5. **Custom uninstaller, user path.** The wait is built: five days on the machine's
+5. **Custom uninstaller, user path.** The wait is built: one day on the machine's
    own timer, requested and cancelled from LOCK. The uninstaller that runs only once it
    is served is still to build.
 
