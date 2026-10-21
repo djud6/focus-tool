@@ -20,7 +20,7 @@ import {
 import { Chip, Empty, Panel, Row } from "../components";
 import { today } from "../time";
 
-export function Now() {
+export function Now({ onTakeBreak }: { onTakeBreak: () => void }) {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [plan, setPlan] = useState<EnforcementView | null>(null);
   const [requests, setRequests] = useState<UnlockRequest[] | null>(null);
@@ -71,7 +71,7 @@ export function Now() {
     <div className="screen-split">
       <Panel
         title="Today — tasks"
-        aside={tasks ? <Chip>{`${done} of ${tasks.length}`}</Chip> : undefined}
+        aside={<><button type="button" onClick={onTakeBreak}>Take a break</button>{tasks ? <Chip>{`${done} of ${tasks.length}`}</Chip> : null}</>}
       >
         {tasks === null ? (
           <Empty>Loading</Empty>

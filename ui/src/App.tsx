@@ -8,6 +8,7 @@ import { Rules } from "./screens/Rules";
 import { Timer } from "./screens/Timer";
 import { Calendar } from "./screens/Calendar";
 import { Insight } from "./screens/Insight";
+import { Breaks } from "./screens/Breaks";
 
 export default function App() {
   const [status, setStatus] = useState<Status | null>(null);
@@ -45,13 +46,15 @@ export default function App() {
         {offline ? (
           <Disconnected detail={offline} />
         ) : screen === "now" ? (
-          <Now />
-        ) : screen === "rules" ? (
-          <Rules />
+          <Now onTakeBreak={() => setScreen("breaks")} />
+        ) : (screen === "rules" || screen === "new rule") ? (
+          <Rules editorOnly={screen === "new rule"} />
         ) : screen === "timer" ? (
           <Timer />
         ) : screen === "calendar" ? (
           <Calendar />
+        ) : screen === "breaks" ? (
+          <Breaks />
         ) : screen === "insight" ? (
           <Insight />
         ) : (

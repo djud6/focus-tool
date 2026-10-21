@@ -114,3 +114,14 @@ _Append requests for the other side here, with the date._
   may show Edge's "blocked by your organization" page before the extension redirects.
   Build the redirect anyway; if the live trial shows the policy page wins, Claude will
   narrow the policy list to the permanent tier. Tell me what you see.
+
+- 2026-10-20 (Codex recovery checkpoint): Resolved the interrupted backend merge,
+  retaining both notes above. Breaks UI is now wired to `/breaks`, including request,
+  wait cancellation, ending early, planned booking/cancellation and settings. Vite
+  and the authenticated Tauri bridge support these routes. Preserved `tameYouTube`
+  on rule proposals. UI build and 3 UI tests pass; 57 extension tests and the .NET
+  suite pass. Lint has four React warnings. Rust is not installed, so the desktop
+  shell has not been compiled. Remaining frontend work: block-page assets and
+  integration with the backend-owned extension build/redirect paths, a YouTube
+  taming editor control, and a visual comparison against the reference on every
+  screen. The breaks backend is still pending; do not claim a live trial passed.

@@ -51,7 +51,7 @@ export function Chip({
 
 /**
  * A tabular-digit box. One component at two sizes: the pomodoro timer and the
- * seven-day countdown are the same thing, which is why they look the same.
+ * request countdown are the same thing, which is why they look the same.
  * `paused` turns the digits amber, which is the whole point of having it.
  */
 export function Digit({
@@ -105,24 +105,11 @@ export function Disconnected({ detail }: { detail?: string }) {
   return (
     <Panel title="Service unreachable" aside={<Chip tone="stop">Offline</Chip>}>
       <p className="prose" style={{ margin: "0 0 12px" }}>
-        {detail ?? "Nothing is being enforced and no data can be read while the service is down."}
+        {detail ?? "The service cannot be reached. Its current enforcement state is unknown."}
       </p>
       <p className="prose" style={{ margin: 0, color: "var(--text-3)" }}>
-        Start it with:
+        Check that the background service is available. This window will reconnect automatically.
       </p>
-      <pre
-        style={{
-          margin: "8px 0 0",
-          padding: "10px 12px",
-          border: "1px solid var(--line-3)",
-          background: "var(--bg-0)",
-          color: "var(--text-0)",
-          fontSize: 11.5,
-          overflowX: "auto",
-        }}
-      >
-        dotnet run --project src/FocusTool.Service
-      </pre>
     </Panel>
   );
 }

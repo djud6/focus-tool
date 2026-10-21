@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+﻿# Follow-Through desktop UI
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Run `npm install`, then `npm run dev` in this directory. Vite listens on
+http://localhost:5174. Start the local service separately with
+`dotnet run --project src/FocusTool.Service` from the repository root.
+The dev proxy reads the bearer token from `C:\ProgramData\FocusTool\api-token`;
+credentials stay outside the browser.
 
-Currently, two official plugins are available:
+`npm run build` checks TypeScript and builds the web assets. `npm run lint`
+checks the source. `npm test` runs UI tests.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+For the desktop shell, install Rust and the Windows Tauri build prerequisites,
+then run `npm run desktop` or `npm run desktop:build`. The Rust bridge sends
+requests only to the local service and reads its token itself. Closing the UI
+has no effect on enforcement.
 
-## React Compiler
+The Breaks screen uses the new `/breaks` contract, including planned breaks and
+settings. Until the backend implements those endpoints it shows an unavailable
+message. Countdown displays are informational; the service decides when a break
+starts and ends. The pomodoro timer remains independent.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+After backend contract changes, run `npm run api:generate` to regenerate
+`src/api-types.ts` from `../contracts/openapi.yaml`.

@@ -13,6 +13,17 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 
 type S = components["schemas"];
 
+export type BreakStatus = S["BreakStatus"];
+export type BreakSettings = S["BreakSettings"];
+export type PlannedBreak = S["PlannedBreak"];
+export const getBreaks = () => call<BreakStatus>("/breaks");
+export const requestBreak = (body: S["BreakRequest"]) => call<BreakStatus>("/breaks", json(body));
+export const cancelBreak = () => call<void>("/breaks/current", { method: "DELETE" });
+export const getPlannedBreaks = () => call<PlannedBreak[]>("/breaks/planned");
+export const planBreak = (body: S["PlannedBreakInput"]) => call<PlannedBreak>("/breaks/planned", json(body));
+export const cancelPlannedBreak = (id: string) => call<void>(`/breaks/planned/${encodeURIComponent(id)}`, { method: "DELETE" });
+export const saveBreakSettings = (body: BreakSettings) => call<S["BreakSettingsResult"]>("/breaks/settings", { method: "PUT", body: JSON.stringify(body) });
+
 export type Status = S["Status"];
 export type Rule = S["Rule"];
 export type RuleSetSnapshot = S["RuleSetSnapshot"];

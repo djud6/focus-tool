@@ -1,18 +1,4 @@
-/**
- * LOCK — the pending request and its seven day wait.
- *
- * This is the screen where the design had to change, and the change is not
- * cosmetic.
- *
- * The wait is measured by the remote store, on its clock, from the moment the
- * request was opened. Being offline does not stop it: time passes on the server
- * regardless of whether this machine can see it.
- *
- * So this screen never animates a countdown on the local clock. It shows the last
- * figure the server confirmed. When that figure cannot be refreshed the digits go
- * amber and the panel says the wait is still running but this reading is stale,
- * which is the truth, rather than implying the clock stopped.
- */
+/** LOCK ? service-confirmed waits on the machine?s own timer. */
 import { useEffect, useState } from "react";
 import {
   abandonRequest,
@@ -58,7 +44,7 @@ export function Lock() {
         <Panel title="Pending edit window request" footnote="Tightening never needs one">
           <Empty>No pending request</Empty>
           <p className="prose" style={{ margin: "10px 0 0", textAlign: "center" }}>
-            A change that loosens a restriction opens one of these and starts the seven days.
+            A change that loosens a restriction opens one of these and waits until the next morning: the first 06:00 local time at least eight hours away.
           </p>
         </Panel>
       ) : (
@@ -87,7 +73,7 @@ export function Lock() {
           <p className="prose" style={{ margin: "12px 0 0" }}>
             {lock?.codeIsSet
               ? "The code is typed blind and is not recoverable. Time is the way out, not the code."
-              : "Nothing is locked until a code is set. Configure your rules first, then lock."}
+              : "No commitment code is set. Tightening is instant; loosening waits until the next morning."}
           </p>
         </Panel>
 
@@ -133,8 +119,8 @@ function PendingRequest({
       }
       footnote={
         running
-          ? "Editing the request restarts the seven days"
-          : "The wait is still running on the server. This figure is the last one confirmed"
+          ? "Editing the request rewaits until the next morning: the first 06:00 local time at least eight hours away"
+          : "The service has not confirmed a current countdown"
       }
     >
       <div className="digits" style={{ marginBottom: 14 }}>
@@ -153,7 +139,7 @@ function PendingRequest({
       </Row>
       {!running ? (
         <Row k="THE WAIT">
-          <span style={{ color: "var(--ok)" }}>Still running on the server</span>
+          <span style={{ color: "var(--ok)" }}>Last service reading</span>
         </Row>
       ) : null}
 
@@ -226,20 +212,20 @@ function Uninstall({ status, onChanged }: { status: UninstallStatus | null; onCh
 
   if (status.state === "none") {
     return (
-      <Panel title="Uninstall" footnote="Five days. Counts offline. Cancel any time">
+      <Panel title="Uninstall" footnote="One day. Counts offline. Cancel any time">
         <p className="prose" style={{ margin: 0 }}>
           Uninstalling removes everything at once: every rule and schedule, the permanent adult
-          blocks, the browser extension and the background service. So it waits five days first.
+          blocks, the browser extension and the background service. So it waits one day first.
         </p>
         <p className="prose" style={{ margin: "10px 0 0", color: "var(--text-3)" }}>
           The wait counts with or without internet. Changing the computer's clock does not shorten
-          it. Time the computer is switched off is added once it is back online.
+          it. The service measures elapsed time on this computer.
         </p>
 
         {confirming ? (
           <div className="cluster" style={{ marginTop: 12 }}>
             <button type="button" className="btn danger" disabled={busy} onClick={() => void act(requestUninstall)}>
-              Start the five days
+              Start the one day
             </button>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => setConfirming(false)}>
               Keep everything
@@ -270,14 +256,14 @@ function Uninstall({ status, onChanged }: { status: UninstallStatus | null; onCh
       }
       footnote={
         ready
-          ? "Lapses if not used, and a new request starts five days again"
+          ? "Lapses if not used, and a new request starts one day again"
           : "Counting on this computer, online or not"
       }
     >
       {ready ? (
         <>
           <p className="prose" style={{ margin: "0 0 12px", color: "var(--text-0)" }}>
-            The five days are served. The uninstall is available for:
+            The one-day wait is served. The uninstall is available for:
           </p>
           <div className="digits" style={{ marginBottom: 14 }}>
             <Digit value={lapse.hours} unit="HOURS" />

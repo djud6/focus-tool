@@ -46,7 +46,7 @@ const TIER_TONE: Record<string, "on" | "stop" | "closed"> = {
   permanent: "closed",
 };
 
-export function Rules() {
+export function Rules({ editorOnly = false }: { editorOnly?: boolean }) {
   const [snapshot, setSnapshot] = useState<RuleSetSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,12 +69,12 @@ export function Rules() {
             <span style={{ color: "var(--ok)" }}>Instant, free</span>
           </Row>
           <Row k="LOOSEN">
-            <span style={{ color: "var(--amber)" }}>Request, then seven days</span>
+            <span style={{ color: "var(--amber)" }}>Next morning</span>
           </Row>
         </div>
       </Panel>
 
-      <Panel
+      {!editorOnly && <Panel
         title="Rules"
         aside={snapshot ? <Chip>{`${snapshot.rules.length}`}</Chip> : undefined}
       >
@@ -128,7 +128,7 @@ export function Rules() {
             </table>
           </div>
         )}
-      </Panel>
+      </Panel>}
 
       {snapshot ? (
         <RuleEditor
@@ -195,7 +195,7 @@ function RuleEditor({
 
   // An existing rule for the same target is replaced rather than duplicated, so
   // this editor also changes a schedule. The preview then says whether the new
-  // hours are tighter (instant) or looser (the seven-day wait).
+  // hours are tighter (instant) or looser (the next morning).
   const existing = snapshot.rules.find((rule) => rule.pattern.toLowerCase() === trimmed) ?? null;
 
   const scheduleProblem = useMemo(() => {
@@ -222,6 +222,7 @@ function RuleEditor({
       tier,
       windows,
       safeSearch: existing?.safeSearch ?? false,
+      tameYouTube: existing?.tameYouTube ?? false,
       budgetMinutes: existing?.budgetMinutes ?? null,
       createdAtUtc: existing?.createdAtUtc ?? new Date().toISOString(),
     };
@@ -465,7 +466,7 @@ function RuleEditor({
             )}
             {preview.requiresWait ? (
               <p className="prose" style={{ margin: "9px 0 0", color: "var(--amber)" }}>
-                This starts a {preview.waitDays ?? 7} day wait. Editing the request later restarts it.
+                This takes effect at the first 06:00 local time at least eight hours away. Editing the request restarts the wait.
               </p>
             ) : null}
           </div>

@@ -12,7 +12,8 @@ struct ServiceResponse {
 // receives the token or gets an arbitrary HTTP/file-access command.
 #[tauri::command]
 async fn service_request(path: String, method: String, body: Option<String>) -> Result<ServiceResponse, String> {
-    if !(path.starts_with("/api/") || path.starts_with("/ext/"))
+    let is_breaks = path == "/breaks" || path.starts_with("/breaks/");
+    if !(path.starts_with("/api/") || path.starts_with("/ext/") || is_breaks)
         || path.contains(['\\', '#', '\r', '\n'])
         || path.split('?').next().unwrap_or("").split('/').any(|part| part == ".." || part.contains('%'))
     {
@@ -33,7 +34,7 @@ async fn service_request(path: String, method: String, body: Option<String>) -> 
         .build().map_err(|_| "Could not create service client.")?;
     let mut request = client.request(method, format!("http://127.0.0.1:47810{path}"))
         .header("Content-Type", "application/json");
-    if path.starts_with("/api/") {
+    if path.starts_with("/api/") || is_breaks {
         let token = std::fs::read_to_string(r"C:\ProgramData\FocusTool\api-token")
             .map_err(|_| "Could not read the Focus Tool service token.")?;
         request = request.bearer_auth(token.trim());
