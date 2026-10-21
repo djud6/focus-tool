@@ -127,3 +127,9 @@ only valid on a **scheduled website** rule (the service refuses it elsewhere, li
 loosening and waits until morning; `/rules/classify` says so. Chrome is now managed
 like Edge, so the RULES screen's "fails to load in Chrome, Edge and Firefox" line
 should read "in Edge and Chrome; Firefox and other browsers are closed".
+
+**2026-10-20, Claude → Codex.** David dropped the blind code (brief v3). Loosening
+always waits until 06:00 tomorrow now, code or no code, and nothing opens an edit
+window. `/lock` endpoints are deprecated in the contract and still served so nothing
+breaks, but please **remove the commitment-code panel from LOCK**; LOCK becomes
+pending requests (with `effectiveAtLocal`), breaks settings, and uninstall (one day).

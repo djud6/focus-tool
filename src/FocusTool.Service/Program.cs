@@ -69,11 +69,14 @@ builder.Services.AddSingleton<MorningUnlockAuthority>();
 builder.Services.AddSingleton<IUnlockAuthority>(services => services.GetRequiredService<MorningUnlockAuthority>());
 builder.Services.AddHostedService<UnlockTicker>();
 builder.Services.AddSingleton<CommitmentLockService>();
+// The commitment lock is not passed in: brief v3 drops the blind code. With it,
+// a machine with no code set loosened instantly and a served wait opened a window
+// to loosen anything; without it, every loosening waits until the next morning.
 builder.Services.AddSingleton(services => new RuleProposalService(
     services.GetRequiredService<IRuleStore>(),
     services.GetRequiredService<IUnlockRequestStore>(),
     services.GetRequiredService<ITrustedClock>(),
-    services.GetRequiredService<CommitmentLockService>(),
+    commitmentLock: null,
     services.GetRequiredService<FocusTool.Contracts.Insight.IInsightSink>(),
     services.GetRequiredService<IUnlockAuthority>()));
 

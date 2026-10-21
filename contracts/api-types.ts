@@ -340,7 +340,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Whether a commitment code is set and whether rules are locked */
+        /**
+         * Whether a commitment code is set and whether rules are locked
+         * @deprecated
+         */
         get: {
             parameters: {
                 query?: never;
@@ -364,6 +367,7 @@ export interface paths {
         put?: never;
         /**
          * Set a new blind code
+         * @deprecated
          * @description Only permitted while an edit window is open. The code is hashed and the
          *     plaintext is discarded. It is never stored, never logged, and cannot be
          *     recovered, which is the intended design: time is the unlock path, not the
@@ -420,6 +424,7 @@ export interface paths {
         put?: never;
         /**
          * Submit a code
+         * @deprecated
          * @description Always returns after a fixed delay regardless of outcome, so response
          *     time reveals nothing, including whether a code is set at all.
          *
