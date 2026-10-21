@@ -22,7 +22,7 @@ info:
 
     - a proposal that permits strictly less is applied immediately,
     - a proposal that permits anything new becomes a pending request with a
-      seven-day wait,
+      wait until the next morning,
     - a proposal touching the permanent tier is rejected outright.
 
     The UI cannot bypass this by calling a different endpoint, because no such
@@ -60,6 +60,10 @@ tags:
   - name: Calendar
   - name: Insight
     description: The scoreboard. Read-only, and the only place the two sides meet.
+  - name: Breaks
+    description: |
+      A fixed time with scheduled and blocked rules lifted, which ends on its own.
+      The permanent tier is never lifted. See planning-brief-v3.md.
   - name: Extension
     description: |
       For the browser extension, served at the root rather than under `/api`, and
@@ -101,7 +105,7 @@ paths:
         Classifies a proposed rule set and returns the verdict and its reasons
         without applying anything or creating a request.
 
-        This exists so the UI can tell you "this takes seven days" *before* you
+        This exists so the UI can tell you "this applies tomorrow morning" *before* you
         commit to it, rather than after. Nothing is recorded, so opening an edit
         form and closing it again has no effect on any countdown.
       requestBody:
@@ -126,7 +130,7 @@ paths:
 
         Submitting a proposal identical to a pending request does nothing.
         Submitting a *different* proposal while a request is pending resets that
-        request's countdown to seven days. The comparison is made against the
+        request's wait, so it applies the morning after the change. The comparison is made against the
         canonical form of the rules, not the shape of the submitted document, so
         reformatting is not an edit.
       requestBody:
@@ -144,7 +148,7 @@ paths:
         "202":
           description: |
             Accepted as a pending request. The proposal permitted something new,
-            so it waits seven days.
+            so it waits until the next morning.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ProposalPending" }
@@ -293,7 +297,7 @@ paths:
       tags: [Lock]
       summary: Request an uninstall, starting the five-day wait
       description: |
-        Uninstalling removes every rule and block at once, so it waits five days
+        Uninstalling removes every rule and block at once, so it waits one day
         like any other loosening. The wait runs on this machine's own timer:
         it counts with no internet, and moving the system clock does not
         shorten it. Shut-down time is credited once trusted time is available.
@@ -521,6 +525,125 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/InsightTrends" }
 
+  /breaks:
+    get:
+      tags: [Breaks]
+      summary: Where breaks stand, and what one would cost right now
+      description: |
+        `nextWaitMinutes` is what asking now would cost, so the UI can say so before
+        anyone commits, the same way `/rules/classify` does for rules.
+      responses:
+        "200":
+          description: The current state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BreakStatus" }
+    post:
+      tags: [Breaks]
+      summary: Ask for a break
+      description: |
+        Starts the wait, or the break itself when the wait is zero. Only allowed
+        while no break is waiting or running: extending a break is asking for a new
+        one once it ends, and pays the next wait.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BreakRequest" }
+      responses:
+        "200":
+          description: The new state, `waiting` or `active`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BreakStatus" }
+        "400":
+          description: No reason, or a length longer than the setting
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "409":
+          description: A break is already waiting or running
+
+  /breaks/current:
+    delete:
+      tags: [Breaks]
+      summary: Cancel the wait, or end the break early
+      description: Always allowed and immediate, because both only put rules back.
+      responses:
+        "204": { description: Cancelled or ended, or there was nothing to cancel }
+
+  /breaks/planned:
+    get:
+      tags: [Breaks]
+      summary: Planned breaks still to come or running
+      responses:
+        "200":
+          description: Soonest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlannedBreak" }
+    post:
+      tags: [Breaks]
+      summary: Book a planned break
+      description: |
+        Free and not counted toward the wait, because booking ahead is itself the
+        wait: a planned break may start no earlier than `earliestPlannedStartLocal`
+        on `/breaks`, which is the next morning. Up to a whole day.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlannedBreakInput" }
+      responses:
+        "201":
+          description: Booked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlannedBreak" }
+        "400":
+          description: Ends before it starts, longer than a day, or starts too soon
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /breaks/planned/{breakId}:
+    parameters:
+      - { name: breakId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      tags: [Breaks]
+      summary: Cancel a planned break, or end one that is running
+      responses:
+        "204": { description: Cancelled }
+        "404": { description: No such planned break }
+
+  /breaks/settings:
+    put:
+      tags: [Breaks]
+      summary: Change break length and the wait table
+      description: |
+        A change that is stricter everywhere applies at once: a shorter or equal
+        length and every wait equal or longer. Anything else waits until the next
+        morning, as `pendingSettings` on `/breaks`. A new change replaces a pending
+        one and starts its own wait.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BreakSettings" }
+      responses:
+        "200":
+          description: Applied, or pending until the next morning
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BreakSettingsResult" }
+        "400":
+          description: Out of range
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
   /ext/blocked:
     servers:
       - url: http://127.0.0.1:47810
@@ -590,7 +713,8 @@ components:
       enum: [scheduled, blocked, permanent]
       description: |
         Ordered by strictness. `scheduled` permits a target inside its windows.
-        `blocked` permits nothing and can be removed through the seven-day wait.
+        `blocked` permits nothing and can be removed by a change that waits until
+        the next morning.
         `permanent` permits nothing and has no removal path at all.
 
         `permanent` is never assignable through this API. It is seeded by the
@@ -639,6 +763,14 @@ components:
             Whether to pin safe search while this rule's window is open. Follows
             the window rather than being pinned on at all times, so ordinary
             searches outside the window are not filtered.
+        tameYouTube:
+          type: boolean
+          default: false
+          description: |
+            Inside this rule's window, hide YouTube's recommendations, end screens
+            and Shorts, and turn off autoplay. Meaningful only on a rule whose
+            pattern covers YouTube. Turning it on applies at once; turning it off
+            is a loosening. Not applied during a break.
         budgetMinutes:
           type: [integer, "null"]
           minimum: 1
@@ -712,7 +844,14 @@ components:
         requiresWait: { type: boolean }
         waitDays:
           type: [integer, "null"]
-          description: Seven when a wait is required, otherwise null.
+          deprecated: true
+          description: Replaced by `effectiveAtLocal` in brief v3. Always null.
+        effectiveAtLocal:
+          type: [string, "null"]
+          description: |
+            When a change that requires a wait would apply if submitted now: the
+            first 06:00 local that is also at least eight hours away. Local
+            wall-clock time. Null when no wait is required.
         reasons:
           type: array
           items: { $ref: "#/components/schemas/ChangeReason" }
@@ -750,7 +889,13 @@ components:
         [id, requestedAtTrustedUtc, elapsedSeconds, requiredSeconds, countdownRunning, classification]
       properties:
         id: { type: string, format: uuid }
-        requestedAtTrustedUtc: { type: string, format: date-time }
+        requestedAtTrustedUtc: { type: [string, "null"], format: date-time }
+        effectiveAtLocal:
+          type: [string, "null"]
+          description: |
+            When the change applies: the first 06:00 local that is also at least
+            eight hours after the request on the machine's own timer. Local
+            wall-clock time. Show this rather than a countdown of days.
         elapsedSeconds:
           type: integer
           description: |
@@ -758,7 +903,7 @@ components:
             so that moving the system clock cannot rewind it.
         requiredSeconds:
           type: integer
-          description: Seven days.
+          description: Eight hours, the least a wait can be. The morning boundary is `effectiveAtLocal`.
         countdownRunning:
           type: boolean
           description: |
@@ -789,7 +934,7 @@ components:
           description: Credited so far, capped at requiredSeconds.
         requiredSeconds:
           type: integer
-          description: Five days.
+          description: One day.
         readyWindowRemainingSeconds:
           type: [integer, "null"]
           description: While ready, how long before the served uninstall lapses.
@@ -950,6 +1095,133 @@ components:
               periodStart: { type: string, format: date }
               value: { type: number }
               sampleSize: { type: integer }
+
+    BreakSettings:
+      type: object
+      required: [lengthMinutes, waitMinutes]
+      properties:
+        lengthMinutes:
+          type: integer
+          minimum: 5
+          maximum: 240
+          description: How long a break lasts. Default 30.
+        waitMinutes:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: [integer, "null"]
+            minimum: 0
+            maximum: 1440
+          description: |
+            The wait before a break starts, indexed by how many unplanned breaks
+            were taken in the last seven days. The last entry applies to every
+            count beyond the list. `null` means the next morning. Default
+            `[0, 10, 30, 40, 60, 120, 120, 120, null]`.
+
+    BreakSettingsResult:
+      type: object
+      required: [outcome, effectiveAtLocal]
+      properties:
+        outcome:
+          type: string
+          enum: [applied, pending]
+        effectiveAtLocal:
+          type: [string, "null"]
+          description: When a pending change applies, local wall-clock time. Null when applied.
+
+    BreakRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Kept in the Insight Log beside whether the next task got finished.
+        minutes:
+          type: [integer, "null"]
+          minimum: 1
+          description: A shorter break than the setting. Never longer.
+
+    BreakStatus:
+      type: object
+      required:
+        - state
+        - planned
+        - reason
+        - waitRemainingSeconds
+        - remainingSeconds
+        - takenInLastSevenDays
+        - nextWaitMinutes
+        - nextWaitUntilLocal
+        - earliestPlannedStartLocal
+        - settings
+        - pendingSettings
+        - pendingSettingsEffectiveAtLocal
+      properties:
+        state:
+          type: string
+          enum: [idle, waiting, active]
+          description: |
+            `active` covers a planned break that is running too. A reboot during an
+            active unplanned break ends it, because the machine cannot measure the
+            time it was off and must not let a break run long.
+        planned:
+          type: boolean
+          description: True when the active break is a planned one.
+        reason: { type: [string, "null"] }
+        waitRemainingSeconds:
+          type: [integer, "null"]
+          description: Seconds until a waiting break starts. Null unless `waiting`.
+        remainingSeconds:
+          type: [integer, "null"]
+          description: |
+            Seconds until an active break ends. Null unless `active`. The UI warns at
+            five minutes; the extension does too.
+        takenInLastSevenDays:
+          type: integer
+          minimum: 0
+          description: Unplanned breaks started in the last seven days, rolling.
+        nextWaitMinutes:
+          type: [integer, "null"]
+          description: |
+            What asking now would cost. `null` means the next morning, and
+            `nextWaitUntilLocal` then gives the time.
+        nextWaitUntilLocal:
+          type: [string, "null"]
+          description: Set when `nextWaitMinutes` is null. Local wall-clock time.
+        earliestPlannedStartLocal:
+          type: string
+          description: The soonest a planned break booked now may start. Local wall-clock time.
+        settings: { $ref: "#/components/schemas/BreakSettings" }
+        pendingSettings:
+          oneOf:
+            - { $ref: "#/components/schemas/BreakSettings" }
+            - { type: "null" }
+        pendingSettingsEffectiveAtLocal: { type: [string, "null"] }
+
+    PlannedBreakInput:
+      type: object
+      required: [startLocal, endLocal]
+      properties:
+        startLocal:
+          type: string
+          description: Local wall-clock time, such as `2026-10-25T00:00:00`.
+        endLocal:
+          type: string
+          description: Local wall-clock time. At most 24 hours after the start.
+        note: { type: [string, "null"], maxLength: 500 }
+
+    PlannedBreak:
+      type: object
+      required: [id, startLocal, endLocal, note, running]
+      properties:
+        id: { type: string, format: uuid }
+        startLocal: { type: string }
+        endLocal: { type: string }
+        note: { type: [string, "null"] }
+        running: { type: boolean }
 
     BlockedPage:
       type: object

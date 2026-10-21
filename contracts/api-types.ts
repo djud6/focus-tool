@@ -94,7 +94,7 @@ export interface paths {
          * @description Classifies a proposed rule set and returns the verdict and its reasons
          *     without applying anything or creating a request.
          *
-         *     This exists so the UI can tell you "this takes seven days" *before* you
+         *     This exists so the UI can tell you "this applies tomorrow morning" *before* you
          *     commit to it, rather than after. Nothing is recorded, so opening an edit
          *     form and closing it again has no effect on any countdown.
          */
@@ -144,7 +144,7 @@ export interface paths {
          *
          *     Submitting a proposal identical to a pending request does nothing.
          *     Submitting a *different* proposal while a request is pending resets that
-         *     request's countdown to seven days. The comparison is made against the
+         *     request's wait, so it applies the morning after the change. The comparison is made against the
          *     canonical form of the rules, not the shape of the submitted document, so
          *     reformatting is not an edit.
          */
@@ -172,7 +172,7 @@ export interface paths {
                 };
                 /**
                  * @description Accepted as a pending request. The proposal permitted something new,
-                 *     so it waits seven days.
+                 *     so it waits until the next morning.
                  */
                 202: {
                     headers: {
@@ -496,7 +496,7 @@ export interface paths {
         put?: never;
         /**
          * Request an uninstall, starting the five-day wait
-         * @description Uninstalling removes every rule and block at once, so it waits five days
+         * @description Uninstalling removes every rule and block at once, so it waits one day
          *     like any other loosening. The wait runs on this machine's own timer:
          *     it counts with no internet, and moving the system clock does not
          *     shorten it. Shut-down time is credited once trusted time is available.
@@ -1007,6 +1007,302 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/breaks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where breaks stand, and what one would cost right now
+         * @description `nextWaitMinutes` is what asking now would cost, so the UI can say so before
+         *     anyone commits, the same way `/rules/classify` does for rules.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The current state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BreakStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Ask for a break
+         * @description Starts the wait, or the break itself when the wait is zero. Only allowed
+         *     while no break is waiting or running: extending a break is asking for a new
+         *     one once it ends, and pays the next wait.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BreakRequest"];
+                };
+            };
+            responses: {
+                /** @description The new state, `waiting` or `active` */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BreakStatus"];
+                    };
+                };
+                /** @description No reason, or a length longer than the setting */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description A break is already waiting or running */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breaks/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel the wait, or end the break early
+         * @description Always allowed and immediate, because both only put rules back.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cancelled or ended */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breaks/planned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Planned breaks still to come or running */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Soonest first */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlannedBreak"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Book a planned break
+         * @description Free and not counted toward the wait, because booking ahead is itself the
+         *     wait: a planned break may start no earlier than `earliestPlannedStartLocal`
+         *     on `/breaks`, which is the next morning. Up to a whole day.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlannedBreakInput"];
+                };
+            };
+            responses: {
+                /** @description Booked */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlannedBreak"];
+                    };
+                };
+                /** @description Ends before it starts, longer than a day, or starts too soon */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breaks/planned/{breakId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                breakId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancel a planned break, or end one that is running */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    breakId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cancelled */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such planned break */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/breaks/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change break length and the wait table
+         * @description A change that is stricter everywhere applies at once: a shorter or equal
+         *     length and every wait equal or longer. Anything else waits until the next
+         *     morning, as `pendingSettings` on `/breaks`. A new change replaces a pending
+         *     one and starts its own wait.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BreakSettings"];
+                };
+            };
+            responses: {
+                /** @description Applied, or pending until the next morning */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BreakSettingsResult"];
+                    };
+                };
+                /** @description Out of range */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ext/blocked": {
         parameters: {
             query?: never;
@@ -1127,7 +1423,8 @@ export interface components {
         RuleKind: "website" | "application";
         /**
          * @description Ordered by strictness. `scheduled` permits a target inside its windows.
-         *     `blocked` permits nothing and can be removed through the seven-day wait.
+         *     `blocked` permits nothing and can be removed by a change that waits until
+         *     the next morning.
          *     `permanent` permits nothing and has no removal path at all.
          *
          *     `permanent` is never assignable through this API. It is seeded by the
@@ -1165,6 +1462,14 @@ export interface components {
              *     searches outside the window are not filtered.
              */
             safeSearch: boolean;
+            /**
+             * @description Inside this rule's window, hide YouTube's recommendations, end screens
+             *     and Shorts, and turn off autoplay. Meaningful only on a rule whose
+             *     pattern covers YouTube. Turning it on applies at once; turning it off
+             *     is a loosening. Not applied during a break.
+             * @default false
+             */
+            tameYouTube: boolean;
             /**
              * @description Reserved and unused in version one. A daily allowance inside the
              *     schedule. May never exist without a schedule, because an allowance
@@ -1213,8 +1518,17 @@ export interface components {
             outcome: components["schemas"]["ChangeOutcome"];
             appliesImmediately: boolean;
             requiresWait: boolean;
-            /** @description Seven when a wait is required, otherwise null. */
+            /**
+             * @deprecated
+             * @description Replaced by `effectiveAtLocal` in brief v3. Always null.
+             */
             waitDays?: number | null;
+            /**
+             * @description When a change that requires a wait would apply if submitted now: the
+             *     first 06:00 local that is also at least eight hours away. Local
+             *     wall-clock time. Null when no wait is required.
+             */
+            effectiveAtLocal?: string | null;
             /**
              * @description Every reason, in both directions. A change that closes two hours and
              *     opens one still reports both, because the user should see what they
@@ -1243,13 +1557,19 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** Format: date-time */
-            requestedAtTrustedUtc: string;
+            requestedAtTrustedUtc: string | null;
+            /**
+             * @description When the change applies: the first 06:00 local that is also at least
+             *     eight hours after the request on the machine's own timer. Local
+             *     wall-clock time. Show this rather than a countdown of days.
+             */
+            effectiveAtLocal?: string | null;
             /**
              * @description Accumulated credited time, not a difference from now. Stored this way
              *     so that moving the system clock cannot rewind it.
              */
             elapsedSeconds: number;
-            /** @description Seven days. */
+            /** @description Eight hours, the least a wait can be. The morning boundary is `effectiveAtLocal`. */
             requiredSeconds: number;
             /**
              * @description False when trusted time is unavailable. The countdown pauses rather
@@ -1270,7 +1590,7 @@ export interface components {
             state: "none" | "waiting" | "ready";
             /** @description Credited so far, capped at requiredSeconds. */
             elapsedSeconds: number;
-            /** @description Five days. */
+            /** @description One day. */
             requiredSeconds: number;
             /** @description While ready, how long before the served uninstall lapses. */
             readyWindowRemainingSeconds?: number | null;
@@ -1409,6 +1729,77 @@ export interface components {
                 value: number;
                 sampleSize?: number;
             }[];
+        };
+        BreakSettings: {
+            /** @description How long a break lasts. Default 30. */
+            lengthMinutes: number;
+            /**
+             * @description The wait before a break starts, indexed by how many unplanned breaks
+             *     were taken in the last seven days. The last entry applies to every
+             *     count beyond the list. `null` means the next morning. Default
+             *     `[0, 10, 30, 40, 60, 120, 120, 120, null]`.
+             */
+            waitMinutes: (number | null)[];
+        };
+        BreakSettingsResult: {
+            /** @enum {string} */
+            outcome: "applied" | "pending";
+            /** @description When a pending change applies, local wall-clock time. Null when applied. */
+            effectiveAtLocal: string | null;
+        };
+        BreakRequest: {
+            /** @description Kept in the Insight Log beside whether the next task got finished. */
+            reason: string;
+            /** @description A shorter break than the setting. Never longer. */
+            minutes?: number | null;
+        };
+        BreakStatus: {
+            /**
+             * @description `active` covers a planned break that is running too. A reboot during an
+             *     active unplanned break ends it, because the machine cannot measure the
+             *     time it was off and must not let a break run long.
+             * @enum {string}
+             */
+            state: "idle" | "waiting" | "active";
+            /** @description True when the active break is a planned one. */
+            planned: boolean;
+            reason: string | null;
+            /** @description Seconds until a waiting break starts. Null unless `waiting`. */
+            waitRemainingSeconds: number | null;
+            /**
+             * @description Seconds until an active break ends. Null unless `active`. The UI warns at
+             *     five minutes; the extension does too.
+             */
+            remainingSeconds: number | null;
+            /** @description Unplanned breaks started in the last seven days, rolling. */
+            takenInLastSevenDays: number;
+            /**
+             * @description What asking now would cost. `null` means the next morning, and
+             *     `nextWaitUntilLocal` then gives the time.
+             */
+            nextWaitMinutes: number | null;
+            /** @description Set when `nextWaitMinutes` is null. Local wall-clock time. */
+            nextWaitUntilLocal: string | null;
+            /** @description The soonest a planned break booked now may start. Local wall-clock time. */
+            earliestPlannedStartLocal: string;
+            settings: components["schemas"]["BreakSettings"];
+            pendingSettings: components["schemas"]["BreakSettings"] | null;
+            pendingSettingsEffectiveAtLocal: string | null;
+        };
+        PlannedBreakInput: {
+            /** @description Local wall-clock time, such as `2026-10-25T00:00:00`. */
+            startLocal: string;
+            /** @description Local wall-clock time. At most 24 hours after the start. */
+            endLocal: string;
+            note?: string | null;
+        };
+        PlannedBreak: {
+            /** Format: uuid */
+            id: string;
+            startLocal: string;
+            endLocal: string;
+            note: string | null;
+            running: boolean;
         };
         BlockedPage: {
             pattern: string;
