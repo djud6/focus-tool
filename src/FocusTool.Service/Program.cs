@@ -50,7 +50,7 @@ builder.Services.AddSingleton<IScheduleClock>(services => services.GetRequiredSe
 
 builder.Services.AddSingleton<ILockStore>(_ => new SqliteLockStore(database));
 
-// The uninstall wait: five days on the machine's own timer, so it counts offline.
+// The uninstall wait: one day on the machine's own timer, so it counts offline.
 builder.Services.AddSingleton<IUninstallStore>(_ => new SqliteUninstallStore(database));
 builder.Services.AddSingleton<UninstallService>();
 builder.Services.AddHostedService<UninstallTicker>();
@@ -61,43 +61,21 @@ builder.Services.AddSingleton<BreakService>();
 builder.Services.AddSingleton<FocusTool.Enforcement.IBreakGate>(services => services.GetRequiredService<BreakService>());
 builder.Services.AddHostedService<BreakTicker>();
 
-// Who decides when a seven-day wait is served. The remote store when configured,
-// because a countdown on this machine can be edited by the person it restrains.
-// Local otherwise, so the tool works before the Worker is deployed.
-var remoteUrl = builder.Configuration["FocusTool:Remote:BaseUrl"];
-var remoteSecret = builder.Configuration["FocusTool:Remote:Secret"];
-var remoteConfigured = !string.IsNullOrWhiteSpace(remoteUrl) && !string.IsNullOrWhiteSpace(remoteSecret);
-
-if (string.IsNullOrWhiteSpace(remoteUrl) != string.IsNullOrWhiteSpace(remoteSecret))
-{
-    // Half-configured is a mistake made at install time, not an outage. Quietly
-    // falling back to the local countdown would silently downgrade the one
-    // protection this configuration exists to turn on, so refuse to start instead.
-    throw new InvalidOperationException(
-        "The remote store is half-configured. Set both FocusTool:Remote:BaseUrl and "
-        + "FocusTool:Remote:Secret, or neither.");
-}
-
-if (remoteConfigured)
-{
-    builder.Services.AddSingleton<IUnlockAuthority>(services => new RemoteUnlockAuthority(
-        new Uri(remoteUrl!),
-        remoteSecret!,
-        // Overridable so verification runs against the live store use a throwaway
-        // device and never write test events into the real device's history.
-        builder.Configuration["FocusTool:Remote:DeviceId"] is { Length: >= 8 } overrideId
-            ? overrideId
-            : DeviceIdentity.LoadOrCreate(),
-        services.GetRequiredService<IUnlockRequestStore>()));
-}
-else
-{
-    builder.Services.AddSingleton<IUnlockAuthority>(services => new LocalUnlockAuthority(
-        services.GetRequiredService<IUnlockRequestStore>(),
-        services.GetRequiredService<ITrustedClock>()));
-}
+// Who decides when a rule change's wait is served: the next morning, measured on
+// this machine (planning-brief-v3.md). The remote store is retired; any
+// FocusTool:Remote settings left in place are ignored.
+builder.Services.AddSingleton<IUnlockWaitStore>(_ => new SqliteUnlockWaitStore(database));
+builder.Services.AddSingleton<MorningUnlockAuthority>();
+builder.Services.AddSingleton<IUnlockAuthority>(services => services.GetRequiredService<MorningUnlockAuthority>());
+builder.Services.AddHostedService<UnlockTicker>();
 builder.Services.AddSingleton<CommitmentLockService>();
-builder.Services.AddSingleton<RuleProposalService>();
+builder.Services.AddSingleton(services => new RuleProposalService(
+    services.GetRequiredService<IRuleStore>(),
+    services.GetRequiredService<IUnlockRequestStore>(),
+    services.GetRequiredService<ITrustedClock>(),
+    services.GetRequiredService<CommitmentLockService>(),
+    services.GetRequiredService<FocusTool.Contracts.Insight.IInsightSink>(),
+    services.GetRequiredService<IUnlockAuthority>()));
 
 builder.Services.AddHostedService<TrustedTimeTicker>();
 
@@ -186,17 +164,6 @@ if (seeded > 0)
     app.Logger.LogInformation("Seeded {Count} permanent rule(s).", seeded);
 }
 
-if (remoteConfigured)
-{
-    app.Logger.LogInformation("Seven-day waits are measured by the remote store at {Url}.", remoteUrl);
-}
-else
-{
-    app.Logger.LogWarning(
-        "No remote store is configured, so seven-day waits are measured on this machine, where the "
-        + "countdown can be edited. Deploy the Worker in remote/ and set FocusTool:Remote:BaseUrl and "
-        + "FocusTool:Remote:Secret to close that.");
-}
 
 var token = ApiToken.LoadOrCreate(app.Logger);
 
@@ -249,34 +216,6 @@ internal sealed class TrustedClockAdapter : FocusTool.Personal.IPersonalClock
     public TrustedClockAdapter(ITrustedClock clock) => _clock = clock;
 
     public DateTimeOffset? TryGetNowUtc() => _clock.TryGetNowUtc();
-}
-
-/// <summary>
-/// A stable, meaningless identifier for this installation, used by the remote store.
-/// </summary>
-/// <remarks>
-/// Random rather than derived from the machine or the user, so the server learns
-/// nothing about who or what it is talking to. Kept beside the API token.
-/// </remarks>
-internal static class DeviceIdentity
-{
-    public static string LoadOrCreate()
-    {
-        var path = Path.Combine(Path.GetDirectoryName(EnforcementDatabase.DefaultPath)!, "device-id");
-
-        if (File.Exists(path))
-        {
-            var existing = File.ReadAllText(path).Trim();
-            if (existing.Length >= 8) return existing;
-        }
-
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-
-        var id = Guid.NewGuid().ToString("N");
-        File.WriteAllText(path, id);
-
-        return id;
-    }
 }
 
 internal static class ApiToken

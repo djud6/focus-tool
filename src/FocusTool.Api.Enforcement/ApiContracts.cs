@@ -33,6 +33,7 @@ public sealed record ApiChangeClassification(
     bool AppliesImmediately,
     bool RequiresWait,
     int? WaitDays,
+    string? EffectiveAtLocal,
     ApiChangeReason[] Reasons);
 
 public sealed record ApiProposalApplied(
@@ -52,6 +53,7 @@ public sealed record ApiUnlockRequest(
     DateTimeOffset? RequestedAtTrustedUtc,
     long ElapsedSeconds,
     long RequiredSeconds,
+    string? EffectiveAtLocal,
     bool CountdownRunning,
     ApiChangeClassification Classification,
     ApiRule[] ProposedRules);

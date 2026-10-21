@@ -109,6 +109,12 @@ public sealed class EnforcementDatabase
                 elapsed_ticks_at_last_trusted INTEGER NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS unlock_wait (
+                request_id         TEXT PRIMARY KEY,
+                effective_at_local TEXT NOT NULL,
+                timer_json         TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS break_state (
                 id         INTEGER PRIMARY KEY CHECK (id = 1),
                 state_json TEXT    NOT NULL

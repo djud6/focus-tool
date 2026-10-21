@@ -12,7 +12,7 @@ public enum UninstallState
     /// <summary>No request open.</summary>
     None = 0,
 
-    /// <summary>The five days are still running.</summary>
+    /// <summary>The day is still running.</summary>
     Waiting = 1,
 
     /// <summary>Served. The uninstaller may run until the ready window lapses.</summary>
@@ -28,7 +28,7 @@ public sealed record UninstallStatus(
     bool TimeConfirmedOnline);
 
 /// <summary>
-/// The uninstall request and its five-day wait.
+/// The uninstall request and its one-day wait (planning-brief-v3.md).
 /// </summary>
 /// <remarks>
 /// Uninstalling removes everything at once: every rule, the permanent adult
@@ -42,12 +42,12 @@ public sealed record UninstallStatus(
 ///
 /// Once served, the uninstall stays available for <see cref="ReadyWindow"/> of
 /// the same timer and then lapses, so a finished wait does not leave the door
-/// open indefinitely. Requesting again starts a fresh five days. Cancelling is
+/// open indefinitely. Requesting again starts a fresh day. Cancelling is
 /// always allowed and immediate.
 /// </remarks>
 public sealed class UninstallService
 {
-    public static readonly TimeSpan Required = TimeSpan.FromDays(5);
+    public static readonly TimeSpan Required = TimeSpan.FromDays(1);
 
     public static readonly TimeSpan ReadyWindow = TimeSpan.FromHours(24);
 

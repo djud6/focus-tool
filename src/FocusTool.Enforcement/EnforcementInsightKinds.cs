@@ -71,7 +71,7 @@ public static class EnforcementInsightKinds
     public const string AuditChainVerificationFailed = "AuditChainVerificationFailed";
     public const string UninstallAttempted = "UninstallAttempted";
 
-    // Uninstall lifecycle. The wait is five days on the machine's own timer.
+    // Uninstall lifecycle. The wait is one day on the machine's own timer.
     public const string UninstallRequested = "UninstallRequested";
     public const string UninstallAbandoned = "UninstallAbandoned";
     public const string UninstallWaitServed = "UninstallWaitServed";
