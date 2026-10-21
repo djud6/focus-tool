@@ -14,12 +14,11 @@ parts of it: breaks, next-morning waits, a one-day uninstall, and Chrome.
 
 ## Status
 
-Everything except the hardening is built, tested, and served by the local API.
-Enforcement runs, and can be tried on a machine in daily use with the reversible
-trial in [docs/trial-on-this-pc.md](docs/trial-on-this-pc.md). What is left makes
-it hard to remove: the watchdog, the hosts and firewall backstop, and the
-uninstaller's user path. The remaining work and who is doing it is in
-[docs/work-split.md](docs/work-split.md).
+The backend is complete. Enforcement runs, and can be tried on a machine in daily
+use with the reversible trial in [docs/trial-on-this-pc.md](docs/trial-on-this-pc.md),
+or installed for real with `tools\install\Install-FocusTool.ps1`: one Windows service,
+restarted if killed, removed with a one-day wait. The desktop UI is being finished;
+see [docs/work-split.md](docs/work-split.md).
 
 | Module | State |
 | --- | --- |
@@ -30,10 +29,10 @@ uninstaller's user path. The remaining work and who is doing it is in
 | 2. Trusted Time | Done. Now tops up waits rather than gating them |
 | 3. Remote State Store | Retired by brief v3. The service no longer uses it |
 | 4. Browser Enforcement | Done for Edge and Chrome, checked read-only on this laptop. Block page and YouTube taming in the extension |
-| 5. App Enforcement | Done. Firefox and other browsers closed; hosts and firewall backstop pending |
+| 5. App Enforcement | Done. Firefox and other browsers closed. Hosts and firewall backstop dropped by brief v3 |
 | 6. Commitment Lock | Done. Whether the blind code stays is open in brief v3 |
-| 7. Persistence Layer | Restart governor and install descriptors done. Watchdog executables pending |
-| 8. Custom Uninstaller | Install/uninstall scripts done; the wait is one day. User path pending |
+| 7. Persistence Layer | Done, light: one service with Windows recovery; every stop recorded |
+| 8. Custom Uninstaller | Done. Uninstall-FocusTool.ps1 asks, then uninstalls once the day is served |
 | 9. Daily Task List | Done |
 | 10. Pomodoro Timer | Done. Standalone, and incapable of touching the blocker |
 | 11. Calendar View | Done. Local events only |

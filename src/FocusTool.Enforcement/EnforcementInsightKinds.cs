@@ -40,6 +40,8 @@ public static class EnforcementInsightKinds
     // Tamper. Recorded rather than merely prevented, because the brief chose
     // evidence over the pretence of prevention.
     public const string ServiceTerminatedUnexpectedly = "ServiceTerminatedUnexpectedly";
+    public const string ServiceStoppedOnRequest = "ServiceStoppedOnRequest";
+    public const string EnforcementSwitchedOff = "EnforcementSwitchedOff";
     public const string WatchdogTerminatedUnexpectedly = "WatchdogTerminatedUnexpectedly";
     public const string ServiceConfigAltered = "ServiceConfigAltered";
     public const string SafeBootRegistrationRemoved = "SafeBootRegistrationRemoved";

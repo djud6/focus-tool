@@ -6,18 +6,43 @@ using FocusTool.Api.Personal;
 using FocusTool.Core.Storage;
 using FocusTool.Enforcement.Storage;
 using FocusTool.Time;
+using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = WebApplication.CreateBuilder(args);
+// The uninstaller's last step: take every browser policy value this tool wrote back
+// off, and nothing else, then exit. Uses the same list the service writes from, so
+// the two cannot drift apart.
+if (args.Contains("--revert-policy", StringComparer.OrdinalIgnoreCase))
+{
+    var registry = new FocusTool.Enforcement.Windows.WindowsPolicyRegistry();
+    foreach (var browser in FocusTool.Enforcement.Browser.ManagedBrowser.All)
+    {
+        registry.Clear(browser, FocusTool.Enforcement.Browser.BrowserPolicy.ManagedValueNames);
+        Console.WriteLine($"Removed Focus Tool's policy from {browser.Name}.");
+    }
 
-// The remote store's address and shared secret, written during deployment (see
-// remote/README.md). Read from ProgramData rather than the repository because it
-// holds the secret. Environment variables are re-applied afterwards so they still
-// win, which is how tests and one-off runs point the service somewhere else.
+    return;
+}
+
+var runningAsService = WindowsServiceHelpers.IsWindowsService();
+
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    // Windows starts a service in System32; its files are beside the executable.
+    ContentRootPath = runningAsService ? AppContext.BaseDirectory : null
+});
+
+builder.Host.UseWindowsService(options => options.ServiceName = "FocusToolSvc");
+
+// The installed service's settings, written by the installer. In ProgramData, which
+// only an administrator can change, rather than beside the executable. Environment
+// variables are re-applied afterwards so they still win, which is how the trial and
+// one-off runs set the mode.
 builder.Configuration.AddJsonFile(
     Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
         "FocusTool",
-        "remote.json"),
+        "service.json"),
     optional: true,
     reloadOnChange: false);
 builder.Configuration.AddEnvironmentVariables();
@@ -116,6 +141,22 @@ builder.Services.AddSingleton(services => new FocusTool.Enforcement.EnforcementR
     services.GetRequiredService<FocusTool.Enforcement.Browser.ExtensionLiveness>(),
     services.GetRequiredService<FocusTool.Enforcement.Browser.IExtensionInstallProbe>()));
 builder.Services.AddHostedService<FocusTool.Enforcement.Windows.EnforcementLoop>();
+
+// Light hardening (planning-brief-v3.md): as an installed service, every stop that is
+// not Windows shutting down leaves a mark. Not when run by hand or by the trial, where
+// stopping is the point.
+if (runningAsService)
+{
+    var stopReason = new ServiceStopReason();
+    builder.Services.AddSingleton(stopReason);
+    builder.Services.AddSingleton<IHostLifetime, RecordingServiceLifetime>();
+    builder.Services.AddHostedService(services => new ServiceRunRecorder(
+        Path.Combine(Path.GetDirectoryName(database.DatabasePath)!, "service-running"),
+        stopReason,
+        enforcementOptions.Mode == FocusTool.Enforcement.Windows.EnforcementMode.Enforce,
+        services.GetRequiredService<FocusTool.Contracts.Insight.IInsightSink>(),
+        services.GetRequiredService<IScheduleClock>()));
+}
 
 // --- Personal side. Separate databases, and no shared types with the above. ---
 
@@ -219,6 +260,38 @@ internal sealed class TrustedClockAdapter : FocusTool.Personal.IPersonalClock
     public TrustedClockAdapter(ITrustedClock clock) => _clock = clock;
 
     public DateTimeOffset? TryGetNowUtc() => _clock.TryGetNowUtc();
+}
+
+/// <summary>
+/// The Windows service lifetime, telling a stop someone asked for apart from Windows
+/// shutting down, which only this hears.
+/// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+internal sealed class RecordingServiceLifetime : WindowsServiceLifetime
+{
+    private readonly ServiceStopReason _reason;
+
+    public RecordingServiceLifetime(
+        IHostEnvironment environment,
+        IHostApplicationLifetime applicationLifetime,
+        ILoggerFactory loggerFactory,
+        Microsoft.Extensions.Options.IOptions<HostOptions> optionsAccessor,
+        Microsoft.Extensions.Options.IOptions<WindowsServiceLifetimeOptions> windowsServiceOptionsAccessor,
+        ServiceStopReason reason)
+        : base(environment, applicationLifetime, loggerFactory, optionsAccessor, windowsServiceOptionsAccessor) =>
+        _reason = reason;
+
+    protected override void OnStop()
+    {
+        _reason.StopRequested();
+        base.OnStop();
+    }
+
+    protected override void OnShutdown()
+    {
+        _reason.SystemShuttingDown();
+        base.OnShutdown();
+    }
 }
 
 internal static class ApiToken

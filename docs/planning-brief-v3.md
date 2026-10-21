@@ -142,9 +142,14 @@ because adding rules is a tightening.
 
 **Light.** One Windows service that Windows restarts if it stops, with every stop
 that was not a clean shutdown recorded to the Insight Log, and the one-day uninstall.
-No second watchdog service and no Safe Mode registration: with breaks as the valve and
-a one-day uninstall, the cost of getting around the tool needs to be deliberate and
-visible, not heroic.
+No second watchdog service, no Safe Mode registration, no repair task, and no hosts
+file or firewall backstop: with breaks as the valve and a one-day uninstall, the cost
+of getting around the tool needs to be deliberate and visible, not heroic. The adult
+list keeps three independent layers without the hosts file: the extension, the
+browser's own blocklist, and the family DNS resolver.
+
+Stopping the service does not unblock anything by itself. The browser policy stays in
+the registry and the extension keeps its last rules; only schedules stop moving.
 
 ## Later
 
