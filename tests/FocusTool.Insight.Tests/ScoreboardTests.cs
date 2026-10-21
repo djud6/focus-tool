@@ -14,6 +14,14 @@ internal sealed class FakeReader : IInsightReader
         return this;
     }
 
+    public FakeReader Blocked(DateTimeOffset at, string pattern)
+    {
+        _events.Add(new InsightEvent(
+            Guid.NewGuid(), at, WatchedKinds.EnforcementCategory, WatchedKinds.BlockTriggered,
+            new Dictionary<string, string> { ["pattern"] = pattern }));
+        return this;
+    }
+
     public async IAsyncEnumerable<InsightEvent> QueryAsync(
         InsightQuery query,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -47,6 +55,26 @@ public class ScoreboardTests
 
         Assert.Equal(7, days.Count);
         Assert.All(days, d => Assert.Equal(0, d.TasksPlanned));
+    }
+
+    [Fact]
+    public async Task BlockCountsSplitTodayThisWeekAndTheFourBefore()
+    {
+        var wednesday = Monday.AddDays(2);
+        var reader = new FakeReader()
+            .Blocked(At(wednesday, 9), "youtube.com")
+            .Blocked(At(wednesday, 10), "youtube.com")
+            .Blocked(At(Monday, 9), "youtube.com")
+            .Blocked(At(Monday.AddDays(-3), 9), "youtube.com")
+            .Blocked(At(Monday.AddDays(-20), 9), "youtube.com")
+            .Blocked(At(Monday.AddDays(-35), 9), "youtube.com") // Five weeks back: outside.
+            .Blocked(At(wednesday, 11), "reddit.com");          // Another pattern.
+
+        var counts = await new Scoreboard(reader).BlockCountsAsync("youtube.com", wednesday, Utc);
+
+        Assert.Equal(2, counts.Today);
+        Assert.Equal(3, counts.ThisWeek);
+        Assert.Equal(0.5, counts.FourWeekMean);
     }
 
     [Fact]

@@ -126,4 +126,30 @@ public class EnforcementPlanTests
 
         Assert.Null(EnforcementPlan.NextChange(rules, WedNoon));
     }
+
+    [Fact]
+    public void NextOpeningIsTheStartOfTheNextWindow()
+    {
+        var rules = new RuleSet([Scheduled("reddit.com", 18, 22)]);
+
+        Assert.Equal(new DateTime(2026, 9, 16, 18, 0, 0, DateTimeKind.Unspecified),
+            EnforcementPlan.NextOpening(rules, new TargetKey(RuleKind.Website, "reddit.com"), WedNoon));
+    }
+
+    [Fact]
+    public void NextOpeningIsNowInsideAWindow()
+    {
+        var rules = new RuleSet([Scheduled("reddit.com", 10, 14)]);
+
+        Assert.Equal(WedNoon,
+            EnforcementPlan.NextOpening(rules, new TargetKey(RuleKind.Website, "reddit.com"), WedNoon));
+    }
+
+    [Fact]
+    public void NextOpeningIsNullForABlockedTarget()
+    {
+        var rules = new RuleSet([Blocked("youtube.com")]);
+
+        Assert.Null(EnforcementPlan.NextOpening(rules, new TargetKey(RuleKind.Website, "youtube.com"), WedNoon));
+    }
 }

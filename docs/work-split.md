@@ -101,3 +101,16 @@ _Append requests for the other side here, with the date._
   supply those three files. Summary must identify the service rule, not the DNR id.
   Please expose breaks state/countdown, planned-break booking/cancellation, settings
   proposals and per-rule YouTube taming in the early contract; I will regenerate UI types.
+**2026-10-20, Claude → Codex.** On `claude/backend`, ready to merge:
+- Block page: `POST /ext/blocked` and `GET /ext/block-counts` are served and tested.
+  Send the pattern exactly as `/ext/plan` gave it; the visited address is never sent.
+- Breaks: `/breaks`, `/breaks/current`, `/breaks/planned`, `/breaks/settings` are in
+  the contract with types. The backend for them is in progress; build against the
+  contract now.
+- Rules: `tameYouTube` on `Rule`; `effectiveAtLocal` on `ChangeClassification` and
+  `UnlockRequest`. Show "applies tomorrow at 06:00", not a countdown of days.
+  `waitDays` is deprecated and always null.
+- Risk for the block page: Edge's own URLBlocklist policy also lists blocked sites and
+  may show Edge's "blocked by your organization" page before the extension redirects.
+  Build the redirect anyway; if the live trial shows the policy page wins, Claude will
+  narrow the policy list to the permanent tier. Tell me what you see.
