@@ -44,9 +44,16 @@ public sealed record DailyTask
         string? notes = null,
         DailyTaskStatus status = DailyTaskStatus.Planned,
         DateTimeOffset? completedAtUtc = null,
-        DateTimeOffset? createdAtUtc = null)
+        DateTimeOffset? createdAtUtc = null,
+        int? estimateMinutes = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
+
+        if (estimateMinutes is <= 0 or > 24 * 60)
+        {
+            throw new ArgumentOutOfRangeException(nameof(estimateMinutes), estimateMinutes,
+                "An estimate is between 1 minute and a day.");
+        }
 
         if (status != DailyTaskStatus.Completed && completedAtUtc is not null)
         {
@@ -62,6 +69,7 @@ public sealed record DailyTask
         Status = status;
         CompletedAtUtc = completedAtUtc;
         CreatedAtUtc = createdAtUtc;
+        EstimateMinutes = estimateMinutes;
     }
 
     public Guid Id { get; }
@@ -83,6 +91,9 @@ public sealed record DailyTask
 
     public DateTimeOffset? CreatedAtUtc { get; }
 
+    /// <summary>How long it should take, for the day planner. Null when not estimated.</summary>
+    public int? EstimateMinutes { get; }
+
     public bool IsResolved => Status != DailyTaskStatus.Planned;
 
     public DailyTask WithStatus(DailyTaskStatus status, DateTimeOffset? nowUtc) => new(
@@ -92,5 +103,6 @@ public sealed record DailyTask
         Notes,
         status,
         status == DailyTaskStatus.Completed ? nowUtc : null,
-        CreatedAtUtc);
+        CreatedAtUtc,
+        EstimateMinutes);
 }

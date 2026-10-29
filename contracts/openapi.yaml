@@ -89,6 +89,68 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Status" }
 
+  /enforcement:
+    put:
+      tags: [Status]
+      summary: Turn blocking on or off
+      description: |
+        Takes effect at once, both ways. Only an installed service set up to be
+        switchable accepts it; any other refuses with 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EnforcementSwitch" }
+      responses:
+        "200":
+          description: Whether blocking is now on
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnforcementSwitch" }
+        "409":
+          description: This service cannot be switched
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /focus:
+    get:
+      tags: [Focus]
+      summary: The focus list, and the block a work session has on it
+      description: |
+        Starting a pomodoro work session blocks every entry on the list until the
+        session's planned end. Ending the session early does not end the block.
+      responses:
+        "200":
+          description: The list and any running block
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Focus" }
+
+  /focus/list:
+    put:
+      tags: [Focus]
+      summary: Replace the focus list
+      description: |
+        Applies to the next work session. A block already running keeps the list
+        it started with.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FocusList" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Focus" }
+        "400":
+          description: An entry is not a site or app name
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
   /rules:
     get:
       tags: [Rules]
@@ -447,6 +509,135 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PomodoroSession" }
+
+  /intake:
+    post:
+      tags: [Planning]
+      summary: Read a brain dump into task drafts
+      description: |
+        Saves nothing. Returns drafts for the person to review, which are then saved
+        through POST /tasks. `source` says which reader produced them: `lines` reads
+        one task per line with an optional duration ("Essay intro 50m").
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 20000 }
+      responses:
+        "200":
+          description: Drafts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IntakeResult" }
+        "400":
+          description: Nothing to read
+
+  /calendar/recurring:
+    get:
+      tags: [Planning]
+      summary: Weekly recurring events, such as classes
+      responses:
+        "200":
+          description: Every recurring event
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/RecurringEvent" }
+    post:
+      tags: [Planning]
+      summary: Add a weekly recurring event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecurringEventInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecurringEvent" }
+        "400":
+          description: Not a valid event
+
+  /calendar/recurring/{eventId}:
+    delete:
+      tags: [Planning]
+      summary: Remove a recurring event
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Removed }
+        "404": { description: No such event }
+
+  /plan/draft:
+    post:
+      tags: [Planning]
+      summary: Lay out a day of focus blocks and breaks
+      description: |
+        Saves nothing. Places the day's planned tasks, in order, around calendar and
+        recurring events. Today starts from now. What does not fit comes back in
+        `unplaced` rather than being squeezed in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date]
+              properties:
+                date: { type: string, format: date }
+                settings: { $ref: "#/components/schemas/PlanSettings" }
+      responses:
+        "200":
+          description: The draft day
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanDraft" }
+        "400":
+          description: Settings that do not make sense, or a day that has gone
+
+  /plan:
+    get:
+      tags: [Planning]
+      summary: The saved plan for a day
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Blocks in time order; empty when nothing is planned
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlanBlock" }
+    put:
+      tags: [Planning]
+      summary: Save the plan for a day, replacing any before it
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: "#/components/schemas/PlanBlock" }
+      responses:
+        "200":
+          description: Saved, in time order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlanBlock" }
+        "400":
+          description: A block is not valid
 
   /calendar/events:
     get:
@@ -959,9 +1150,14 @@ components:
 
     Status:
       type: object
-      required: [enforcementActive, trustedTime, effectiveTimeZone, serviceVersion]
+      required: [enforcementActive, enforcementSwitchable, trustedTime, effectiveTimeZone, serviceVersion]
       properties:
         enforcementActive: { type: boolean }
+        enforcementSwitchable:
+          type: boolean
+          description: |
+            Whether PUT /enforcement can turn blocking on and off. True only on a
+            service the installer set up that way.
         trustedTime: { $ref: "#/components/schemas/TrustedTimeState" }
         trustedNowUtc: { type: [string, "null"], format: date-time }
         agreeingTimeSources: { type: integer }
@@ -974,6 +1170,37 @@ components:
         pendingTimeZone: { type: [string, "null"] }
         pendingTimeZoneAdoptsAtTrustedUtc: { type: [string, "null"], format: date-time }
         serviceVersion: { type: string }
+
+    Focus:
+      type: object
+      required: [patterns, activeUntilUtc, activePatterns]
+      properties:
+        patterns:
+          type: array
+          items: { type: string }
+          description: Sites (youtube.com) and apps (steam.exe) a work session blocks.
+        activeUntilUtc:
+          type: [string, "null"]
+          format: date-time
+          description: When the running focus block ends, or null when none is running.
+        activePatterns:
+          type: array
+          items: { type: string }
+          description: What the running block holds. Empty when none is running.
+
+    FocusList:
+      type: object
+      required: [patterns]
+      properties:
+        patterns:
+          type: array
+          items: { type: string }
+
+    EnforcementSwitch:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
 
     Task:
       type: object
@@ -988,6 +1215,9 @@ components:
           enum: [planned, completed, carriedOver, abandoned]
         completedAtUtc: { type: [string, "null"], format: date-time }
         createdAtUtc: { type: string, format: date-time }
+        estimateMinutes:
+          type: [integer, "null"]
+          description: How long it should take, for the day planner. Null when not estimated.
 
     TaskInput:
       type: object
@@ -996,12 +1226,18 @@ components:
         date: { type: string, format: date }
         title: { type: string, minLength: 1 }
         notes: { type: [string, "null"] }
+        estimateMinutes: { type: [integer, "null"], minimum: 1, maximum: 1440 }
 
     TaskPatch:
       type: object
       properties:
         title: { type: string }
         notes: { type: [string, "null"] }
+        estimateMinutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          description: A new estimate. 0 clears it; leaving it out keeps it.
         status:
           type: string
           enum: [planned, completed, carriedOver, abandoned]
@@ -1034,6 +1270,99 @@ components:
         plannedMinutes: { type: integer, minimum: 1 }
         phase: { type: string, enum: [work, break] }
         taskId: { type: [string, "null"], format: uuid }
+
+    ClockTime:
+      type: string
+      pattern: "^[0-2]?[0-9]:[0-5][0-9]$"
+      description: Local time of day, HH:mm.
+
+    TaskDraft:
+      type: object
+      required: [title, estimateMinutes]
+      properties:
+        title: { type: string }
+        estimateMinutes: { type: [integer, "null"] }
+        notes: { type: [string, "null"] }
+
+    EventDraft:
+      type: object
+      required: [title, day, start, end]
+      properties:
+        title: { type: string }
+        day: { $ref: "#/components/schemas/DayOfWeek" }
+        start: { $ref: "#/components/schemas/ClockTime" }
+        end: { $ref: "#/components/schemas/ClockTime" }
+        notes: { type: [string, "null"] }
+
+    IntakeResult:
+      type: object
+      required: [source, tasks, events]
+      properties:
+        source: { type: string, description: "Which reader produced the drafts, e.g. lines." }
+        tasks:
+          type: array
+          items: { $ref: "#/components/schemas/TaskDraft" }
+        events:
+          type: array
+          items: { $ref: "#/components/schemas/EventDraft" }
+
+    RecurringEventInput:
+      type: object
+      required: [title, day, start, end]
+      properties:
+        title: { type: string, minLength: 1 }
+        day: { $ref: "#/components/schemas/DayOfWeek" }
+        start: { $ref: "#/components/schemas/ClockTime" }
+        end: { $ref: "#/components/schemas/ClockTime" }
+        notes: { type: [string, "null"] }
+
+    RecurringEvent:
+      allOf:
+        - $ref: "#/components/schemas/RecurringEventInput"
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+
+    PlanBlock:
+      type: object
+      required: [start, end, kind, title]
+      properties:
+        start: { $ref: "#/components/schemas/ClockTime" }
+        end: { $ref: "#/components/schemas/ClockTime" }
+        kind: { type: string, enum: [focus, break, event, lunch] }
+        title: { type: string }
+        taskId: { type: [string, "null"], format: uuid }
+
+    PlanSettings:
+      type: object
+      description: Every field is optional; defaults are 25-minute focus, 5 and 15 minute breaks, a long break every 4, and a 09:00-22:00 day.
+      properties:
+        focusMinutes: { type: [integer, "null"] }
+        shortBreakMinutes: { type: [integer, "null"] }
+        longBreakMinutes: { type: [integer, "null"] }
+        longBreakEvery: { type: [integer, "null"] }
+        dayStart: { type: [string, "null"] }
+        dayEnd: { type: [string, "null"] }
+        lunchStart: { type: [string, "null"] }
+        lunchMinutes: { type: [integer, "null"] }
+
+    PlanDraft:
+      type: object
+      required: [blocks, unplaced]
+      properties:
+        blocks:
+          type: array
+          items: { $ref: "#/components/schemas/PlanBlock" }
+        unplaced:
+          type: array
+          items:
+            type: object
+            required: [taskId, title, minutes]
+            properties:
+              taskId: { type: string, format: uuid }
+              title: { type: string }
+              minutes: { type: integer }
 
     CalendarEvent:
       type: object

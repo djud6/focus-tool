@@ -29,3 +29,6 @@ test-results/
 playwright-report/
 
 review-artifacts/
+
+# Installer parts gathered by scripts/bundle-parts.mjs
+src-tauri/bundle/

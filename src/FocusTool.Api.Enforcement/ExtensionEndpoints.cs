@@ -66,16 +66,18 @@ public static class ExtensionEndpoints
         RuleProposalService proposals,
         ScheduleClock schedule,
         IInsightSink insight,
+        IFocusGate focus,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(body.Pattern) || body.Pattern.Length > 2048) return Results.BadRequest();
 
         var snapshot = await proposals.GetCurrentAsync(cancellationToken);
-        var target = new TargetKey(RuleKind.Website, body.Pattern);
-        if (snapshot.Rules.StrictestTier(target) is not { } tier) return Results.NotFound();
-
         var reading = schedule.Now();
         var localNow = reading.Utc.ToLocalTime().DateTime;
+        var focusUntil = focus.ActiveUntilUtc(reading.Utc);
+        var rules = focus.Apply(snapshot.Rules, reading.Utc);
+        var target = new TargetKey(RuleKind.Website, body.Pattern);
+        if (rules.StrictestTier(target) is not { } tier) return Results.NotFound();
 
         await insight.RecordAsync(
             new InsightEvent(
@@ -86,16 +88,19 @@ public static class ExtensionEndpoints
                 new Dictionary<string, string> { ["pattern"] = body.Pattern }),
             cancellationToken);
 
-        return Results.Ok(new BlockedPageView(
-            body.Pattern,
-            tier.ToString().ToLowerInvariant(),
-            EnforcementPlan.NextOpening(snapshot.Rules, target, localNow)));
+        // Blocked only by the focus session: it opens when the session's block ends.
+        var opens = snapshot.Rules.StrictestTier(target) is null && focusUntil is { } ends
+            ? ends.ToLocalTime().DateTime
+            : EnforcementPlan.NextOpening(rules, target, localNow);
+
+        return Results.Ok(new BlockedPageView(body.Pattern, tier.ToString().ToLowerInvariant(), opens));
     }
 
     private static async Task<IResult> GetPlan(
         RuleProposalService proposals,
         ScheduleClock schedule,
         IBreakGate breaks,
+        IFocusGate focus,
         CancellationToken cancellationToken)
     {
         var snapshot = await proposals.GetCurrentAsync(cancellationToken);
@@ -109,6 +114,7 @@ public static class ExtensionEndpoints
         // The same schedule clock the reconciler uses, so the extension, the browser
         // policy and the desktop app never disagree about whether a window is open.
         var reading = schedule.Now();
+        rules = focus.Apply(rules, reading.Utc);
         var plan = EnforcementPlan.For(rules, reading.Utc.ToLocalTime().DateTime);
 
         return Results.Ok(new ExtensionView(

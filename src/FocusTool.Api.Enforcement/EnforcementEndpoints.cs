@@ -28,6 +28,7 @@ public static class EnforcementEndpoints
         var api = routes.MapGroup("/api");
 
         api.MapGet("/status", GetStatus);
+        api.MapPut("/enforcement", SetEnforcement);
 
         api.MapGet("/rules", GetRules);
         api.MapPost("/rules/classify", Classify);
@@ -54,6 +55,7 @@ public static class EnforcementEndpoints
 
         return Results.Ok(new ApiStatus(
             EnforcementActive: enforcement.Enabled,
+            EnforcementSwitchable: enforcement.Switchable,
             TrustedTime: status.State == TrustedTimeState.Trusted ? "trusted" : "untrusted",
             TrustedNowUtc: clock.TryGetNowUtc(),
             AgreeingTimeSources: status.AgreeingSources,
@@ -64,6 +66,27 @@ public static class EnforcementEndpoints
             PendingTimeZone: null,
             PendingTimeZoneAdoptsAtTrustedUtc: null,
             ServiceVersion: ServiceVersion));
+    }
+
+    /// <summary>
+    /// The app's on/off switch for blocking.
+    /// </summary>
+    /// <remarks>
+    /// The one route that loosens without a wait, and it exists only on a service the
+    /// installer made switchable. Everywhere else it refuses, so a development run or
+    /// a committed install still has nothing to call.
+    /// </remarks>
+    private static IResult SetEnforcement(ApiEnforcementSwitch request, EnforcementSwitch enforcement)
+    {
+        if (!enforcement.Switchable)
+        {
+            return Results.Problem(
+                title: "Blocking cannot be switched on this service.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        enforcement.Set(request.Enabled);
+        return Results.Ok(new ApiEnforcementSwitch(enforcement.Enabled));
     }
 
     private static async Task<IResult> GetRules(RuleProposalService proposals, CancellationToken cancellationToken)

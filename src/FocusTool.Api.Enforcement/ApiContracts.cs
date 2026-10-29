@@ -61,6 +61,7 @@ public sealed record ApiUnlockRequest(
 
 public sealed record ApiStatus(
     bool EnforcementActive,
+    bool EnforcementSwitchable,
     string TrustedTime,
     DateTimeOffset? TrustedNowUtc,
     int AgreeingTimeSources,
@@ -68,6 +69,8 @@ public sealed record ApiStatus(
     string? PendingTimeZone,
     DateTimeOffset? PendingTimeZoneAdoptsAtTrustedUtc,
     string ServiceVersion);
+
+public sealed record ApiEnforcementSwitch(bool Enabled);
 
 public sealed record ApiLockState(
     bool CodeIsSet,

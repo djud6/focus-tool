@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Serialize;
+use tauri::{Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_notification::NotificationExt;
 
 #[derive(Serialize)]
 struct ServiceResponse {
@@ -45,9 +47,75 @@ async fn service_request(path: String, method: String, body: Option<String>) -> 
     Ok(ServiceResponse { status, body })
 }
 
+#[tauri::command]
+fn show_main(app: tauri::AppHandle) {
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.unminimize();
+        let _ = main.show();
+        let _ = main.set_focus();
+    }
+}
+
+#[tauri::command]
+fn set_mini_visible(app: tauri::AppHandle, visible: bool) {
+    if let Some(mini) = app.get_webview_window("mini") {
+        let _ = if visible { mini.show() } else { mini.hide() };
+    }
+}
+
+// The mini timer's end-of-session alert. Fixed-size text only; the webview cannot
+// use this to raise anything else.
+#[tauri::command]
+fn notify(app: tauri::AppHandle, title: String, body: String) -> Result<(), String> {
+    let clip = |s: String| s.chars().take(120).collect::<String>();
+    app.notification().builder().title(clip(title)).body(clip(body)).show().map_err(|e| e.to_string())
+}
+
+/// The mini timer: frameless, always on top, out of the taskbar, in the
+/// bottom-right corner of the screen's work area (clear of the taskbar).
+fn open_mini(app: &tauri::App) -> tauri::Result<()> {
+    let mini = WebviewWindowBuilder::new(app, "mini", WebviewUrl::App("index.html?view=mini".into()))
+        .title("Follow-Through timer")
+        .inner_size(232.0, 300.0)
+        .resizable(false)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .visible(false)
+        .build()?;
+
+    if let Some(monitor) = mini.primary_monitor()? {
+        let area = monitor.work_area();
+        let size = mini.outer_size()?;
+        let margin = (16.0 * monitor.scale_factor()) as i32;
+        mini.set_position(PhysicalPosition::new(
+            area.position.x + area.size.width as i32 - size.width as i32 - margin,
+            area.position.y + area.size.height as i32 - size.height as i32 - margin,
+        ))?;
+    }
+
+    mini.show()
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![service_request])
+        .plugin(tauri_plugin_notification::init())
+        .invoke_handler(tauri::generate_handler![service_request, show_main, set_mini_visible, notify])
+        .setup(|app| {
+            open_mini(app)?;
+            Ok(())
+        })
+        // Closing the main window quits, mini timer included, so nothing is left
+        // running invisibly. Blocking is the service's job and carries on regardless.
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { .. } = event {
+                    window.app_handle().exit(0);
+                }
+            }
+        })
         .run(tauri::generate_context!())
         .expect("Could not run Follow-Through");
 }

@@ -95,8 +95,45 @@ public sealed class PersonalDatabase
             );
 
             CREATE INDEX IF NOT EXISTS ix_event_starts ON calendar_event (starts_at);
+
+            CREATE TABLE IF NOT EXISTS recurring_event (
+                id          TEXT    PRIMARY KEY,
+                title       TEXT    NOT NULL,
+                day_of_week INTEGER NOT NULL,
+                start_time  TEXT    NOT NULL,
+                end_time    TEXT    NOT NULL,
+                notes       TEXT    NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS plan_block (
+                date       TEXT    NOT NULL,
+                position   INTEGER NOT NULL,
+                start_time TEXT    NOT NULL,
+                end_time   TEXT    NOT NULL,
+                kind       TEXT    NOT NULL,
+                title      TEXT    NOT NULL,
+                task_id    TEXT    NULL,
+                PRIMARY KEY (date, position)
+            );
             """;
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+        // Columns added after the first release. SQLite has no ADD COLUMN IF NOT EXISTS,
+        // so each is checked first; adding is the only migration this database needs.
+        await AddColumnIfMissingAsync(connection, "task", "estimate_minutes", "INTEGER NULL", cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static async Task AddColumnIfMissingAsync(
+        SqliteConnection connection, string table, string column, string definition, CancellationToken cancellationToken)
+    {
+        await using var probe = connection.CreateCommand();
+        probe.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = '{column}';";
+        if (Convert.ToInt64(await probe.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) > 0) return;
+
+        await using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
+        await alter.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 }

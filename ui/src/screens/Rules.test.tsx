@@ -41,3 +41,19 @@ test("the taming toggle appears only for scheduled website rules", async () => {
   await screen.findByLabelText("URL pattern or process name");
   expect(screen.queryByRole("checkbox")).toBeNull();
 });
+
+test("a second blocked range is submitted alongside the first", async () => {
+  vi.mocked(api.getRules).mockResolvedValue({ ...snapshot, rules: [] });
+  vi.mocked(api.classify).mockResolvedValue({ ...classification, outcome: "tightening", requiresWait: false, appliesImmediately: true });
+  vi.mocked(api.propose).mockResolvedValue({ status: "applied", classification, snapshot });
+  render(<Rules editorOnly />);
+  fireEvent.change(await screen.findByLabelText("URL pattern or process name"), { target: { value: "youtube.com" } });
+  fireEvent.click(screen.getByText("scheduled"));
+  fireEvent.click(screen.getByRole("button", { name: "Every day" }));
+  fireEvent.change(screen.getByLabelText("Range 1 from"), { target: { value: "12:00" } });
+  fireEvent.change(screen.getByLabelText("Range 1 to"), { target: { value: "13:00" } });
+  fireEvent.click(screen.getByRole("button", { name: "+ Add another time" }));
+  fireEvent.change(screen.getByLabelText("Range 2 from"), { target: { value: "15:00" } });
+  fireEvent.change(screen.getByLabelText("Range 2 to"), { target: { value: "17:00" } });
+  expect(await screen.findByText("Blocked Every day 12:00–13:00 · Every day 15:00–17:00")).toBeTruthy();
+});

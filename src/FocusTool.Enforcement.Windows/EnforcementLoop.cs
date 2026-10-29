@@ -126,7 +126,12 @@ public sealed class EnforcementLoop : BackgroundService
 
     private long _startedTicks;
     private readonly IBreakGate? _breaks;
+    private readonly EnforcementSwitch? _switch;
+    private readonly IFocusGate? _focus;
     private string _lastDryRunSummary = string.Empty;
+
+    /// <summary>Whether policy has been taken off since blocking was switched off.</summary>
+    private bool _releasedBySwitch;
 
     public EnforcementLoop(
         EnforcementReconciler reconciler,
@@ -138,9 +143,13 @@ public sealed class EnforcementLoop : BackgroundService
         IInsightSink insight,
         EnforcementOptions options,
         ILogger<EnforcementLoop> logger,
-        IBreakGate? breaks = null)
+        IBreakGate? breaks = null,
+        EnforcementSwitch? enforcementSwitch = null,
+        IFocusGate? focus = null)
     {
+        _focus = focus;
         _breaks = breaks;
+        _switch = enforcementSwitch;
         _reconciler = reconciler;
         _registry = registry;
         _monotonic = monotonic;
@@ -186,14 +195,15 @@ public sealed class EnforcementLoop : BackgroundService
         {
             var next = await RunCycleAsync(stoppingToken).ConfigureAwait(false);
 
-            try
-            {
-                await Task.Delay(next, stoppingToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
+            // Flipping the switch wakes the loop, so blocking starts or lets go at once
+            // rather than up to a cycle later.
+            // A focus session starting does the same.
+            var wakers = new List<Task> { Task.Delay(next, stoppingToken) };
+            if (_switch is not null) wakers.Add(_switch.Changed);
+            if (_focus is not null) wakers.Add(_focus.Changed);
+            await Task.WhenAny(wakers).ConfigureAwait(false);
+
+            if (stoppingToken.IsCancellationRequested) return;
         }
     }
 
@@ -256,6 +266,21 @@ public sealed class EnforcementLoop : BackgroundService
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
             }
 
+            if (_switch is { Switchable: true, Enabled: false })
+            {
+                // Switched off: take off everything this tool wrote, once, and then do
+                // nothing until it is switched back on.
+                if (!_releasedBySwitch)
+                {
+                    RevertPolicy("blocking was switched off");
+                    _releasedBySwitch = true;
+                }
+
+                return _options.Cycle;
+            }
+
+            _releasedBySwitch = false;
+
             var snapshot = await _rules.LoadAsync(cancellationToken).ConfigureAwait(false);
 
             // A break lifts everything but the permanent tier, here before the plan is
@@ -265,6 +290,10 @@ public sealed class EnforcementLoop : BackgroundService
                 : snapshot.Rules;
             var trustedNow = _clock.TryGetNowUtc();
             var schedule = _schedule.Now();
+
+            // A focus session's blocks go on after the break lift, so a break does not
+            // lift a focus session.
+            if (_focus is not null) rules = _focus.Apply(rules, schedule.Utc);
 
             await ReportClockRecoveryAsync(schedule, trustedNow, cancellationToken).ConfigureAwait(false);
 
@@ -362,8 +391,14 @@ public sealed class EnforcementLoop : BackgroundService
         var cycle = _options.Cycle;
         var localNow = schedule.Utc.ToLocalTime().DateTime;
 
+        // A focus block ending is a change too, and not one the rules know about.
+        if (_focus?.ActiveUntilUtc(schedule.Utc) is { } focusEnds && focusEnds - schedule.Utc < cycle)
+        {
+            cycle = focusEnds - schedule.Utc;
+        }
+
         var boundary = EnforcementPlan.NextChange(rules, localNow);
-        if (boundary is null) return cycle;
+        if (boundary is null) return cycle < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : cycle;
 
         var until = boundary.Value - localNow;
 

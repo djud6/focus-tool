@@ -108,6 +108,12 @@ const json = (body: unknown): RequestInit => ({
 /* ── Status ──────────────────────────────────────────────────────────────── */
 
 export const getStatus = () => call<Status>("/api/status");
+export type Focus = S["Focus"];
+export const getFocus = () => call<Focus>("/api/focus");
+export const setFocusList = (patterns: string[]) =>
+  call<Focus>("/api/focus/list", { method: "PUT", body: JSON.stringify({ patterns }) });
+export const setBlocking = (enabled: boolean) =>
+  call<S["EnforcementSwitch"]>("/api/enforcement", { method: "PUT", body: JSON.stringify({ enabled }) });
 
 /* ── Rules ───────────────────────────────────────────────────────────────── */
 
@@ -180,10 +186,10 @@ export const cancelUninstall = () => call<void>("/api/uninstall", { method: "DEL
 
 export const getTasks = (date: string) => call<Task[]>(`/api/tasks?date=${date}`);
 
-export const addTask = (date: string, title: string) =>
-  call<Task>("/api/tasks", json({ date, title }));
+export const addTask = (date: string, title: string, estimateMinutes?: number | null) =>
+  call<Task>("/api/tasks", json({ date, title, estimateMinutes: estimateMinutes ?? null }));
 
-export const patchTask = (id: string, patch: { title?: string; status?: string }) =>
+export const patchTask = (id: string, patch: { title?: string; status?: string; estimateMinutes?: number }) =>
   call<Task>(`/api/tasks/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
 
 export const deleteTask = (id: string) => call<void>(`/api/tasks/${id}`, { method: "DELETE" });
@@ -230,3 +236,28 @@ export const getInsightTrends = (from: string, to: string) =>
 export type EnforcementView = { blockedWebsites: string[]; safeSearchWebsites: string[] };
 
 export const getEnforcementPlan = () => call<EnforcementView>("/ext/plan");
+
+/* ── Planning ────────────────────────────────────────────────────────────── */
+
+export type TaskDraft = S["TaskDraft"];
+export type IntakeResult = S["IntakeResult"];
+export type RecurringEvent = S["RecurringEvent"];
+export type RecurringEventInput = S["RecurringEventInput"];
+export type PlanBlock = S["PlanBlock"];
+export type PlanSettings = S["PlanSettings"];
+export type PlanDraft = S["PlanDraft"];
+
+/** Reads a brain dump into drafts. Saves nothing. */
+export const readDump = (text: string) => call<IntakeResult>("/api/intake", json({ text }));
+
+export const getRecurring = () => call<RecurringEvent[]>("/api/calendar/recurring");
+export const addRecurring = (input: RecurringEventInput) => call<RecurringEvent>("/api/calendar/recurring", json(input));
+export const deleteRecurring = (id: string) =>
+  call<void>(`/api/calendar/recurring/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+/** Lays out a day. Saves nothing. */
+export const draftPlan = (date: string, settings?: PlanSettings) =>
+  call<PlanDraft>("/api/plan/draft", json({ date, settings: settings ?? null }));
+export const getPlan = (date: string) => call<PlanBlock[]>(`/api/plan?date=${date}`);
+export const savePlan = (date: string, blocks: PlanBlock[]) =>
+  call<PlanBlock[]>(`/api/plan?date=${date}`, { method: "PUT", body: JSON.stringify(blocks) });

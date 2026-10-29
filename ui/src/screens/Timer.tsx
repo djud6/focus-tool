@@ -2,19 +2,17 @@
  * TIMER — the standalone pomodoro.
  *
  * This is the one clock in the app that is allowed to tick locally, and the
- * reason is that nothing is gated on it. A pomodoro restrains nobody: it does
- * not unlock a rule, shorten a wait, or open a window. The strictness that
- * surrounds the rule-change wait exists because that number decides whether
- * a restriction lifts, and this number decides nothing.
+ * reason is that nothing is lifted by it. The focus block's end is kept by the
+ * service, not by this countdown.
  *
  * It still reads its truth from the server. The remaining time is derived from
  * the session's own startedAtUtc every tick rather than counted down from a
  * local variable, so closing the app, reloading, or coming back an hour later
  * shows the real figure instead of a stale one.
  *
- * The brief keeps the pomodoro deliberately separate from the blocker, so there
- * is no "start a focus session to block things" button here. Starting a timer
- * changes nothing about what is enforced.
+ * A work session blocks the focus list until its planned end, and stopping early
+ * does not lift that. A session can only ever add blocks: it never unlocks
+ * anything, so "finish a session, earn YouTube" stays impossible.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -26,13 +24,14 @@ import {
   type Task,
 } from "../api";
 import { Chip, Digit, Empty, Panel, Row } from "../components";
+import { FocusList } from "./FocusList";
 import { clockOnly, daysAgo, today } from "../time";
 
 /** The lengths the panel offers. Anything else is a number, not a habit. */
 const WORK_LENGTHS = [25, 45, 50];
 const BREAK_LENGTHS = [5, 10, 15];
 
-export function Timer({ dashboard = false }: { dashboard?: boolean }) {
+export function Timer({ dashboard = false, blockingOn = null }: { dashboard?: boolean; blockingOn?: boolean | null }) {
   const [sessions, setSessions] = useState<PomodoroSession[] | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [phase, setPhase] = useState<"work" | "break">("work");
@@ -62,7 +61,10 @@ export function Timer({ dashboard = false }: { dashboard?: boolean }) {
   const running = sessions?.find((s) => s.outcome === "running") ?? null;
 
   const remaining = useMemo(() => {
+    // A session stamped without a start time cannot be counted down; it shows as
+    // its full length rather than as long overdue and finished on the spot.
     if (!running) return null;
+    if (!running.startedAtUtc) return running.plannedMinutes * 60;
     const started = new Date(running.startedAtUtc).getTime();
     const elapsed = Math.floor((Date.now() - started) / 1000);
     return running.plannedMinutes * 60 - elapsed;
@@ -79,7 +81,8 @@ export function Timer({ dashboard = false }: { dashboard?: boolean }) {
     closing.current = true;
     void (async () => {
       try {
-        await finishSession(running.id, "completed");
+        // The mini timer may have closed it first; either way, show what is stored.
+        await finishSession(running.id, "completed").catch(() => undefined);
         await refresh();
       } finally {
         closing.current = false;
@@ -130,7 +133,7 @@ export function Timer({ dashboard = false }: { dashboard?: boolean }) {
             <Chip>{`${finishedToday} done today`}</Chip>
           )
         }
-        footnote="A session changes nothing about what is blocked"
+        footnote="A work session blocks your focus list until its planned end"
       >
         {running && remaining !== null ? (
           <Live remaining={remaining} session={running} tasks={tasks} busy={busy} onStop={stop} />
@@ -152,6 +155,8 @@ export function Timer({ dashboard = false }: { dashboard?: boolean }) {
           />
         )}
       </Panel>
+
+      {!dashboard && <FocusList blockingOn={blockingOn} />}
 
       {!dashboard && <Panel title="Last seven days" aside={sessions ? <Chip>{`${sessions.length}`}</Chip> : undefined}>
         <History sessions={sessions} tasks={tasks} />

@@ -15,11 +15,13 @@ public sealed record ApiTask(
     string? Notes,
     string Status,
     DateTimeOffset? CompletedAtUtc,
-    DateTimeOffset? CreatedAtUtc);
+    DateTimeOffset? CreatedAtUtc,
+    int? EstimateMinutes);
 
-public sealed record ApiTaskInput(DateOnly Date, string Title, string? Notes);
+public sealed record ApiTaskInput(DateOnly Date, string Title, string? Notes, int? EstimateMinutes = null);
 
-public sealed record ApiTaskPatch(string? Title, string? Notes, string? Status);
+/// <param name="EstimateMinutes">A new estimate; 0 clears it. Null leaves it as it is.</param>
+public sealed record ApiTaskPatch(string? Title, string? Notes, string? Status, int? EstimateMinutes = null);
 
 public sealed record ApiPomodoroSession(
     Guid Id,
@@ -99,7 +101,7 @@ public static class PersonalEndpoints
         try
         {
             task = new DailyTask(Guid.NewGuid(), input.Date, input.Title, input.Notes,
-                createdAtUtc: clock.TryGetNowUtc());
+                createdAtUtc: clock.TryGetNowUtc(), estimateMinutes: input.EstimateMinutes);
         }
         catch (ArgumentException ex)
         {
@@ -130,16 +132,24 @@ public static class PersonalEndpoints
 
         var updated = existing;
 
-        if (patch.Title is not null || patch.Notes is not null)
+        if (patch.Title is not null || patch.Notes is not null || patch.EstimateMinutes is not null)
         {
-            updated = new DailyTask(
-                existing.Id,
-                existing.Date,
-                patch.Title ?? existing.Title,
-                patch.Notes ?? existing.Notes,
-                existing.Status,
-                existing.CompletedAtUtc,
-                existing.CreatedAtUtc);
+            try
+            {
+                updated = new DailyTask(
+                    existing.Id,
+                    existing.Date,
+                    patch.Title ?? existing.Title,
+                    patch.Notes ?? existing.Notes,
+                    existing.Status,
+                    existing.CompletedAtUtc,
+                    existing.CreatedAtUtc,
+                    patch.EstimateMinutes switch { null => existing.EstimateMinutes, 0 => null, var m => m });
+            }
+            catch (ArgumentException ex)
+            {
+                return Results.BadRequest(new { title = "The task is not valid.", detail = ex.Message });
+            }
         }
 
         if (patch.Status is not null)
@@ -190,6 +200,7 @@ public static class PersonalEndpoints
         IPomodoroStore store,
         IPersonalClock clock,
         IInsightSink insight,
+        IEnumerable<IWorkSessionListener> listeners,
         CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<SessionPhase>(input.Phase, ignoreCase: true, out var phase))
@@ -209,6 +220,11 @@ public static class PersonalEndpoints
         }
 
         await store.SaveAsync(session, cancellationToken);
+
+        if (phase == SessionPhase.Work)
+        {
+            foreach (var listener in listeners) listener.WorkStarted(session.PlannedMinutes);
+        }
 
         await Record(insight, clock, PersonalInsightKinds.PomodoroCategory,
             phase == SessionPhase.Work ? PersonalInsightKinds.SessionStarted : PersonalInsightKinds.BreakStarted,
@@ -342,7 +358,8 @@ public static class PersonalEndpoints
         task.Notes,
         char.ToLowerInvariant(task.Status.ToString()[0]) + task.Status.ToString()[1..],
         task.CompletedAtUtc,
-        task.CreatedAtUtc);
+        task.CreatedAtUtc,
+        task.EstimateMinutes);
 
     private static ApiPomodoroSession ToApi(PomodoroSession session) => new(
         session.Id,

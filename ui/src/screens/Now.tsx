@@ -22,8 +22,9 @@ import {
 import { Chip, Empty, Panel, Row } from "../components";
 import { today } from "../time";
 import { Timer, History } from "./Timer";
+import { WhatNow } from "./WhatNow";
 
-export function Now({ onTakeBreak }: { onTakeBreak: () => void }) {
+export function Now({ onTakeBreak, onPlan }: { onTakeBreak: () => void; onPlan: () => void }) {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [plan, setPlan] = useState<EnforcementView | null>(null);
   const [requests, setRequests] = useState<UnlockRequest[] | null>(null);
@@ -79,6 +80,7 @@ export function Now({ onTakeBreak }: { onTakeBreak: () => void }) {
   return (
     <div className="dashboard">
       <div className="stack">
+      <WhatNow onPlan={onPlan} />
       <Timer dashboard />
       <Panel
         title="Today — tasks"

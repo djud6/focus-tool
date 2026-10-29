@@ -44,6 +44,152 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/enforcement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn blocking on or off
+         * @description Takes effect at once, both ways. Only an installed service set up to be
+         *     switchable accepts it; any other refuses with 409.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EnforcementSwitch"];
+                };
+            };
+            responses: {
+                /** @description Whether blocking is now on */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EnforcementSwitch"];
+                    };
+                };
+                /** @description This service cannot be switched */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/focus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The focus list, and the block a work session has on it
+         * @description Starting a pomodoro work session blocks every entry on the list until the
+         *     session's planned end. Ending the session early does not end the block.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The list and any running block */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Focus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/focus/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the focus list
+         * @description Applies to the next work session. A block already running keeps the list
+         *     it started with.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FocusList"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Focus"];
+                    };
+                };
+                /** @description An entry is not a site or app name */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rules": {
         parameters: {
             query?: never;
@@ -812,6 +958,297 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a brain dump into task drafts
+         * @description Saves nothing. Returns drafts for the person to review, which are then saved
+         *     through POST /tasks. `source` says which reader produced them: `lines` reads
+         *     one task per line with an optional duration ("Essay intro 50m").
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        text: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Drafts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IntakeResult"];
+                    };
+                };
+                /** @description Nothing to read */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Weekly recurring events, such as classes */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Every recurring event */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringEvent"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Add a weekly recurring event */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RecurringEventInput"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecurringEvent"];
+                    };
+                };
+                /** @description Not a valid event */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/recurring/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a recurring event */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    eventId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No such event */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plan/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lay out a day of focus blocks and breaks
+         * @description Saves nothing. Places the day's planned tasks, in order, around calendar and
+         *     recurring events. Today starts from now. What does not fit comes back in
+         *     `unplaced` rather than being squeezed in.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        settings?: components["schemas"]["PlanSettings"];
+                    };
+                };
+            };
+            responses: {
+                /** @description The draft day */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlanDraft"];
+                    };
+                };
+                /** @description Settings that do not make sense, or a day that has gone */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The saved plan for a day */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Blocks in time order; empty when nothing is planned */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlanBlock"][];
+                    };
+                };
+            };
+        };
+        /** Save the plan for a day, replacing any before it */
+        put: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PlanBlock"][];
+                };
+            };
+            responses: {
+                /** @description Saved, in time order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlanBlock"][];
+                    };
+                };
+                /** @description A block is not valid */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/calendar/events": {
@@ -1613,6 +2050,11 @@ export interface components {
         TrustedTimeState: "trusted" | "untrusted";
         Status: {
             enforcementActive: boolean;
+            /**
+             * @description Whether PUT /enforcement can turn blocking on and off. True only on a
+             *     service the installer set up that way.
+             */
+            enforcementSwitchable: boolean;
             trustedTime: components["schemas"]["TrustedTimeState"];
             /** Format: date-time */
             trustedNowUtc?: string | null;
@@ -1628,6 +2070,23 @@ export interface components {
             pendingTimeZoneAdoptsAtTrustedUtc?: string | null;
             serviceVersion: string;
         };
+        Focus: {
+            /** @description Sites (youtube.com) and apps (steam.exe) a work session blocks. */
+            patterns: string[];
+            /**
+             * Format: date-time
+             * @description When the running focus block ends, or null when none is running.
+             */
+            activeUntilUtc: string | null;
+            /** @description What the running block holds. Empty when none is running. */
+            activePatterns: string[];
+        };
+        FocusList: {
+            patterns: string[];
+        };
+        EnforcementSwitch: {
+            enabled: boolean;
+        };
         Task: {
             /** Format: uuid */
             id: string;
@@ -1641,16 +2100,21 @@ export interface components {
             completedAtUtc?: string | null;
             /** Format: date-time */
             createdAtUtc: string;
+            /** @description How long it should take, for the day planner. Null when not estimated. */
+            estimateMinutes?: number | null;
         };
         TaskInput: {
             /** Format: date */
             date: string;
             title: string;
             notes?: string | null;
+            estimateMinutes?: number | null;
         };
         TaskPatch: {
             title?: string;
             notes?: string | null;
+            /** @description A new estimate. 0 clears it; leaving it out keeps it. */
+            estimateMinutes?: number;
             /** @enum {string} */
             status?: "planned" | "completed" | "carriedOver" | "abandoned";
         };
@@ -1679,6 +2143,66 @@ export interface components {
             phase: "work" | "break";
             /** Format: uuid */
             taskId?: string | null;
+        };
+        /** @description Local time of day, HH:mm. */
+        ClockTime: string;
+        TaskDraft: {
+            title: string;
+            estimateMinutes: number | null;
+            notes?: string | null;
+        };
+        EventDraft: {
+            title: string;
+            day: components["schemas"]["DayOfWeek"];
+            start: components["schemas"]["ClockTime"];
+            end: components["schemas"]["ClockTime"];
+            notes?: string | null;
+        };
+        IntakeResult: {
+            /** @description Which reader produced the drafts, e.g. lines. */
+            source: string;
+            tasks: components["schemas"]["TaskDraft"][];
+            events: components["schemas"]["EventDraft"][];
+        };
+        RecurringEventInput: {
+            title: string;
+            day: components["schemas"]["DayOfWeek"];
+            start: components["schemas"]["ClockTime"];
+            end: components["schemas"]["ClockTime"];
+            notes?: string | null;
+        };
+        RecurringEvent: components["schemas"]["RecurringEventInput"] & {
+            /** Format: uuid */
+            id: string;
+        };
+        PlanBlock: {
+            start: components["schemas"]["ClockTime"];
+            end: components["schemas"]["ClockTime"];
+            /** @enum {string} */
+            kind: "focus" | "break" | "event" | "lunch";
+            title: string;
+            /** Format: uuid */
+            taskId?: string | null;
+        };
+        /** @description Every field is optional; defaults are 25-minute focus, 5 and 15 minute breaks, a long break every 4, and a 09:00-22:00 day. */
+        PlanSettings: {
+            focusMinutes?: number | null;
+            shortBreakMinutes?: number | null;
+            longBreakMinutes?: number | null;
+            longBreakEvery?: number | null;
+            dayStart?: string | null;
+            dayEnd?: string | null;
+            lunchStart?: string | null;
+            lunchMinutes?: number | null;
+        };
+        PlanDraft: {
+            blocks: components["schemas"]["PlanBlock"][];
+            unplaced: {
+                /** Format: uuid */
+                taskId: string;
+                title: string;
+                minutes: number;
+            }[];
         };
         CalendarEvent: {
             /** Format: uuid */

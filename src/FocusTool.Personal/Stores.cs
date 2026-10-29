@@ -60,11 +60,22 @@ public interface ICalendarStore
 /// cannot reference anything on that side and must not learn how to. The
 /// composition root supplies an adapter over the same underlying trusted clock.
 ///
-/// It returns null when time is not trusted, and callers store null rather than
-/// substituting the system clock. A task that says it was completed at an unknown
-/// time is honest; one that borrows a number the user could have set is not.
+/// The service's adapter falls back to the machine clock when trusted time is not
+/// available. Nothing personal gates a restriction, and a null start made a pomodoro
+/// finish the moment it began. Callers still handle null.
 /// </remarks>
 public interface IPersonalClock
 {
     DateTimeOffset? TryGetNowUtc();
+}
+
+/// <summary>Told when a work session starts, so the focus list can be blocked.</summary>
+/// <remarks>
+/// Implemented in the composition root, the one place that sees both sides, so this
+/// assembly still names nothing on the enforcement side. A work session can only ever
+/// add blocks through it; there is nothing here that can lift one.
+/// </remarks>
+public interface IWorkSessionListener
+{
+    void WorkStarted(int plannedMinutes);
 }

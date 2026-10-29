@@ -121,8 +121,21 @@ var enforcementOptions = new FocusTool.Enforcement.Windows.EnforcementOptions
 };
 
 builder.Services.AddSingleton(enforcementOptions);
+// The installer makes blocking switchable from the app and starts it off. That is
+// a loosening with no wait, chosen deliberately while the tool is being tried out;
+// a service without the setting enforces whenever its mode says so, as before.
 builder.Services.AddSingleton(new FocusTool.Enforcement.EnforcementSwitch(
-    enforcementOptions.Mode == FocusTool.Enforcement.Windows.EnforcementMode.Enforce));
+    enforcementOptions.Mode == FocusTool.Enforcement.Windows.EnforcementMode.Enforce,
+    builder.Configuration.GetValue("FocusTool:Enforcement:Switchable", false)
+        ? Path.Combine(Path.GetDirectoryName(database.DatabasePath)!, "blocking")
+        : null));
+// Focus mode: a work session blocks the focus list until its planned end.
+builder.Services.AddSingleton(services => new FocusService(
+    Path.Combine(Path.GetDirectoryName(database.DatabasePath)!, "focus.json"),
+    services.GetRequiredService<IScheduleClock>()));
+builder.Services.AddSingleton<FocusTool.Enforcement.IFocusGate>(services => services.GetRequiredService<FocusService>());
+builder.Services.AddSingleton<FocusTool.Personal.IWorkSessionListener>(
+    services => new FocusSessionBridge(services.GetRequiredService<FocusService>()));
 builder.Services.AddSingleton<FocusTool.Enforcement.IPolicyRegistry, FocusTool.Enforcement.Windows.WindowsPolicyRegistry>();
 builder.Services.AddSingleton<FocusTool.Enforcement.IProcessController, FocusTool.Enforcement.Windows.WindowsProcessController>();
 builder.Services.AddSingleton<FocusTool.Enforcement.IBrowserClassifier, FocusTool.Enforcement.Windows.WindowsBrowserClassifier>();
@@ -177,6 +190,15 @@ builder.Services.AddSingleton<FocusTool.Personal.IPomodoroStore>(
     _ => new FocusTool.Personal.Storage.SqlitePomodoroStore(personalDatabase));
 builder.Services.AddSingleton<FocusTool.Personal.ICalendarStore>(
     _ => new FocusTool.Personal.Storage.SqliteCalendarStore(personalDatabase));
+builder.Services.AddSingleton<FocusTool.Personal.IRecurringEventStore>(
+    _ => new FocusTool.Personal.Storage.SqliteRecurringEventStore(personalDatabase));
+builder.Services.AddSingleton<FocusTool.Personal.IPlanStore>(
+    _ => new FocusTool.Personal.Storage.SqlitePlanStore(personalDatabase));
+
+// Intake asks each extractor in registration order and uses the first that can read
+// the request. An AI extractor goes above this one; the line reader stays last, so a
+// plain list still works offline or without a key.
+builder.Services.AddSingleton<FocusTool.Personal.ITaskExtractor, FocusTool.Personal.LineTaskExtractor>();
 
 builder.Services.AddSingleton<FocusTool.Contracts.Insight.IInsightSink>(
     _ => new FocusTool.Insight.SqliteInsightSink(insightDatabase));
@@ -237,7 +259,9 @@ app.Use(async (context, next) =>
 
 app.MapEnforcementEndpoints();
 app.MapBreakEndpoints();
+app.MapFocusEndpoints();
 app.MapPersonalEndpoints();
+app.MapPlanningEndpoints();
 app.MapInsightEndpoints();
 app.MapExtensionEndpoints();
 
@@ -259,7 +283,22 @@ internal sealed class TrustedClockAdapter : FocusTool.Personal.IPersonalClock
 
     public TrustedClockAdapter(ITrustedClock clock) => _clock = clock;
 
-    public DateTimeOffset? TryGetNowUtc() => _clock.TryGetNowUtc();
+    // Falls back to the machine clock while trusted time is unavailable, which is
+    // ordinary after a boot or offline. Nothing personal gates a restriction, so a
+    // wrong clock here costs a mislabelled timestamp, whereas no time at all made a
+    // pomodoro start with no start and finish the moment it began.
+    public DateTimeOffset? TryGetNowUtc() => _clock.TryGetNowUtc() ?? DateTimeOffset.UtcNow;
+}
+
+/// <summary>Starts the focus block when a pomodoro work session starts.</summary>
+/// <remarks>Here for the same reason as the clock adapter: only this assembly sees both sides.</remarks>
+internal sealed class FocusSessionBridge : FocusTool.Personal.IWorkSessionListener
+{
+    private readonly FocusService _focus;
+
+    public FocusSessionBridge(FocusService focus) => _focus = focus;
+
+    public void WorkStarted(int plannedMinutes) => _focus.StartBlock(plannedMinutes);
 }
 
 /// <summary>

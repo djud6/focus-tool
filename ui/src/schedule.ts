@@ -73,19 +73,58 @@ function markRange(mask: WeekMask, days: Day[], start: number, end: number, valu
   }
 }
 
-/** The windows to store when the target is blocked during the chosen range. */
-export function windowsForBlocked(days: Day[], start: number, end: number): TimeWindow[] {
+/** One daily range, in minutes after midnight. An end at or before the start runs past midnight. */
+export type Range = { start: number; end: number };
+
+/** The windows to store when the target is blocked during each chosen range. */
+export function windowsForBlocked(days: Day[], ranges: Range[]): TimeWindow[] {
   const mask: WeekMask = new Array(MINUTES_PER_WEEK).fill(true);
-  markRange(mask, days, start, end, false);
+  for (const r of ranges) markRange(mask, days, r.start, r.end, false);
   return maskToWindows(mask);
 }
 
-/** The windows to store when the target is allowed only during the chosen range. */
-export function windowsForAllowed(days: Day[], start: number, end: number): TimeWindow[] {
+/** The windows to store when the target is allowed only during the chosen ranges. */
+export function windowsForAllowed(days: Day[], ranges: Range[]): TimeWindow[] {
   const mask: WeekMask = new Array(MINUTES_PER_WEEK).fill(false);
-  markRange(mask, days, start, end, true);
+  for (const r of ranges) markRange(mask, days, r.start, r.end, true);
   return maskToWindows(mask);
 }
+
+/**
+ * Reads stored windows back as the blocked ranges the editor shows.
+ *
+ * Only when every day that has any blocked time has the same ranges, which is
+ * every schedule the editor itself writes. Anything else returns null, and the
+ * editor leaves that schedule as it is until it is changed.
+ */
+export function blockedRangesFrom(windows: TimeWindow[]): { days: Day[]; ranges: Range[] } | null {
+  const allowed = windowsToMask(windows);
+  const days: Day[] = [];
+  let ranges: Range[] | null = null;
+
+  for (const [index, day] of DAYS.entries()) {
+    const own: Range[] = [];
+    let runStart = -1;
+    for (let m = 0; m <= MINUTES_PER_DAY; m++) {
+      const blocked = m < MINUTES_PER_DAY && !allowed[index * MINUTES_PER_DAY + m];
+      if (blocked && runStart === -1) runStart = m;
+      if (!blocked && runStart !== -1) {
+        own.push({ start: runStart, end: m % MINUTES_PER_DAY });
+        runStart = -1;
+      }
+    }
+    if (own.length === 0) continue;
+
+    const key = JSON.stringify(own);
+    if (ranges !== null && JSON.stringify(ranges) !== key) return null;
+    ranges = own;
+    days.push(day);
+  }
+
+  return ranges ? { days, ranges } : null;
+}
+
+export { formatTime };
 
 /**
  * Turns allowed minutes back into the windows a rule stores.

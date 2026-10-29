@@ -20,7 +20,9 @@ import { Chip, Empty, Panel, Row } from "../components";
 import {
   DAYS,
   DAY_SHORT,
+  blockedRangesFrom,
   describeSchedule,
+  formatTime,
   parseTime,
   windowsForAllowed,
   windowsForBlocked,
@@ -33,6 +35,9 @@ type Tier = "scheduled" | "blocked" | "permanent";
 type Mode = "block" | "allow";
 
 const WEEKDAYS: Day[] = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+
+/** A range as typed: two "HH:mm" strings. */
+type TypedRange = { from: string; to: string };
 
 const DAY_PRESETS: { label: string; days: Day[] }[] = [
   { label: "Every day", days: [...DAYS] },
@@ -187,12 +192,18 @@ function RuleEditor({
   onError: (message: string) => void;
 }) {
   const initialRule = snapshot.rules.find(rule => rule.pattern === initialPattern);
+  // An existing schedule opens as the blocked hours it was written as, when it can
+  // be read that way; otherwise as its first allowed window, as before.
+  const initialBlocked = initialRule?.tier === "scheduled" ? blockedRangesFrom(initialRule.windows) : null;
   const [pattern, setPattern] = useState(initialPattern);
   const [tier, setTier] = useState<Tier>(initialRule?.tier ?? "blocked");
-  const [mode, setMode] = useState<Mode>(initialRule ? "allow" : "block");
-  const [days, setDays] = useState<Day[]>(initialRule?.windows.length ? [...new Set(initialRule.windows.map(window => window.day))] : WEEKDAYS);
-  const [from, setFrom] = useState(initialRule?.windows[0]?.start ?? "09:00");
-  const [to, setTo] = useState(initialRule?.windows[0]?.end ?? "17:00");
+  const [mode, setMode] = useState<Mode>(initialRule && !initialBlocked ? "allow" : "block");
+  const [days, setDays] = useState<Day[]>(
+    initialBlocked?.days
+      ?? (initialRule?.windows.length ? [...new Set(initialRule.windows.map(window => window.day))] : WEEKDAYS));
+  const [ranges, setRanges] = useState<TypedRange[]>(
+    initialBlocked?.ranges.map(r => ({ from: formatTime(r.start), to: formatTime(r.end) }))
+      ?? [{ from: initialRule?.windows[0]?.start ?? "09:00", to: initialRule?.windows[0]?.end ?? "17:00" }]);
   const [scheduleEdited, setScheduleEdited] = useState(false);
   const [tamingOverride, setTamingOverride] = useState<{ pattern: string; enabled: boolean } | null>(null);
   const [preview, setPreview] = useState<ChangeClassification | null>(null);
@@ -210,17 +221,16 @@ function RuleEditor({
   const scheduleProblem = useMemo(() => {
     if (tier !== "scheduled") return null;
     if (days.length === 0) return "Pick at least one day.";
-    if (parseTime(from) === null || parseTime(to) === null) return "Enter both times.";
+    if (ranges.some(r => parseTime(r.from) === null || parseTime(r.to) === null)) return "Enter both times in every range.";
     return null;
-  }, [tier, days, from, to]);
+  }, [tier, days, ranges]);
 
   const windows = useMemo(() => {
     if (tier !== "scheduled" || scheduleProblem) return [];
     if (existing && !scheduleEdited && existing.tier === tier) return existing.windows;
-    const start = parseTime(from)!;
-    const end = parseTime(to)!;
-    return mode === "block" ? windowsForBlocked(days, start, end) : windowsForAllowed(days, start, end);
-  }, [tier, scheduleProblem, mode, days, from, to, existing, scheduleEdited]);
+    const parsed = ranges.map(r => ({ start: parseTime(r.from)!, end: parseTime(r.to)! }));
+    return mode === "block" ? windowsForBlocked(days, parsed) : windowsForAllowed(days, parsed);
+  }, [tier, scheduleProblem, mode, days, ranges, existing, scheduleEdited]);
 
   const proposed = useMemo<Rule[] | null>(() => {
     if (!trimmed || scheduleProblem) return null;
@@ -242,7 +252,12 @@ function RuleEditor({
       : [...snapshot.rules, rule];
   }, [trimmed, scheduleProblem, existing, tier, windows, snapshot, tameYouTube]);
 
-  const wraps = (parseTime(to) ?? 0) < (parseTime(from) ?? 0);
+  function editRange(index: number, next: TypedRange | null) {
+    setRanges(current => next === null
+      ? current.filter((_, i) => i !== index)
+      : current.map((r, i) => (i === index ? next : r)));
+    setScheduleEdited(true);
+  }
 
   // Debounced so it answers as you type without a request per keystroke. It
   // records nothing, so calling it often is free.
@@ -407,35 +422,42 @@ function RuleEditor({
             </div>
 
             <div>
-              <span className="label">From → to</span>
-              <div className="cluster" style={{ marginTop: 6, flexWrap: "nowrap" }}>
-                <input
-                  id="rule-from"
-                  className="input"
-                  type="time"
-                  style={{ width: 120 }}
-                  value={from}
-                  onChange={(e) => { setFrom(e.target.value); setScheduleEdited(true); }}
-                />
-                <span className="dim">→</span>
-                <input
-                  id="rule-to"
-                  className="input"
-                  type="time"
-                  style={{ width: 120 }}
-                  value={to}
-                  onChange={(e) => { setTo(e.target.value); setScheduleEdited(true); }}
-                />
-              </div>
+              <span className="label">{mode === "block" ? "Blocked hours" : "Allowed hours"}</span>
+              {ranges.map((range, index) => (
+                <div key={index} className="cluster" style={{ marginTop: 6, flexWrap: "nowrap" }}>
+                  <input
+                    aria-label={`Range ${index + 1} from`}
+                    className="input"
+                    type="time"
+                    style={{ width: 120 }}
+                    value={range.from}
+                    onChange={(e) => editRange(index, { ...range, from: e.target.value })}
+                  />
+                  <span className="dim">to</span>
+                  <input
+                    aria-label={`Range ${index + 1} to`}
+                    className="input"
+                    type="time"
+                    style={{ width: 120 }}
+                    value={range.to}
+                    onChange={(e) => editRange(index, { ...range, to: e.target.value })}
+                  />
+                  {ranges.length > 1 && (
+                    <button type="button" className="btn ghost" aria-label={`Remove range ${index + 1}`}
+                      onClick={() => editRange(index, null)}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button type="button" className="btn ghost" style={{ marginTop: 6 }}
+                onClick={() => { setRanges(current => [...current, { from: "15:00", to: "17:00" }]); setScheduleEdited(true); }}>
+                + Add another time
+              </button>
               <p className="prose" style={{ margin: "6px 0 0", color: "var(--text-4)" }}>
-                {from === to
-                  ? "The same start and end time means the whole day."
-                  : wraps
-                    ? "Runs past midnight into the next day."
-                    : "Local time on this machine."}
+                Local time on this computer. An end before the start runs past midnight; the same start and end means the whole day.
               </p>
             </div>
-
             <Row k="SCHEDULE">
               {scheduleProblem ? (
                 <span style={{ color: "var(--amber)" }}>{scheduleProblem}</span>
@@ -449,8 +471,8 @@ function RuleEditor({
         {tier === "scheduled" && !trimmed.endsWith(".exe") && <label className="taming-option">
           <input type="checkbox" checked={tameYouTube} disabled={trimmed.endsWith(".exe")}
             onChange={e => setTamingOverride({ pattern: trimmed, enabled: e.target.checked })} />
-          <span>YouTube taming in this rule’s window
-            <small>Hides recommendations, end screens and Shorts, and turns off autoplay. Does not apply during breaks. Turning it off waits until the next morning.</small>
+          <span>Tame YouTube whenever it is not blocked
+            <small>Hides recommendations, end screens and Shorts, and turns off autoplay outside the blocked hours. Needs the browser extension. Does not apply during breaks. Turning it off waits until the next morning.</small>
           </span>
         </label>}
 
