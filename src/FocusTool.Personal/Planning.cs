@@ -6,7 +6,8 @@ namespace FocusTool.Personal;
 // ── Intake: messy input in, drafts out ───────────────────────────────────────
 
 /// <summary>A task read from a brain dump, not yet saved. The person reviews it first.</summary>
-public sealed record TaskDraft(string Title, int? EstimateMinutes, string? Notes = null);
+/// <param name="DueDate">When it is due, if the input said ("essay due Friday"). Null otherwise.</param>
+public sealed record TaskDraft(string Title, int? EstimateMinutes, string? Notes = null, DateOnly? DueDate = null);
 
 /// <summary>A weekly event read from input, e.g. a class from a timetable. Not yet saved.</summary>
 public sealed record EventDraft(string Title, DayOfWeek Day, TimeOnly Start, TimeOnly End, string? Notes = null);
@@ -17,7 +18,16 @@ public sealed record IntakeAttachment(string Name, string MediaType, byte[] Cont
 public sealed record IntakeRequest(string Text, IReadOnlyList<IntakeAttachment> Attachments);
 
 /// <param name="Source">Which extractor produced this, so the UI can say so.</param>
-public sealed record IntakeResult(string Source, IReadOnlyList<TaskDraft> Tasks, IReadOnlyList<EventDraft> Events);
+/// <param name="Notice">
+/// Something the person should know about how this was read, such as the AI reader
+/// being unavailable and the line reader answering instead. Null when there is
+/// nothing to say.
+/// </param>
+public sealed record IntakeResult(
+    string Source,
+    IReadOnlyList<TaskDraft> Tasks,
+    IReadOnlyList<EventDraft> Events,
+    string? Notice = null);
 
 /// <summary>Turns a brain dump, and any attached files, into drafts.</summary>
 /// <remarks>
@@ -39,13 +49,21 @@ public interface ITaskExtractor
 /// <remarks>
 /// Understands "Essay intro 50m", "- Read chapter 3 (1h30)", "Laundry", "1.5h revise
 /// notes". Bullets, numbering and checkboxes are stripped. A line with no duration
-/// gets no estimate, and the planner gives it one block. It reads no attachments.
+/// gets no estimate, and the planner gives it one block.
+///
+/// It cannot read attachments, but it still answers a request that has them: the
+/// text is read and the files are left alone, with a notice saying so. Refusing the
+/// whole request would lose the typed part, and saying nothing would make a
+/// timetable look read when it was not.
 /// </remarks>
 public sealed partial class LineTaskExtractor : ITaskExtractor
 {
     public const string SourceName = "lines";
 
-    public bool CanRead(IntakeRequest request) => request.Attachments.Count == 0;
+    public const string AttachmentsNotRead =
+        "PDFs need AI reading turned on, so the attached files were not read. Only the typed text was.";
+
+    public bool CanRead(IntakeRequest request) => true;
 
     public Task<IntakeResult> ExtractAsync(IntakeRequest request, CancellationToken cancellationToken = default)
     {
@@ -55,7 +73,9 @@ public sealed partial class LineTaskExtractor : ITaskExtractor
             .OfType<TaskDraft>()
             .ToList();
 
-        return Task.FromResult(new IntakeResult(SourceName, tasks, []));
+        var notice = request.Attachments.Count > 0 ? AttachmentsNotRead : null;
+
+        return Task.FromResult(new IntakeResult(SourceName, tasks, [], notice));
     }
 
     public static TaskDraft? ParseLine(string line)
@@ -115,6 +135,69 @@ public sealed partial class LineTaskExtractor : ITaskExtractor
 
     [GeneratedRegex(@"\s{2,}")]
     private static partial Regex Spaces();
+}
+
+/// <summary>The services the AI reader can use, and what each expects.</summary>
+/// <remarks>
+/// Groq is the default because its free tier needs no card, so a student can turn AI
+/// reading on without paying. Anthropic is the option for better PDF and table reading:
+/// it reads the PDF itself, where Groq only gets the text pulled out of it here.
+/// </remarks>
+public static class AiProviders
+{
+    public const string Groq = "groq";
+
+    public const string Anthropic = "anthropic";
+
+    /// <summary>
+    /// Groq's default. A production model that supports strict structured outputs, so
+    /// the reply is held to the draft shape rather than merely asked to match it.
+    /// </summary>
+    public const string GroqDefaultModel = "openai/gpt-oss-120b";
+
+    public const string AnthropicDefaultModel = "claude-haiku-5-5";
+
+    public static IReadOnlyList<string> All { get; } = [Groq, Anthropic];
+
+    public static bool IsKnown(string? provider) => provider is Groq or Anthropic;
+
+    /// <summary>How that service's keys start, which is all that is checked before saving one.</summary>
+    public static string KeyPrefix(string provider) => provider switch
+    {
+        Groq => "gsk_",
+        Anthropic => "sk-ant-",
+        _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown AI provider.")
+    };
+
+    public static string DefaultModel(string provider) => provider switch
+    {
+        Groq => GroqDefaultModel,
+        Anthropic => AnthropicDefaultModel,
+        _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown AI provider.")
+    };
+}
+
+/// <summary>Whether AI reading is on, and with what. Never the key.</summary>
+public sealed record AiIntakeState(bool Configured, string? Provider, string? Model)
+{
+    public static AiIntakeState Off { get; } = new(false, null, null);
+}
+
+/// <summary>The AI reader's settings, as the API sees them: what is set, and setting it.</summary>
+/// <remarks>
+/// An interface here so the planning endpoints can turn AI reading on and off without
+/// referencing the assembly that talks to the model. The key goes in and never comes
+/// back out: there is deliberately no way to read it through this.
+/// </remarks>
+public interface IAiIntakeSettings
+{
+    AiIntakeState State { get; }
+
+    /// <param name="provider">One of <see cref="AiProviders.All"/>.</param>
+    /// <param name="model">Null for the provider's default.</param>
+    void Configure(string provider, string apiKey, string? model);
+
+    void Clear();
 }
 
 // ── Recurring events: classes and anything else that repeats weekly ───────────

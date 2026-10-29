@@ -1,3 +1,4 @@
+using System.Globalization;
 using FocusTool.Contracts.Insight;
 using FocusTool.Personal;
 using Microsoft.AspNetCore.Builder;
@@ -16,12 +17,27 @@ public sealed record ApiTask(
     string Status,
     DateTimeOffset? CompletedAtUtc,
     DateTimeOffset? CreatedAtUtc,
-    int? EstimateMinutes);
+    int? EstimateMinutes,
+    DateOnly? DueDate);
 
-public sealed record ApiTaskInput(DateOnly Date, string Title, string? Notes, int? EstimateMinutes = null);
+public sealed record ApiTaskInput(
+    DateOnly Date,
+    string Title,
+    string? Notes,
+    int? EstimateMinutes = null,
+    DateOnly? DueDate = null);
 
 /// <param name="EstimateMinutes">A new estimate; 0 clears it. Null leaves it as it is.</param>
-public sealed record ApiTaskPatch(string? Title, string? Notes, string? Status, int? EstimateMinutes = null);
+/// <param name="DueDate">
+/// A string rather than a date so that clearing can be told apart from leaving alone:
+/// absent or null keeps it, "" clears it, and "yyyy-MM-dd" sets it.
+/// </param>
+public sealed record ApiTaskPatch(
+    string? Title,
+    string? Notes,
+    string? Status,
+    int? EstimateMinutes = null,
+    string? DueDate = null);
 
 public sealed record ApiPomodoroSession(
     Guid Id,
@@ -101,7 +117,7 @@ public static class PersonalEndpoints
         try
         {
             task = new DailyTask(Guid.NewGuid(), input.Date, input.Title, input.Notes,
-                createdAtUtc: clock.TryGetNowUtc(), estimateMinutes: input.EstimateMinutes);
+                createdAtUtc: clock.TryGetNowUtc(), estimateMinutes: input.EstimateMinutes, dueDate: input.DueDate);
         }
         catch (ArgumentException ex)
         {
@@ -132,7 +148,17 @@ public static class PersonalEndpoints
 
         var updated = existing;
 
-        if (patch.Title is not null || patch.Notes is not null || patch.EstimateMinutes is not null)
+        if (!TryPatchDueDate(patch.DueDate, existing.DueDate, out var dueDate))
+        {
+            return Results.BadRequest(new
+            {
+                title = "The task is not valid.",
+                detail = "A due date is yyyy-MM-dd, or \"\" to clear it."
+            });
+        }
+
+        if (patch.Title is not null || patch.Notes is not null || patch.EstimateMinutes is not null
+            || dueDate != existing.DueDate)
         {
             try
             {
@@ -144,7 +170,8 @@ public static class PersonalEndpoints
                     existing.Status,
                     existing.CompletedAtUtc,
                     existing.CreatedAtUtc,
-                    patch.EstimateMinutes switch { null => existing.EstimateMinutes, 0 => null, var m => m });
+                    patch.EstimateMinutes switch { null => existing.EstimateMinutes, 0 => null, var m => m },
+                    dueDate);
             }
             catch (ArgumentException ex)
             {
@@ -351,6 +378,27 @@ public static class PersonalEndpoints
             cancellationToken);
     }
 
+    /// <summary>Absent keeps the due date, "" clears it, a date sets it. Anything else is refused.</summary>
+    internal static bool TryPatchDueDate(string? patch, DateOnly? existing, out DateOnly? dueDate)
+    {
+        dueDate = existing;
+        if (patch is null) return true;
+
+        if (patch.Length == 0)
+        {
+            dueDate = null;
+            return true;
+        }
+
+        if (!DateOnly.TryParseExact(patch, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+        {
+            return false;
+        }
+
+        dueDate = parsed;
+        return true;
+    }
+
     private static ApiTask ToApi(DailyTask task) => new(
         task.Id,
         task.Date,
@@ -359,7 +407,8 @@ public static class PersonalEndpoints
         char.ToLowerInvariant(task.Status.ToString()[0]) + task.Status.ToString()[1..],
         task.CompletedAtUtc,
         task.CreatedAtUtc,
-        task.EstimateMinutes);
+        task.EstimateMinutes,
+        task.DueDate);
 
     private static ApiPomodoroSession ToApi(PomodoroSession session) => new(
         session.Id,

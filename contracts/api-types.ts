@@ -970,10 +970,22 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Read a brain dump into task drafts
-         * @description Saves nothing. Returns drafts for the person to review, which are then saved
-         *     through POST /tasks. `source` says which reader produced them: `lines` reads
-         *     one task per line with an optional duration ("Essay intro 50m").
+         * Read a brain dump, and any attached PDFs, into drafts
+         * @description Saves nothing. Returns drafts for the person to review: tasks are then saved
+         *     through POST /tasks and events through POST /calendar/recurring.
+         *
+         *     `source` says which reader produced them. `ai` is the AI reader, used when a key
+         *     is set (see /intake/ai). `lines` reads one task per line with an optional
+         *     duration ("Essay intro 50m"); it answers when AI reading is off, and also when
+         *     the AI call fails, in which case `notice` says why.
+         *
+         *     PDFs are only read by the AI reader. With AI reading off, the text is still read
+         *     and `notice` says the PDFs need AI reading turned on. With Groq, the PDF's text
+         *     is extracted on this machine first; a PDF with no text in it (a scan) is not
+         *     read, and `notice` says so.
+         *
+         *     The body may be up to about 45 MB on this route only: three PDFs of 10 MB each,
+         *     as base64.
          */
         post: {
             parameters: {
@@ -984,9 +996,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": {
-                        text: string;
-                    };
+                    "application/json": components["schemas"]["IntakeRequest"];
                 };
             };
             responses: {
@@ -999,8 +1009,122 @@ export interface paths {
                         "application/json": components["schemas"]["IntakeResult"];
                     };
                 };
-                /** @description Nothing to read */
+                /**
+                 * @description Nothing to read, more than three attachments, an attachment that is not a
+                 *     PDF, or a body that is not valid JSON.
+                 */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description An attachment is over 10 MB, or the whole body is too large. */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/intake/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether AI reading is on, and with which provider and model
+         * @description Never includes the key.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description AI reading status */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AiIntakeStatus"];
+                    };
+                };
+            };
+        };
+        /**
+         * Turn AI reading on with a provider and key
+         * @description Replaces whatever was set. The key is checked only for its provider's prefix
+         *     (`gsk_` for Groq, `sk-ant-` for Anthropic), not by calling the provider, so
+         *     saving spends nothing; a wrong key shows on the first intake as a fallback with
+         *     a notice. The key is stored encrypted on this machine and is never returned.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AiIntakeInput"];
+                };
+            };
+            responses: {
+                /** @description Saved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AiIntakeStatus"];
+                    };
+                };
+                /** @description Unknown provider, a key that does not match the provider, or an invalid model name */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /**
+         * Turn AI reading off and remove the key
+         * @description Removing when nothing is set is not an error.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Removed */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1008,7 +1132,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2069,6 +2192,19 @@ export interface components {
             /** Format: date-time */
             pendingTimeZoneAdoptsAtTrustedUtc?: string | null;
             serviceVersion: string;
+            extensions: components["schemas"]["ExtensionSeen"];
+        };
+        /**
+         * @description When the browser extension in each browser last fetched its plan, told apart by
+         *     User-Agent. Kept in memory, so null until the first fetch after the service
+         *     starts. For display only: the lockdown when an extension goes missing is decided
+         *     elsewhere and does not read this.
+         */
+        ExtensionSeen: {
+            /** Format: date-time */
+            edgeLastSeenUtc: string | null;
+            /** Format: date-time */
+            chromeLastSeenUtc: string | null;
         };
         Focus: {
             /** @description Sites (youtube.com) and apps (steam.exe) a work session blocks. */
@@ -2102,6 +2238,12 @@ export interface components {
             createdAtUtc: string;
             /** @description How long it should take, for the day planner. Null when not estimated. */
             estimateMinutes?: number | null;
+            /**
+             * Format: date
+             * @description When it has to be done by, for the deadlines view. Separate from `date`,
+             *     the day it is planned for. Null when it has no deadline.
+             */
+            dueDate: string | null;
         };
         TaskInput: {
             /** Format: date */
@@ -2109,12 +2251,19 @@ export interface components {
             title: string;
             notes?: string | null;
             estimateMinutes?: number | null;
+            /** Format: date */
+            dueDate?: string | null;
         };
         TaskPatch: {
             title?: string;
             notes?: string | null;
             /** @description A new estimate. 0 clears it; leaving it out keeps it. */
             estimateMinutes?: number;
+            /**
+             * @description Leaving it out (or null) keeps the due date, an empty string `""` clears
+             *     it, and a date (yyyy-MM-dd) sets it. Anything else is a 400.
+             */
+            dueDate?: string | null;
             /** @enum {string} */
             status?: "planned" | "completed" | "carriedOver" | "abandoned";
         };
@@ -2150,6 +2299,11 @@ export interface components {
             title: string;
             estimateMinutes: number | null;
             notes?: string | null;
+            /**
+             * Format: date
+             * @description A deadline the input gave ("due Friday"), resolved to a date. Null otherwise.
+             */
+            dueDate?: string | null;
         };
         EventDraft: {
             title: string;
@@ -2159,10 +2313,57 @@ export interface components {
             notes?: string | null;
         };
         IntakeResult: {
-            /** @description Which reader produced the drafts, e.g. lines. */
-            source: string;
+            /**
+             * @description Which reader produced the drafts.
+             * @enum {string}
+             */
+            source: "ai" | "lines";
             tasks: components["schemas"]["TaskDraft"][];
             events: components["schemas"]["EventDraft"][];
+            /**
+             * @description Something to tell the person about how this was read, in a sentence ready to
+             *     show: AI reading failed and the line reader answered, PDFs need AI reading,
+             *     a PDF looked scanned, or some drafts were left out. Null when there is
+             *     nothing to say.
+             */
+            notice: string | null;
+        };
+        IntakeRequest: {
+            /** @description May be empty when attachments are present. */
+            text: string;
+            attachments?: components["schemas"]["IntakeAttachmentInput"][];
+        };
+        IntakeAttachmentInput: {
+            /** @description The file name, shown back in notices. */
+            name: string;
+            /** @enum {string} */
+            mediaType: "application/pdf";
+            /** @description The file, base64 encoded. At most 10 MB once decoded. */
+            dataBase64: string;
+        };
+        /**
+         * @description `groq` is the free default: text only, so PDFs are turned into text on this
+         *     machine first. `anthropic` reads PDFs itself, which is better for tables and
+         *     scans.
+         * @enum {string}
+         */
+        AiProvider: "groq" | "anthropic";
+        AiIntakeStatus: {
+            configured: boolean;
+            /** @description Null when AI reading is off. */
+            provider: components["schemas"]["AiProvider"] | null;
+            /** @description The model in use. Null when AI reading is off. */
+            model: string | null;
+        };
+        AiIntakeInput: {
+            provider: components["schemas"]["AiProvider"];
+            /** @description Starts with `gsk_` for Groq, `sk-ant-` for Anthropic. Never returned. */
+            apiKey: string;
+            /**
+             * @description Null or left out for the provider's default: `openai/gpt-oss-120b` for Groq,
+             *     `claude-haiku-5-5` for Anthropic.
+             */
+            model?: string | null;
         };
         RecurringEventInput: {
             title: string;

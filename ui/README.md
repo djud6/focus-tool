@@ -15,11 +15,19 @@ then run `npm run desktop` or `npm run desktop:build`. The Rust bridge sends
 requests only to the local service and reads its token itself. Closing the UI
 has no effect on enforcement.
 
-The Breaks screen uses authenticated `/api/breaks` endpoints, including planned
-breaks and settings. The service decides when breaks start and end; UI countdowns
-are informational. Loosening applies at 06:00 tomorrow, with the service's timer
-minimum still enforced. LOCK shows pending changes, break settings and uninstall;
-there is no commitment-code or edit-window control. The pomodoro stays independent.
+The design is the launch redesign in `frontend design/new design/` (two prototypes
+and `follow-through-design-spec.md`). Four places plus Settings: **Today** (one
+"What now?" action, the timeline with free time, tasks, one suggestion at a time,
+replan, end-of-day review), **Plan** (brain dump, review estimates, editable
+timeline; week, timetable PDF import, deadlines), **Focus** (block packs, focus
+list, rules in plain language, breaks, pending changes, browsers) and **Insights**.
+Ctrl+K opens the command palette, Ctrl+Shift+Space captures a thought, Ctrl+1 to
+Ctrl+5 switch places. First run shows a four-step welcome. Theme and other
+window-only preferences live in localStorage (`src/prefs.ts`); everything that
+affects blocking goes through the service, which alone decides what is looser.
+
+AI reading of brain dumps and PDFs is set up in Settings (Groq free tier or
+Claude); see `../docs/step2-ai-intake.md`. Without a key, each line becomes a task.
 
 `npm run test:integration` builds an isolated .NET test host and runs the browser
 against the production breaks endpoints with temporary SQLite data. It tests
@@ -45,10 +53,10 @@ After backend contract changes, run `npm run api:generate` to regenerate
 `src/api-types.ts` from `../contracts/openapi.yaml`.
 
 Browser review uses fixture data and never calls the real service. With Vite
-running, run `npm run review` (Chrome installed) to inspect all tabs at desktop
-and narrow widths and the bundled block page. `npm run review:reference` captures
-the original design. Both write screenshots to ignored `review-artifacts/`.
-Set `REVIEW_BROWSER_CHANNEL` to `msedge` to use Edge instead.
+running, `npm run review` walks every screen; `node scripts/review-ui.mjs dark focus`
+and `... light onboard` cover dark mode, a running focus block and first run.
+`npm run review:reference` captures the original pre-redesign design. Both write
+screenshots to ignored `review-artifacts/`. Set `REVIEW_BROWSER_CHANNEL=msedge` to use Edge.
 Install extension dependencies before reviewing the block-page bundle.
 
 The completed extension integration is documented in `extension-block-page-integration.md`.

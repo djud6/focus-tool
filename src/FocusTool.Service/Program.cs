@@ -143,6 +143,8 @@ builder.Services.AddSingleton<FocusTool.Enforcement.IBrowserClassifier, FocusToo
 // check-in endpoints and the reconciler.
 builder.Services.AddSingleton(services =>
     new FocusTool.Enforcement.Browser.ExtensionLiveness(services.GetRequiredService<IMonotonicClock>()));
+// When each browser's extension last fetched the plan, for /status. Display only.
+builder.Services.AddSingleton<ExtensionSeen>();
 builder.Services.AddSingleton<FocusTool.Enforcement.Browser.IExtensionInstallProbe,
     FocusTool.Enforcement.Windows.ChromiumProfileExtensionProbe>();
 
@@ -196,9 +198,29 @@ builder.Services.AddSingleton<FocusTool.Personal.IPlanStore>(
     _ => new FocusTool.Personal.Storage.SqlitePlanStore(personalDatabase));
 
 // Intake asks each extractor in registration order and uses the first that can read
-// the request. An AI extractor goes above this one; the line reader stays last, so a
-// plain list still works offline or without a key.
-builder.Services.AddSingleton<FocusTool.Personal.ITaskExtractor, FocusTool.Personal.LineTaskExtractor>();
+// the request. The AI reader comes first but only reads when a key is set; the line
+// reader stays last, so a plain list still works offline or without a key, and the
+// AI reader falls back to it when the model cannot be reached.
+//
+// The provider, model and key sit beside the personal database:
+// ProgramData\FocusTool\ai-intake.json when installed, and wherever a trial or test put
+// the database otherwise, so neither ever touches the real one.
+var aiIntake = new FocusTool.Personal.Ai.AiIntakeStore(
+    builder.Configuration["FocusTool:AiIntakePath"]
+    ?? Path.Combine(
+        Path.GetDirectoryName(Path.GetFullPath(personalDatabase.DatabasePath))!,
+        FocusTool.Personal.Ai.AiIntakeStore.FileName));
+builder.Services.AddSingleton(aiIntake);
+builder.Services.AddSingleton<FocusTool.Personal.IAiIntakeSettings>(aiIntake);
+builder.Services.AddSingleton<FocusTool.Personal.LineTaskExtractor>();
+builder.Services.AddSingleton<FocusTool.Personal.ITaskExtractor>(services => new FocusTool.Personal.Ai.AiTaskExtractor(
+    aiIntake,
+    services.GetRequiredService<FocusTool.Personal.LineTaskExtractor>(),
+    services.GetRequiredService<FocusTool.Personal.IPersonalClock>(),
+    new HttpClient(),
+    logger: services.GetService<ILogger<FocusTool.Personal.Ai.AiTaskExtractor>>()));
+builder.Services.AddSingleton<FocusTool.Personal.ITaskExtractor>(
+    services => services.GetRequiredService<FocusTool.Personal.LineTaskExtractor>());
 
 builder.Services.AddSingleton<FocusTool.Contracts.Insight.IInsightSink>(
     _ => new FocusTool.Insight.SqliteInsightSink(insightDatabase));

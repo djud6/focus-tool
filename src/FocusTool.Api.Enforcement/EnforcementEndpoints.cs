@@ -49,9 +49,10 @@ public static class EnforcementEndpoints
         return routes;
     }
 
-    private static IResult GetStatus(ITrustedClock clock, EnforcementSwitch enforcement)
+    private static IResult GetStatus(ITrustedClock clock, EnforcementSwitch enforcement, ExtensionSeen extensions)
     {
         var status = clock.Status;
+        var seen = extensions.LastSeen();
 
         return Results.Ok(new ApiStatus(
             EnforcementActive: enforcement.Enabled,
@@ -65,7 +66,8 @@ public static class EnforcementEndpoints
             EffectiveTimeZone: TimeZoneInfo.Local.Id,
             PendingTimeZone: null,
             PendingTimeZoneAdoptsAtTrustedUtc: null,
-            ServiceVersion: ServiceVersion));
+            ServiceVersion: ServiceVersion,
+            Extensions: new ApiExtensionSeen(seen.EdgeUtc, seen.ChromeUtc)));
     }
 
     /// <summary>

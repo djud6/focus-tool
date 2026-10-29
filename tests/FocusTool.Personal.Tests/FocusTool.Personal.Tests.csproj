@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\FocusTool.Personal.Storage\FocusTool.Personal.Storage.csproj" />
     <ProjectReference Include="..\..\src\FocusTool.Api.Personal\FocusTool.Api.Personal.csproj" />
     <ProjectReference Include="..\..\src\FocusTool.Insight\FocusTool.Insight.csproj" />
+    <ProjectReference Include="..\..\src\FocusTool.Personal.Ai\FocusTool.Personal.Ai.csproj" />
   </ItemGroup>
 
 </Project>

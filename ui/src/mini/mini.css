@@ -1,5 +1,10 @@
-/* The mini timer. Deliberately loud next to the main app's quiet palette: it is a
-   companion on the desktop, not a dashboard. */
+/* The mini timer: a 230x300 companion in the corner of the desktop. Vibrant next to
+   the main window's quiet palette (spec decision 5), one colour per state so it
+   reads at a glance, and never more than two controls at once. */
+@import "@fontsource/fredoka/500.css";
+@import "@fontsource/fredoka/600.css";
+@import "@fontsource/fredoka/700.css";
+
 html.mini-window, html.mini-window body, html.mini-window #root {
   background: transparent !important;
   margin: 0;
@@ -8,98 +13,50 @@ html.mini-window, html.mini-window body, html.mini-window #root {
 }
 
 .mini {
-  --mini-text: #fff;
+  --mini-text: #2f3a2f;
   box-sizing: border-box;
   height: calc(100% - 12px);
   margin: 6px;
-  border-radius: 24px;
+  border-radius: 26px;
   padding: 10px 14px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   color: var(--mini-text);
-  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-  background: linear-gradient(160deg, #7f5af0, #2cb1ff);
-  box-shadow: 0 6px 18px rgba(20, 10, 60, 0.35);
-  border: 3px solid rgba(255, 255, 255, 0.35);
+  font-family: "Fredoka", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  background: linear-gradient(165deg, #d9f6e6, #b8e9cf);
+  box-shadow: 0 8px 22px rgba(30, 60, 40, 0.22);
+  border: 2px solid rgba(255, 255, 255, 0.7);
   user-select: none;
   transition: background 0.4s;
 }
-.mini[data-state="work"] { background: linear-gradient(160deg, #ff5e62, #ffb347); }
-.mini[data-state="break"] { background: linear-gradient(160deg, #3ad0c5, #9f7aea); }
-.mini[data-state="done"] { background: linear-gradient(160deg, #ffc93c, #ff5fa2); cursor: pointer; }
-.mini[data-state="offline"] { background: linear-gradient(160deg, #6b7280, #374151); }
+.mini[data-state="work"] { background: linear-gradient(165deg, #ffe3b3, #ffb98c); --mini-text: #4a2e14; }
+.mini[data-state="break"] { background: linear-gradient(165deg, #dce8ff, #b9caff); --mini-text: #23345a; }
+.mini[data-state="done"] { background: linear-gradient(165deg, #fff3b0, #d6f3b2); cursor: pointer; }
+.mini[data-state="offline"] { background: linear-gradient(165deg, #e4e4e4, #c4c4c4); --mini-text: #444; }
 
 .mini-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; cursor: grab; }
-.mini-label { font-weight: 800; font-size: 15px; letter-spacing: 0.02em; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
+.mini-label { font-weight: 600; font-size: 13px; opacity: 0.8; }
 .mini-actions { display: flex; gap: 4px; }
 .mini-actions button {
   width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer;
-  background: rgba(255, 255, 255, 0.25); color: #fff; font-weight: 800; line-height: 1;
+  background: rgba(255, 255, 255, 0.55); color: var(--mini-text); font-weight: 700; line-height: 1;
 }
-.mini-actions button:hover { background: rgba(255, 255, 255, 0.45); }
+.mini-actions button:hover { background: rgba(255, 255, 255, 0.85); }
+.mini-actions button:focus-visible, .mini-buttons button:focus-visible { outline: 3px solid #4f6a8c; outline-offset: 2px; }
 
-.mini .dino { width: 100%; max-width: 190px; height: auto; margin-top: 2px; overflow: visible; }
-.mini-time { margin: 0; font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.05; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.18); }
-.mini-note { margin: 2px 0 0; font-size: 12px; font-weight: 600; opacity: 0.95; text-align: center; }
-.mini-buttons { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; }
+.mini .dino { width: 100%; max-width: 136px; height: auto; margin-top: 2px; overflow: visible; }
+.mini[data-state="offline"] .dino { filter: grayscale(1); opacity: 0.75; }
+.mini-state { margin: 0; font-size: 15px; font-weight: 600; }
+.mini-time { margin: 0; font-size: 36px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.mini-time.word { font-size: 30px; }
+.mini-note { margin: 2px 0 0; font-size: 12px; font-weight: 500; opacity: 0.85; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; min-height: 2.6em; -webkit-box-orient: vertical; }
+.mini-buttons { display: flex; gap: 6px; width: 100%; margin-top: auto; padding-top: 8px; }
 .mini-buttons button {
-  border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer;
-  font: 800 13px inherit; font-family: inherit;
-  background: #fff; color: #3b2a7a; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+  flex: 1; border: 0; border-radius: 14px; padding: 9px 12px; cursor: pointer;
+  font: 600 14px "Fredoka", "Segoe UI", sans-serif;
+  background: #fff; color: var(--mini-text); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
 }
-.mini-buttons button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2); }
-.mini-buttons button.quiet { background: rgba(255, 255, 255, 0.25); color: #fff; box-shadow: none; }
+.mini-buttons button:active { transform: translateY(2px); box-shadow: none; }
+.mini-buttons button.quiet { flex: 0 0 auto; background: rgba(255, 255, 255, 0.45); box-shadow: none; }
 .mini-buttons button:disabled { opacity: 0.6; cursor: default; }
-
-/* ── The dinosaur ─────────────────────────────────────────────────────────── */
-.dino .ground line { stroke: rgba(255, 255, 255, 0.55); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 10 8; }
-.dino .zzz, .dino .confetti, .dino .eye-closed { opacity: 0; }
-.dino .zzz text { fill: #fff; font: 800 14px "Segoe UI", sans-serif; }
-.dino .leg { transform-box: fill-box; transform-origin: 50% 0; }
-.dino .arm { transform-box: fill-box; transform-origin: 0 50%; }
-.dino .body { transform-box: view-box; }
-
-/* idle: a gentle bob and a blink */
-.mini[data-state="idle"] .dino .body { animation: dino-bob 2.4s ease-in-out infinite; }
-.mini .dino .eye-open { transform-box: fill-box; transform-origin: center; animation: dino-blink 4s infinite; }
-
-/* work: running, with the ground scrolling under it */
-.mini[data-state="work"] .dino .leg-front { animation: dino-step 0.32s ease-in-out infinite alternate; }
-.mini[data-state="work"] .dino .leg-back { animation: dino-step 0.32s ease-in-out infinite alternate-reverse; }
-.mini[data-state="work"] .dino .body { animation: dino-run 0.32s ease-in-out infinite alternate; }
-.mini[data-state="work"] .dino .ground line { animation: dino-ground 0.5s linear infinite; }
-
-/* break: a nap */
-.mini[data-state="break"] .dino .eye-open { opacity: 0; animation: none; }
-.mini[data-state="break"] .dino .eye-closed { opacity: 1; }
-.mini[data-state="break"] .dino .body { animation: dino-bob 4s ease-in-out infinite; }
-.mini[data-state="break"] .dino .zzz { opacity: 1; animation: dino-zzz 3s ease-in-out infinite; }
-
-/* done: jumping, waving, confetti */
-.mini[data-state="done"] .dino .body { animation: dino-jump 0.7s cubic-bezier(.3, 0, .4, 1) infinite; }
-.mini[data-state="done"] .dino .arm { animation: dino-wave 0.35s ease-in-out infinite alternate; }
-.mini[data-state="done"] .dino .confetti { opacity: 1; }
-.mini[data-state="done"] .dino .confetti rect { animation: dino-confetti 1.6s linear infinite; }
-.mini[data-state="done"] .dino .confetti rect:nth-child(2) { animation-delay: -0.4s; }
-.mini[data-state="done"] .dino .confetti rect:nth-child(3) { animation-delay: -0.9s; }
-.mini[data-state="done"] .dino .confetti rect:nth-child(4) { animation-delay: -1.2s; }
-.mini[data-state="done"] .dino .confetti rect:nth-child(5) { animation-delay: -0.6s; }
-
-/* offline: asleep and grey */
-.mini[data-state="offline"] .dino .eye-open { opacity: 0; animation: none; }
-.mini[data-state="offline"] .dino .eye-closed { opacity: 1; }
-
-@keyframes dino-bob { 50% { transform: translateY(3px); } }
-@keyframes dino-run { to { transform: translateY(-3px); } }
-@keyframes dino-step { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
-@keyframes dino-ground { to { stroke-dashoffset: 18; } }
-@keyframes dino-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
-@keyframes dino-zzz { 0% { transform: translateY(6px); opacity: 0; } 30%, 70% { opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
-@keyframes dino-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-14px); } }
-@keyframes dino-wave { from { transform: rotate(-25deg); } to { transform: rotate(30deg); } }
-@keyframes dino-confetti { from { transform: translateY(-10px) rotate(0); } to { transform: translateY(120px) rotate(320deg); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .mini .dino * { animation: none !important; }
-}

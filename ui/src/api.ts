@@ -164,15 +164,6 @@ export const getUnlockRequests = () => call<UnlockRequest[]>("/api/unlock-reques
 export const abandonRequest = (id: string) =>
   call<void>(`/api/unlock-requests/${id}`, { method: "DELETE" });
 
-/* ── Commitment lock ─────────────────────────────────────────────────────── */
-
-export const getLock = () => call<LockState>("/api/lock");
-
-export const setCode = (code: string) => call<void>("/api/lock", json({ code }));
-
-export const attemptCode = (code: string) =>
-  call<{ accepted: boolean }>("/api/lock/attempt", json({ code }));
-
 /* ── Uninstall ───────────────────────────────────────────────────────────── */
 
 export const getUninstall = () => call<UninstallStatus>("/api/uninstall");
@@ -186,10 +177,11 @@ export const cancelUninstall = () => call<void>("/api/uninstall", { method: "DEL
 
 export const getTasks = (date: string) => call<Task[]>(`/api/tasks?date=${date}`);
 
-export const addTask = (date: string, title: string, estimateMinutes?: number | null) =>
-  call<Task>("/api/tasks", json({ date, title, estimateMinutes: estimateMinutes ?? null }));
+export const addTask = (date: string, title: string, estimateMinutes?: number | null, dueDate?: string | null) =>
+  call<Task>("/api/tasks", json({ date, title, estimateMinutes: estimateMinutes ?? null, dueDate: dueDate ?? null }));
 
-export const patchTask = (id: string, patch: { title?: string; status?: string; estimateMinutes?: number }) =>
+/** `dueDate: ""` clears a due date; leaving it out keeps it. */
+export const patchTask = (id: string, patch: { title?: string; status?: Task["status"]; estimateMinutes?: number; dueDate?: string }) =>
   call<Task>(`/api/tasks/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
 
 export const deleteTask = (id: string) => call<void>(`/api/tasks/${id}`, { method: "DELETE" });
@@ -247,8 +239,22 @@ export type PlanBlock = S["PlanBlock"];
 export type PlanSettings = S["PlanSettings"];
 export type PlanDraft = S["PlanDraft"];
 
-/** Reads a brain dump into drafts. Saves nothing. */
-export const readDump = (text: string) => call<IntakeResult>("/api/intake", json({ text }));
+export type EventDraft = S["EventDraft"];
+export type IntakeAttachment = S["IntakeAttachmentInput"];
+export type AiIntakeStatus = S["AiIntakeStatus"];
+
+/**
+ * Reads a brain dump, and any PDFs with it, into drafts. Saves nothing.
+ * `source` says which reader answered; `notice` says why, when it wasn't the AI.
+ */
+export const readDump = (text: string, attachments: IntakeAttachment[] = []) =>
+  call<IntakeResult>("/api/intake", json({ text, attachments }));
+
+export const getAiStatus = () => call<AiIntakeStatus>("/api/intake/ai");
+export type AiProvider = "groq" | "anthropic";
+export const setAiKey = (provider: AiProvider, apiKey: string, model?: string | null) =>
+  call<AiIntakeStatus>("/api/intake/ai", { method: "PUT", body: JSON.stringify({ provider, apiKey, model: model ?? null }) });
+export const clearAiKey = () => call<void>("/api/intake/ai", { method: "DELETE" });
 
 export const getRecurring = () => call<RecurringEvent[]>("/api/calendar/recurring");
 export const addRecurring = (input: RecurringEventInput) => call<RecurringEvent>("/api/calendar/recurring", json(input));

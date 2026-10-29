@@ -45,7 +45,8 @@ public sealed record DailyTask
         DailyTaskStatus status = DailyTaskStatus.Planned,
         DateTimeOffset? completedAtUtc = null,
         DateTimeOffset? createdAtUtc = null,
-        int? estimateMinutes = null)
+        int? estimateMinutes = null,
+        DateOnly? dueDate = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
@@ -70,6 +71,7 @@ public sealed record DailyTask
         CompletedAtUtc = completedAtUtc;
         CreatedAtUtc = createdAtUtc;
         EstimateMinutes = estimateMinutes;
+        DueDate = dueDate;
     }
 
     public Guid Id { get; }
@@ -94,6 +96,13 @@ public sealed record DailyTask
     /// <summary>How long it should take, for the day planner. Null when not estimated.</summary>
     public int? EstimateMinutes { get; }
 
+    /// <summary>
+    /// When it has to be done by, for the deadlines view. Separate from
+    /// <see cref="Date"/>, which is the day it is planned for: an essay due Friday
+    /// can be worked on Tuesday.
+    /// </summary>
+    public DateOnly? DueDate { get; }
+
     public bool IsResolved => Status != DailyTaskStatus.Planned;
 
     public DailyTask WithStatus(DailyTaskStatus status, DateTimeOffset? nowUtc) => new(
@@ -104,5 +113,6 @@ public sealed record DailyTask
         status,
         status == DailyTaskStatus.Completed ? nowUtc : null,
         CreatedAtUtc,
-        EstimateMinutes);
+        EstimateMinutes,
+        DueDate);
 }

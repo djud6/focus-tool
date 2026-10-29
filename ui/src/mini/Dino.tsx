@@ -1,3 +1,5 @@
+import "./dino.css";
+
 /**
  * The mini timer's dinosaur. One drawing; the state on the parent decides what it
  * does: bobs while idle, runs while working, naps on a break, jumps when done.

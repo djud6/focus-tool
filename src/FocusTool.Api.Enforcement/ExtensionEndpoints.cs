@@ -97,10 +97,12 @@ public static class ExtensionEndpoints
     }
 
     private static async Task<IResult> GetPlan(
+        HttpContext context,
         RuleProposalService proposals,
         ScheduleClock schedule,
         IBreakGate breaks,
         IFocusGate focus,
+        ExtensionSeen seen,
         CancellationToken cancellationToken)
     {
         var snapshot = await proposals.GetCurrentAsync(cancellationToken);
@@ -116,6 +118,9 @@ public static class ExtensionEndpoints
         var reading = schedule.Now();
         rules = focus.Apply(rules, reading.Utc);
         var plan = EnforcementPlan.For(rules, reading.Utc.ToLocalTime().DateTime);
+
+        // Only for the status screen; see ExtensionSeen for why it decides nothing.
+        seen.Record(context.Request.Headers.UserAgent.ToString(), reading.Utc);
 
         return Results.Ok(new ExtensionView(
             [.. plan.BlockedWebsites],

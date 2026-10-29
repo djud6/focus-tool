@@ -68,7 +68,11 @@ public sealed record ApiStatus(
     string EffectiveTimeZone,
     string? PendingTimeZone,
     DateTimeOffset? PendingTimeZoneAdoptsAtTrustedUtc,
-    string ServiceVersion);
+    string ServiceVersion,
+    ApiExtensionSeen Extensions);
+
+/// <summary>When each browser's extension last fetched the plan. Null when not since the service started.</summary>
+public sealed record ApiExtensionSeen(DateTimeOffset? EdgeLastSeenUtc, DateTimeOffset? ChromeLastSeenUtc);
 
 public sealed record ApiEnforcementSwitch(bool Enabled);
 

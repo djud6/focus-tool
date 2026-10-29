@@ -47,53 +47,59 @@ try {
     '/api/status':{enforcementActive:false,trustedTime:'untrusted',effectiveTimeZone:'America/New_York',serviceVersion:'integration'},
     '/api/uninstall':{state:'none',elapsedSeconds:0,requiredSeconds:86400,timeConfirmedOnline:false},
     '/ext/plan':{blockedWebsites:[],safeSearchWebsites:[]},
+    '/api/focus':{patterns:[],activeUntilUtc:null,activePatterns:[]},
+    '/api/rules':{rules:[],version:'fixture',savedAtUtc:null},
+    '/api/intake/ai':{configured:false,provider:null,model:null},
    };
    return route.fulfill({json:fixtures[path]??[]});
   }
   return route.continue();
  });
- await page.goto('http://127.0.0.1:5175');
- await page.getByRole('navigation').getByRole('button',{name:'lock',exact:true}).click();
- await expect(page.getByText('Commitment code',{exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'Manage break settings'}).click();
- await page.getByLabel('Reason',{exact:true}).fill('First integration rest');
+ await page.addInitScript(()=>localStorage.setItem('follow-through.prefs',JSON.stringify({onboarded:true})));
+ await page.goto('http://127.0.0.1:5175',{waitUntil:'domcontentloaded',timeout:90000});
+ await page.getByRole('navigation').getByRole('button',{name:'Focus',exact:true}).click();
+ await page.getByRole('tab',{name:'Breaks'}).click();
+ const reason=()=>page.getByLabel("What's it for?",{exact:true});
+ const take=()=>page.getByRole('button',{name:/^(Start|Request) break$/});
+ await reason().fill('First integration rest');
  await page.getByLabel('Minutes',{exact:true}).fill('15');
- await page.getByRole('button',{name:'Take a break',exact:true}).click();
+ await take().click();
  await expect(page.getByRole('button',{name:'End break early'})).toBeVisible();
  await fetch(api+'/__review/advance/605',{method:'POST',headers:{Authorization:'Bearer review-only'}});
- await expect(page.getByText('Five minutes or less remain.',{exact:false})).toBeVisible({timeout:12000});
+ await expect(page.getByText('Five minutes or less left.',{exact:false})).toBeVisible({timeout:12000});
  await page.getByRole('button',{name:'End break early'}).click();
- await expect(page.getByLabel('Reason',{exact:true})).toBeVisible();
- await page.getByLabel('Reason',{exact:true}).fill('Second integration rest');
- await page.getByRole('button',{name:'Take a break',exact:true}).click();
- await expect(page.getByRole('button',{name:'Cancel wait'})).toBeVisible();
- await page.getByRole('button',{name:'Cancel wait'}).click();
- await expect(page.getByLabel('Reason',{exact:true})).toBeVisible();
+ await expect(reason()).toBeVisible();
+ await reason().fill('Second integration rest');
+ await take().click();
+ await expect(page.getByRole('button',{name:'Cancel request'})).toBeVisible();
+ await page.getByRole('button',{name:'Cancel request'}).click();
+ await expect(reason()).toBeVisible();
  // A waiting break must start and expire by service state, without an end click.
- await page.getByLabel('Reason',{exact:true}).fill('Automatic expiry integration rest');
+ await reason().fill('Automatic expiry integration rest');
  await page.getByLabel('Minutes',{exact:true}).fill('1');
- await page.getByRole('button',{name:'Take a break',exact:true}).click();
- await expect(page.getByRole('button',{name:'Cancel wait'})).toBeVisible();
+ await take().click();
+ await expect(page.getByRole('button',{name:'Cancel request'})).toBeVisible();
  await fetch(api+'/__review/advance/601',{method:'POST',headers:{Authorization:'Bearer review-only'}});
  await expect(page.getByRole('button',{name:'End break early'})).toBeVisible({timeout:12000});
  await fetch(api+'/__review/advance/61',{method:'POST',headers:{Authorization:'Bearer review-only'}});
- await expect(page.getByLabel('Reason',{exact:true})).toBeVisible({timeout:12000});
+ await expect(reason()).toBeVisible({timeout:12000});
  const state=await (await fetch(api+'/api/breaks',{headers:{Authorization:'Bearer review-only'}})).json();
  const startLocal=state.earliestPlannedStartLocal.slice(0,16);
  const endLocal=new Date(new Date(startLocal+'Z').getTime()+30*60000).toISOString().slice(0,16);
- await page.getByLabel('Start',{exact:true}).fill(startLocal);
- await page.getByLabel('End',{exact:true}).fill(endLocal);
+ await page.getByLabel('Starts',{exact:true}).fill(startLocal);
+ await page.getByLabel('Ends',{exact:true}).fill(endLocal);
  await page.getByLabel('Note',{exact:true}).fill('Planned integration rest');
  await page.getByRole('button',{name:'Book break'}).click();
  await expect(page.getByText('Planned integration rest',{exact:false})).toBeVisible();
  await page.getByRole('button',{name:'Cancel',exact:true}).click();
  await expect(page.getByText('Planned integration rest',{exact:false})).toHaveCount(0);
- await page.getByLabel('Length in minutes').fill('20');
- await page.getByRole('button',{name:'Save settings'}).click();
- await expect(page.getByText('Settings applied.',{exact:true})).toBeVisible();
- await page.getByLabel('Length in minutes').fill('40');
- await page.getByRole('button',{name:'Save settings'}).click();
- await expect(page.getByText('Settings pending until',{exact:false})).toBeVisible();
+ await page.getByRole('button',{name:'Break settings'}).click();
+ await page.getByLabel('Break length in minutes').fill('20');
+ await page.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(page.getByText('Break length saved.',{exact:true})).toBeVisible();
+ await page.getByLabel('Break length in minutes').fill('40');
+ await page.getByRole('button',{name:'Save',exact:true}).click();
+ await expect(page.getByText('Longer breaks start',{exact:false})).toBeVisible();
  const final=await (await fetch(api+'/api/breaks',{headers:{Authorization:'Bearer review-only'}})).json();
  expect(final.settings.lengthMinutes).toBe(20);
  expect(final.pendingSettings.lengthMinutes).toBe(40);

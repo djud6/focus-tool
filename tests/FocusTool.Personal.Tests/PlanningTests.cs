@@ -45,11 +45,25 @@ public class LineTaskExtractorTests
     }
 
     [Fact]
-    public void ItDoesNotReadAttachments()
+    public async Task ItReadsTheTextButNotAttachmentsAndSaysSo()
     {
-        var withPdf = new IntakeRequest("", [new IntakeAttachment("timetable.pdf", "application/pdf", [1])]);
+        var withPdf = new IntakeRequest("Essay 50m", [new IntakeAttachment("timetable.pdf", "application/pdf", [1])]);
+        var extractor = new LineTaskExtractor();
 
-        Assert.False(new LineTaskExtractor().CanRead(withPdf));
+        Assert.True(extractor.CanRead(withPdf));
+        var result = await extractor.ExtractAsync(withPdf);
+
+        Assert.Equal(["Essay"], result.Tasks.Select(t => t.Title));
+        Assert.Empty(result.Events);
+        Assert.Equal(LineTaskExtractor.AttachmentsNotRead, result.Notice);
+    }
+
+    [Fact]
+    public async Task PlainTextHasNoNotice()
+    {
+        var result = await new LineTaskExtractor().ExtractAsync(new IntakeRequest("Essay 50m", []));
+
+        Assert.Null(result.Notice);
     }
 }
 
@@ -177,6 +191,61 @@ public sealed class PlanningStorageTests : IAsyncLifetime
         var task = new DailyTask(Guid.NewGuid(), new DateOnly(2026, 10, 28), "Essay", estimateMinutes: 25);
         await store.SaveAsync(task);
         Assert.Equal(25, (await store.GetAsync(task.Id))!.EstimateMinutes);
+    }
+
+    [Fact]
+    public async Task ATaskKeepsItsDueDateThroughSavesAndStatusChanges()
+    {
+        var store = new SqliteTaskStore(_database);
+        var due = new DateOnly(2026, 11, 6);
+        var task = new DailyTask(Guid.NewGuid(), new DateOnly(2026, 10, 28), "Essay", estimateMinutes: 50, dueDate: due);
+
+        await store.SaveAsync(task);
+        Assert.Equal(due, (await store.GetAsync(task.Id))!.DueDate);
+
+        await store.SaveAsync(task.WithStatus(DailyTaskStatus.Completed, null));
+        Assert.Equal(due, (await store.GetAsync(task.Id))!.DueDate);
+    }
+
+    [Fact]
+    public async Task ATaskWithNoDueDateReadsBackAsNone()
+    {
+        var store = new SqliteTaskStore(_database);
+        var task = new DailyTask(Guid.NewGuid(), new DateOnly(2026, 10, 28), "Laundry");
+
+        await store.SaveAsync(task);
+
+        Assert.Null((await store.GetAsync(task.Id))!.DueDate);
+    }
+
+    [Fact]
+    public async Task ADatabaseFromBeforeDueDatesGetsTheColumnAndKeepsItsTasks()
+    {
+        var old = Path.Combine(_directory, "before-due.db");
+        var id = Guid.NewGuid();
+        await using (var connection = new SqliteConnection($"Data Source={old}"))
+        {
+            await connection.OpenAsync();
+            await using var create = connection.CreateCommand();
+            create.CommandText =
+                "CREATE TABLE task (id TEXT PRIMARY KEY, date TEXT NOT NULL, title TEXT NOT NULL, notes TEXT NULL, " +
+                "status TEXT NOT NULL, completed_at_utc TEXT NULL, created_at_utc TEXT NULL, estimate_minutes INTEGER NULL);" +
+                $"INSERT INTO task VALUES ('{id:N}', '2026-10-28', 'Old essay', NULL, 'Planned', NULL, NULL, 40);";
+            await create.ExecuteNonQueryAsync();
+        }
+
+        var database = new PersonalDatabase(old);
+        await database.InitialiseAsync();
+        await database.InitialiseAsync();
+
+        var store = new SqliteTaskStore(database);
+        var existing = (await store.GetAsync(id))!;
+        Assert.Equal(40, existing.EstimateMinutes);
+        Assert.Null(existing.DueDate);
+
+        var task = new DailyTask(Guid.NewGuid(), new DateOnly(2026, 10, 28), "Essay", dueDate: new DateOnly(2026, 11, 2));
+        await store.SaveAsync(task);
+        Assert.Equal(new DateOnly(2026, 11, 2), (await store.GetAsync(task.Id))!.DueDate);
     }
 
     [Fact]

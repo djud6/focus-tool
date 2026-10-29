@@ -1,0 +1,53 @@
+/* The dinosaur, shared by the mini timer (lively) and the main window (quiet).
+   State comes from the nearest [data-state]; with none, it idles. */
+.dino .ground line { stroke: rgba(38, 53, 46, 0.18); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 10 8; }
+.dino .zzz, .dino .confetti, .dino .eye-closed { opacity: 0; }
+.dino .zzz text { fill: #4f6a8c; font: 800 14px "Segoe UI", sans-serif; }
+.dino .leg { transform-box: fill-box; transform-origin: 50% 0; }
+.dino .arm { transform-box: fill-box; transform-origin: 0 50%; }
+.dino .body { transform-box: view-box; }
+
+/* idle: a gentle bob and a blink */
+.hero-dino .dino .body, .mini[data-state="idle"] .dino .body { animation: dino-bob 2.4s ease-in-out infinite; }
+.dino .eye-open { transform-box: fill-box; transform-origin: center; animation: dino-blink 4s infinite; }
+
+/* work: running, with the ground scrolling under it */
+.mini[data-state="work"] .dino .leg-front { animation: dino-step 0.32s ease-in-out infinite alternate; }
+.mini[data-state="work"] .dino .leg-back { animation: dino-step 0.32s ease-in-out infinite alternate-reverse; }
+.mini[data-state="work"] .dino .body { animation: dino-run 0.32s ease-in-out infinite alternate; }
+.mini[data-state="work"] .dino .ground line { animation: dino-ground 0.5s linear infinite; }
+
+/* break: a nap */
+.mini[data-state="break"] .dino .eye-open { opacity: 0; animation: none; }
+.mini[data-state="break"] .dino .eye-closed { opacity: 1; }
+.mini[data-state="break"] .dino .body { animation: dino-bob 4s ease-in-out infinite; }
+.mini[data-state="break"] .dino .zzz { opacity: 1; animation: dino-zzz 3s ease-in-out infinite; }
+
+/* done: jumping, waving, confetti */
+.mini[data-state="done"] .dino .body { animation: dino-jump 0.7s cubic-bezier(.3, 0, .4, 1) infinite; }
+.mini[data-state="done"] .dino .arm { animation: dino-wave 0.35s ease-in-out infinite alternate; }
+.mini[data-state="done"] .dino .confetti { opacity: 1; }
+.mini[data-state="done"] .dino .confetti rect { animation: dino-confetti 1.6s linear infinite; }
+.mini[data-state="done"] .dino .confetti rect:nth-child(2) { animation-delay: -0.4s; }
+.mini[data-state="done"] .dino .confetti rect:nth-child(3) { animation-delay: -0.9s; }
+.mini[data-state="done"] .dino .confetti rect:nth-child(4) { animation-delay: -1.2s; }
+.mini[data-state="done"] .dino .confetti rect:nth-child(5) { animation-delay: -0.6s; }
+
+/* offline: asleep and grey */
+.mini[data-state="offline"] .dino .eye-open { opacity: 0; animation: none; }
+.mini[data-state="offline"] .dino .eye-closed { opacity: 1; }
+
+@keyframes dino-bob { 50% { transform: translateY(3px); } }
+@keyframes dino-run { to { transform: translateY(-3px); } }
+@keyframes dino-step { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+@keyframes dino-ground { to { stroke-dashoffset: 18; } }
+@keyframes dino-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes dino-zzz { 0% { transform: translateY(6px); opacity: 0; } 30%, 70% { opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
+@keyframes dino-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-14px); } }
+@keyframes dino-wave { from { transform: rotate(-25deg); } to { transform: rotate(30deg); } }
+@keyframes dino-confetti { from { transform: translateY(-10px) rotate(0); } to { transform: translateY(120px) rotate(320deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dino * { animation: none !important; }
+}
+html[data-reduce-motion] .dino * { animation: none !important; }

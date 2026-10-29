@@ -29,7 +29,7 @@ internal static class SqlValues
 public sealed class SqliteTaskStore : ITaskStore
 {
     private const string Columns =
-        "SELECT id, date, title, notes, status, completed_at_utc, created_at_utc, estimate_minutes FROM task";
+        "SELECT id, date, title, notes, status, completed_at_utc, created_at_utc, estimate_minutes, due_date FROM task";
 
     private readonly PersonalDatabase _database;
 
@@ -84,15 +84,16 @@ public sealed class SqliteTaskStore : ITaskStore
         await using var command = connection.CreateCommand();
         command.CommandText =
             """
-            INSERT INTO task (id, date, title, notes, status, completed_at_utc, created_at_utc, estimate_minutes)
-            VALUES ($id, $date, $title, $notes, $status, $completedAt, $createdAt, $estimate)
+            INSERT INTO task (id, date, title, notes, status, completed_at_utc, created_at_utc, estimate_minutes, due_date)
+            VALUES ($id, $date, $title, $notes, $status, $completedAt, $createdAt, $estimate, $dueDate)
             ON CONFLICT (id) DO UPDATE SET
                 date             = excluded.date,
                 title            = excluded.title,
                 notes            = excluded.notes,
                 status           = excluded.status,
                 completed_at_utc = excluded.completed_at_utc,
-                estimate_minutes = excluded.estimate_minutes;
+                estimate_minutes = excluded.estimate_minutes,
+                due_date = excluded.due_date;
             """;
 
         command.Parameters.AddWithValue("$id", task.Id.ToString("N"));
@@ -103,6 +104,8 @@ public sealed class SqliteTaskStore : ITaskStore
         command.Parameters.AddWithValue("$completedAt", SqlValues.Nullable(task.CompletedAtUtc));
         command.Parameters.AddWithValue("$createdAt", SqlValues.Nullable(task.CreatedAtUtc));
         command.Parameters.AddWithValue("$estimate", task.EstimateMinutes is { } m ? m : DBNull.Value);
+        command.Parameters.AddWithValue("$dueDate",
+            task.DueDate is { } due ? due.ToString(SqlValues.DateFormat, CultureInfo.InvariantCulture) : DBNull.Value);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -126,7 +129,8 @@ public sealed class SqliteTaskStore : ITaskStore
         Enum.Parse<DailyTaskStatus>(reader.GetString(4)),
         SqlValues.ReadInstant(reader, 5),
         SqlValues.ReadInstant(reader, 6),
-        reader.IsDBNull(7) ? null : reader.GetInt32(7));
+        reader.IsDBNull(7) ? null : reader.GetInt32(7),
+        reader.IsDBNull(8) ? null : DateOnly.ParseExact(reader.GetString(8), SqlValues.DateFormat, CultureInfo.InvariantCulture));
 }
 
 public sealed class SqlitePomodoroStore : IPomodoroStore

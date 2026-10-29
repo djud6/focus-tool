@@ -123,6 +123,8 @@ public sealed class PersonalDatabase
         // so each is checked first; adding is the only migration this database needs.
         await AddColumnIfMissingAsync(connection, "task", "estimate_minutes", "INTEGER NULL", cancellationToken)
             .ConfigureAwait(false);
+        await AddColumnIfMissingAsync(connection, "task", "due_date", "TEXT NULL", cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private static async Task AddColumnIfMissingAsync(

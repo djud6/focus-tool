@@ -21,6 +21,7 @@ import {
 } from "../api";
 import { cue, minutesOf, nowMinutes, sessionMinutesFor } from "../plan";
 import { today } from "../time";
+import { applyAppearance, usePrefs } from "../prefs";
 import { Dino } from "./Dino";
 import { chime } from "./chime";
 import "./mini.css";
@@ -36,6 +37,8 @@ function remainingOf(session: PomodoroSession): number {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function MiniTimer() {
+  const prefs = usePrefs();
+  useEffect(() => applyAppearance(prefs), [prefs]);
   const [running, setRunning] = useState<PomodoroSession | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [blockingOn, setBlockingOn] = useState<boolean | null>(null);
@@ -78,7 +81,7 @@ export function MiniTimer() {
 
     const phase = session.phase === "work" ? "work" : "break";
     setDone({ phase, minutes: session.plannedMinutes });
-    chime();
+    if (prefs.chime) chime();
     if (isTauri()) {
       void invoke("notify", {
         title: phase === "work" ? "Focus session done!" : "Break's over",
@@ -104,13 +107,13 @@ export function MiniTimer() {
   // Reminders from the day plan: once five minutes before a focus block, and once if
   // its start has passed by two minutes with nothing running. Each fires once a day.
   useEffect(() => {
-    if (offline) return;
+    if (offline || !prefs.reminders) return;
     const now = nowMinutes();
     const remind = (key: string, title: string, body: string) => {
       const id = `${today()}:${key}`;
       if (reminded.current.has(id)) return;
       reminded.current.add(id);
-      chime();
+      if (prefs.chime) chime();
       if (isTauri()) void invoke("notify", { title, body }).catch(() => undefined);
     };
 
@@ -150,7 +153,7 @@ export function MiniTimer() {
     }
   }
 
-  async function stop() {
+  async function stopRunning() {
     if (!running) return;
     setBusy(true);
     try {
@@ -165,76 +168,59 @@ export function MiniTimer() {
   const state = offline ? "offline" : done ? "done" : running ? (running.phase === "work" ? "work" : "break") : "idle";
   const left = Math.max(0, remaining ?? 0);
   const focusUntil = focus?.activeUntilUtc ? new Date(focus.activeUntilUtc) : null;
+  const clock = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const stop = (e: React.MouseEvent) => e.stopPropagation();
 
-  const label = {
-    offline: "No service",
-    idle: "Ready?",
-    work: "Focus",
-    break: "Break",
-    done: done?.phase === "work" ? "Nice work!" : "Break's over",
-  }[state];
+  // One state word, one big line, one short note, and at most two buttons.
+  const view: { state: string; big: string; word?: boolean; note: string; primary?: { label: string; run: () => void }; quiet?: { label: string; run: () => void } } =
+    state === "offline" ? {
+      state: "Offline", big: "Zzz", word: true, note: "The helper isn't answering. It reconnects on its own.",
+      primary: { label: "Open app", run: () => { if (isTauri()) void invoke("show_main"); } },
+    } : state === "done" ? {
+      state: done!.phase === "work" ? "Nice work!" : "Break's over", big: "✓", word: true,
+      note: done!.phase === "work" ? "You showed up." : "Ready when you are.",
+      primary: done!.phase === "work"
+        ? { label: "Start break", run: () => void start("break", 5) }
+        : planned ? { label: "Start next", run: () => void start("work", sessionMinutesFor(planned), planned.taskId ?? undefined) } : { label: `Focus ${prefs.focusMinutes}`, run: () => void start("work", prefs.focusMinutes) },
+      quiet: { label: "Later", run: () => setDone(null) },
+    } : running ? {
+      state: running.phase === "work" ? "Focusing" : "On break",
+      big: `${pad(Math.floor(left / 60))}:${pad(left % 60)}`,
+      note: running.phase === "work"
+        ? blockingOn === false ? "Blocking is off" : focusUntil && focus!.activePatterns.length ? `Blocked until ${clock(focusUntil)}` : "One thing at a time"
+        : "Take a breath",
+      primary: { label: running.phase === "work" ? "Stop timer" : "End break", run: () => void stopRunning() },
+    } : planned ? {
+      state: "Ready?", big: planned === planCue.current ? "Now" : planned.start, word: planned === planCue.current,
+      note: `Next: ${planned.title}`,
+      primary: { label: "Start", run: () => void start("work", sessionMinutesFor(planned), planned.taskId ?? undefined) },
+    } : {
+      state: "Idle", big: "Ready?", word: true, note: "No plan yet today",
+      primary: { label: "Plan my day", run: () => { if (isTauri()) void invoke("show_main"); } },
+      quiet: { label: `${prefs.focusMinutes}m`, run: () => void start("work", prefs.focusMinutes) },
+    };
 
   return (
     <div className="mini" data-state={state} onClick={() => { if (done) setDone(null); }}>
       <header className="mini-bar" data-tauri-drag-region>
-        <span className="mini-label" data-tauri-drag-region>{label}</span>
+        <span className="mini-label" data-tauri-drag-region>✳ Follow-Through</span>
         <span className="mini-actions">
           <button type="button" title="Open Follow-Through" aria-label="Open Follow-Through"
-            onClick={e => { e.stopPropagation(); if (isTauri()) void invoke("show_main"); }}>↗</button>
+            onClick={e => { stop(e); if (isTauri()) void invoke("show_main"); }}>↗</button>
           <button type="button" title="Hide the mini timer" aria-label="Hide the mini timer"
-            onClick={e => { e.stopPropagation(); if (isTauri()) void invoke("set_mini_visible", { visible: false }); }}>–</button>
+            onClick={e => { stop(e); if (isTauri()) void invoke("set_mini_visible", { visible: false }); }}>–</button>
         </span>
       </header>
 
       <Dino />
 
-      {state === "offline" ? (
-        <p className="mini-note">The background service isn't answering. It will reconnect on its own.</p>
-      ) : state === "done" ? (
-        <>
-          <p className="mini-time">{done!.phase === "work" ? "🎉" : "⏰"}</p>
-          <div className="mini-buttons">
-            {done!.phase === "work"
-              ? <button type="button" disabled={busy} onClick={e => { e.stopPropagation(); void start("break", 5); }}>Break 5</button>
-              : <button type="button" disabled={busy} onClick={e => { e.stopPropagation(); void start("work", 25); }}>Focus 25</button>}
-            <button type="button" className="quiet" onClick={e => { e.stopPropagation(); setDone(null); }}>Later</button>
-          </div>
-        </>
-      ) : running ? (
-        <>
-          <p className="mini-time">{`${pad(Math.floor(left / 60))}:${pad(left % 60)}`}</p>
-          <p className="mini-note">
-            {running.phase === "work"
-              ? blockingOn === false ? "Blocking is off" : focusUntil ? `${focus!.activePatterns.length} blocked` : "Focus list is empty"
-              : focusUntil ? `Focus blocks until ${pad(focusUntil.getHours())}:${pad(focusUntil.getMinutes())}` : "Stretch, drink water"}
-          </p>
-          <div className="mini-buttons">
-            <button type="button" className="quiet" disabled={busy} onClick={() => void stop()}
-              title={running.phase === "work" ? "Stops the timer. Focus blocks stay until the planned end." : undefined}>
-              Stop
-            </button>
-          </div>
-        </>
-      ) : planned ? (
-        <>
-          <p className="mini-time">{planned === planCue.current ? "Now" : planned.start}</p>
-          <p className="mini-note">{planned.title}</p>
-          <div className="mini-buttons">
-            <button type="button" disabled={busy}
-              onClick={() => void start("work", sessionMinutesFor(planned), planned.taskId ?? undefined)}>Start</button>
-            <button type="button" className="quiet" disabled={busy} onClick={() => void start("break", 5)}>Break</button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="mini-time">25:00</p>
-          <div className="mini-buttons">
-            <button type="button" disabled={busy} onClick={() => void start("work", 25)}>Focus 25</button>
-            <button type="button" disabled={busy} onClick={() => void start("work", 50)}>50</button>
-            <button type="button" className="quiet" disabled={busy} onClick={() => void start("break", 5)}>Break</button>
-          </div>
-        </>
-      )}
+      <p className="mini-state">{view.state}</p>
+      <p className={view.word ? "mini-time word" : "mini-time"} role={running ? "timer" : undefined}>{view.big}</p>
+      <p className="mini-note">{view.note}</p>
+      <div className="mini-buttons">
+        {view.primary && <button type="button" disabled={busy} onClick={e => { stop(e); view.primary!.run(); }}>{view.primary.label}</button>}
+        {view.quiet && <button type="button" className="quiet" disabled={busy} onClick={e => { stop(e); view.quiet!.run(); }}>{view.quiet.label}</button>}
+      </div>
     </div>
   );
 }

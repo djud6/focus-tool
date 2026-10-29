@@ -31,6 +31,7 @@ public class SeparationTests
     [
         "FocusTool.Personal",
         "FocusTool.Personal.Storage",
+        "FocusTool.Personal.Ai",
         "FocusTool.Api.Personal"
     ];
 

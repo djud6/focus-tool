@@ -63,6 +63,17 @@ fn set_mini_visible(app: tauri::AppHandle, visible: bool) {
     }
 }
 
+// Opens Windows' own Installed apps page, where Follow-Through is uninstalled. A
+// fixed URI, so the webview cannot use this to start anything else.
+#[tauri::command]
+fn open_apps_settings() -> Result<(), String> {
+    std::process::Command::new("explorer.exe")
+        .arg("ms-settings:appsfeatures")
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 // The mini timer's end-of-session alert. Fixed-size text only; the webview cannot
 // use this to raise anything else.
 #[tauri::command]
@@ -102,7 +113,7 @@ fn open_mini(app: &tauri::App) -> tauri::Result<()> {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
-        .invoke_handler(tauri::generate_handler![service_request, show_main, set_mini_visible, notify])
+        .invoke_handler(tauri::generate_handler![service_request, show_main, set_mini_visible, notify, open_apps_settings])
         .setup(|app| {
             open_mini(app)?;
             Ok(())

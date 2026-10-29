@@ -83,6 +83,16 @@ export function windowsForBlocked(days: Day[], ranges: Range[]): TimeWindow[] {
   return maskToWindows(mask);
 }
 
+/**
+ * The windows to store when the target is blocked during particular slots, each on
+ * its own day: "during my classes", where Monday's lecture and Thursday's lab differ.
+ */
+export function windowsForBlockedSlots(slots: { day: Day; start: number; end: number }[]): TimeWindow[] {
+  const mask: WeekMask = new Array(MINUTES_PER_WEEK).fill(true);
+  for (const s of slots) markRange(mask, [s.day], s.start, s.end, false);
+  return maskToWindows(mask);
+}
+
 /** The windows to store when the target is allowed only during the chosen ranges. */
 export function windowsForAllowed(days: Day[], ranges: Range[]): TimeWindow[] {
   const mask: WeekMask = new Array(MINUTES_PER_WEEK).fill(false);
