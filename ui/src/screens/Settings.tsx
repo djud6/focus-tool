@@ -28,6 +28,7 @@ export function Settings() {
       <Timers />
       <BreakSettings />
       <Reminders />
+      <Startup />
       <Appearance />
       <AiReading />
       <Uninstall />
@@ -136,6 +137,45 @@ function Reminders() {
           setPrefs({ miniTimer });
           if (isTauri()) void invoke("set_mini_visible", { visible: miniTimer });
         }} />
+      </div>
+    </Section>
+  );
+}
+
+/** Starting with Windows: the app opens minimised at login, mini timer in the corner. */
+function Startup() {
+  const toast = useToast();
+  const [on, setOn] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (isTauri()) void invoke<boolean>("get_autostart").then(setOn).catch(() => setOn(null));
+  }, []);
+
+  async function change(next: boolean) {
+    try {
+      setOn(await invoke<boolean>("set_autostart", { enabled: next }));
+      toast(next ? "Follow-Through will start when you sign in." : "Follow-Through won't start on its own.", "ok");
+    } catch (e) {
+      toast(problem(e, "Windows didn't accept that change."), "error");
+    }
+  }
+
+  return (
+    <Section id="startup" title="Windows">
+      <div className="setting">
+        <div className="setting-text">
+          <p className="setting-title">Start with Windows</p>
+          <p className="setting-desc">Opens minimised when you sign in, with the mini timer in the corner. Blocking runs either way; this is just the app.</p>
+        </div>
+        {on === null
+          ? <span className="note">{isTauri() ? "Checking…" : "In the desktop app"}</span>
+          : <Toggle checked={on} label="Start with Windows" onChange={next => void change(next)} />}
+      </div>
+      <div className="setting">
+        <div className="setting-text">
+          <p className="setting-title">Quick capture from anywhere</p>
+          <p className="setting-desc">Ctrl+Shift+Space opens capture even while you're in another app, unless another program already uses those keys.</p>
+        </div>
       </div>
     </Section>
   );

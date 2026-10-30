@@ -102,8 +102,14 @@ export function Shell() {
         go(ORDER[Number(e.key) - 1]);
       }
     }
+    // The desktop shell owns Ctrl+Shift+Space system-wide and raises this event.
+    const onCapture = () => setLayer("capture");
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("follow-through:capture", onCapture);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("follow-through:capture", onCapture);
+    };
   }, [go]);
 
   const focusing = service.running?.phase === "work";

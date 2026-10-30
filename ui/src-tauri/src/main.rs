@@ -2,7 +2,13 @@
 
 use serde::Serialize;
 use tauri::{Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
+
+/// Passed when Windows starts the app at login: open quietly, minimised, with the
+/// mini timer in the corner, rather than putting a window in the person's face.
+const BACKGROUND_ARG: &str = "--background";
 
 #[derive(Serialize)]
 struct ServiceResponse {
@@ -74,6 +80,31 @@ fn open_apps_settings() -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+// Starting with Windows. The webview asks through these two commands only; it gets
+// no wider access to the autostart plugin.
+#[tauri::command]
+fn get_autostart(app: tauri::AppHandle) -> Result<bool, String> {
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn set_autostart(app: tauri::AppHandle, enabled: bool) -> Result<bool, String> {
+    let launcher = app.autolaunch();
+    if enabled { launcher.enable() } else { launcher.disable() }.map_err(|e| e.to_string())?;
+    launcher.is_enabled().map_err(|e| e.to_string())
+}
+
+/// Ctrl+Shift+Space from anywhere: bring the main window forward with quick capture
+/// open. The page listens for a fixed DOM event; nothing else is evaluated.
+fn open_capture(app: &tauri::AppHandle) {
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.unminimize();
+        let _ = main.show();
+        let _ = main.set_focus();
+        let _ = main.eval("window.dispatchEvent(new Event('follow-through:capture'))");
+    }
+}
+
 // The mini timer's end-of-session alert. Fixed-size text only; the webview cannot
 // use this to raise anything else.
 #[tauri::command]
@@ -113,9 +144,34 @@ fn open_mini(app: &tauri::App) -> tauri::Result<()> {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
-        .invoke_handler(tauri::generate_handler![service_request, show_main, set_mini_visible, notify, open_apps_settings])
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![BACKGROUND_ARG])))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if event.state() == ShortcutState::Pressed
+                        && shortcut.matches(Modifiers::CONTROL | Modifiers::SHIFT, Code::Space)
+                    {
+                        open_capture(app);
+                    }
+                })
+                .build(),
+        )
+        .invoke_handler(tauri::generate_handler![
+            service_request, show_main, set_mini_visible, notify, open_apps_settings, get_autostart, set_autostart
+        ])
         .setup(|app| {
             open_mini(app)?;
+            // Another program may already own the shortcut. Capture still works
+            // inside the window, so that is worth a log line, not a failed start.
+            let capture = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
+            if let Err(e) = app.global_shortcut().register(capture) {
+                eprintln!("Ctrl+Shift+Space is taken by another program: {e}");
+            }
+            if std::env::args().any(|a| a == BACKGROUND_ARG) {
+                if let Some(main) = app.get_webview_window("main") {
+                    let _ = main.minimize();
+                }
+            }
             Ok(())
         })
         // Closing the main window quits, mini timer included, so nothing is left
