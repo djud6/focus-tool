@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow-Through · laptop test</title>
+<style>
+  :root {
+    --bg: #f7f7f3; --surface: #fffefa; --surface-2: #f0f2ec; --text: #26352e; --muted: #718078; --border: #e1e7de;
+    --action: #5d8669; --action-wash: #e6f0e8; --focus: #6984a5; --focus-wash: #eaf0f8;
+    --attention: #bb8a50; --attention-wash: #f8efe2; --danger: #b5584f; --danger-wash: #f8e6e3;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161c1a; --surface: #202924; --surface-2: #27332d; --text: #edf3ec; --muted: #a3b1a6; --border: #39453d;
+      --action: #9bcaa6; --action-wash: #2b4535; --focus: #a8bfe0; --focus-wash: #303d50;
+      --attention: #e3b87f; --attention-wash: #42392c; --danger: #e59a91; --danger-wash: #46302d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 24px 96px; }
+  h1 { font-size: 32px; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 40px 0 12px; }
+  h3 { font-size: 15px; margin: 0; }
+  p { margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  code { font: 13px Consolas, "Cascadia Mono", monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 6px; }
+  pre { font: 13px/1.5 Consolas, "Cascadia Mono", monospace; background: var(--surface-2); padding: 12px; border-radius: 9px; overflow-x: auto; margin: 8px 0 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+  .warn { background: var(--attention-wash); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+  .warn li { margin-bottom: 6px; }
+  ol.steps > li { margin-bottom: 10px; }
+  .progress { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0; border-bottom: 1px solid var(--border); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .bar { flex: 1; min-width: 160px; height: 8px; background: var(--surface-2); border-radius: 99px; overflow: hidden; display: flex; }
+  .bar span { display: block; height: 100%; }
+  .counts { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  button { font: inherit; cursor: pointer; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 6px 12px; }
+  button:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  button.primary { background: var(--action); color: var(--surface); border-color: var(--action); font-weight: 600; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; padding: 12px 0; border-top: 1px solid var(--border); }
+  .item:first-of-type { border-top: 0; }
+  .item .how { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .item .expect { font-size: 13px; margin-top: 4px; }
+  .item .expect b { color: var(--action); font-weight: 600; }
+  .verdict { display: flex; gap: 4px; align-items: start; }
+  .verdict button { padding: 4px 10px; font-size: 13px; }
+  .verdict button[aria-pressed="true"][data-v="pass"] { background: var(--action-wash); border-color: var(--action); }
+  .verdict button[aria-pressed="true"][data-v="fail"] { background: var(--danger-wash); border-color: var(--danger); }
+  .verdict button[aria-pressed="true"][data-v="skip"] { background: var(--surface-2); border-color: var(--muted); }
+  textarea { grid-column: 1 / -1; font: 13px inherit; font-family: inherit; width: 100%; min-height: 34px; resize: vertical; border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px; background: var(--bg); color: var(--text); display: none; }
+  .item.fail textarea, .item.noted textarea { display: block; }
+  .story { border-left: 3px solid var(--focus); }
+  .story .as { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: var(--focus-wash); color: var(--focus); margin-left: 6px; vertical-align: 2px; }
+  .tag.risk { background: var(--attention-wash); color: var(--attention); }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 9px; opacity: 0; transition: opacity 160ms; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Follow-Through: laptop test</h1>
+  <p class="muted">Work top to bottom. Mark each check <b>Works</b>, <b>Broken</b> or <b>Skip</b>; a broken one opens a note box. Everything is saved in this browser as you go. At the end, <b>Copy report</b> and paste it to Claude.</p>
+
+  <div class="progress">
+    <div class="bar" aria-hidden="true"><span id="bar-pass" style="background:var(--action)"></span><span id="bar-fail" style="background:var(--danger)"></span><span id="bar-skip" style="background:var(--muted)"></span></div>
+    <span class="counts" id="counts"></span>
+    <button type="button" class="primary" id="copy">Copy report</button>
+    <button type="button" id="reset">Reset</button>
+  </div>
+
+  <h2>Before you start: this is your daily laptop</h2>
+  <div class="warn">
+    <p><b>What to avoid, and how to get out</b></p>
+    <ul>
+      <li><b>Loosening waits until 06:00 tomorrow.</b> Removing a rule or shortening its hours doesn't happen today. Test with sites you won't need today (twitch.tv, tiktok.com), <b>not</b> GitHub, Gmail, Docs or anything for work or school.</li>
+      <li><b>Don't create a permanent-tier rule.</b> It has no removal path at all, by design. The adult list is permanent already.</li>
+      <li><b>While blocking is on:</b> Firefox, Brave, Opera and other browsers are closed when they start. InPrivate/Incognito and new browser profiles are off. Edge and Chrome look up sites through Cloudflare Family DNS.</li>
+      <li><b>Way out 1, instant:</b> Focus › turn the <b>Blocking</b> toggle off. Every browser policy comes off at once; your rules are kept.</li>
+      <li><b>Way out 2, instant:</b> Windows Settings › Apps › Follow-Through › Uninstall. No wait; it removes the service and the policy.</li>
+      <li><b>Way out 3, if the app won't open:</b> in an administrator PowerShell:
+        <pre>&amp; "C:\Program Files\Follow-Through\service\FocusTool.Service.exe" --revert-policy</pre></li>
+    </ul>
+  </div>
+
+  <h2>Getting started</h2>
+  <div class="card">
+    <ol class="steps">
+      <li><b>Run the new installer</b> (path in Claude's message). An older Follow-Through 0.1.0 from 27 October is already installed. The installer stops the service, replaces it, and keeps your tasks and rules. If it offers to uninstall the old version first, that's fine too; just leave "Delete the application data" <b>unticked</b>.</li>
+      <li><b>Open Follow-Through</b> from the Start menu. A fresh setup shows the four-step welcome; if it doesn't, Settings › <b>Show the welcome again</b>.</li>
+      <li><b>Load the extension into Edge</b>, yes, unpacked: it isn't in the stores yet.
+        <ol>
+          <li>Open <code>edge://extensions</code> and turn on <b>Developer mode</b> (bottom left).</li>
+          <li>If an older "Focus Tool Enforcement" is there, remove it.</li>
+          <li><b>Load unpacked</b> › choose <code>C:\Program Files\Follow-Through\extension</code>.</li>
+          <li>It should show as <b>Follow-Through Blocker</b> with id <code>nhiblgakephenlijdmcmlnmibaeifiig</code>.</li>
+          <li>Do this in <b>every</b> Edge profile you use.</li>
+        </ol>
+      </li>
+      <li><b>The same in Chrome</b> at <code>chrome://extensions</code>, if you use Chrome. Chrome may warn about developer-mode extensions at startup; that warning goes away once it's published.</li>
+      <li><b>Each time you reinstall</b> later, open the extensions page and press the extension's <b>reload</b> arrow, since the folder changed under it.</li>
+    </ol>
+  </div>
+
+  <h2>User stories</h2>
+  <p class="muted">Play each one as the person described, start to finish, before going through the checklist. They're the moments that decide whether a stranger keeps the app.</p>
+  <div id="stories"></div>
+
+  <h2>Checklist</h2>
+  <div id="checks"></div>
+
+  <div class="toast" id="toast" role="status"></div>
+</main>
+
+<script>
+// Each check: id, title, how to do it, what should happen. Stories use the same shape,
+// with "as" for who is playing it.
+const STORIES = [
+  { id: "s-first-run", as: "A stranger who just downloaded it from a Reddit post.", title: "I install it and know what to do within two minutes",
+    how: "Pretend you've never seen it. Install, open, go through the welcome without reading the code or this page.",
+    expect: "Four steps: meet the buddy, pick what pulls you away, browsers, plan. Nothing confusing, nothing that looks broken, no step where you'd quit. Note the first moment you hesitated." },
+  { id: "s-plan-morning", as: "A student at 9 a.m. with a messy head.", title: "I dump everything on my mind and get a day I believe",
+    how: "Plan › Plan my day. Type 6 to 10 real things, mixed sizes (\"email prof\", \"finish lab report\", \"gym\"). Check the estimates, accept the plan.",
+    expect: "Tasks come out sensibly split with estimates you can edit. The timeline fits around the time you actually have; what doesn't fit lands in \"Doesn't fit today\" instead of overflowing. Today then shows one clear next thing." },
+  { id: "s-focus-block", as: "Someone who always ends up on YouTube.", title: "I start a focus block and the distractions actually stop",
+    how: "Put youtube.com (or twitch.tv) on the focus list. Turn Blocking on. Today › What now? › start. Read the pre-start screen. Start focus, then try to open the site in Edge.",
+    expect: "Pre-start states the exact time blocking ends, including if you stop early. During the block the site lands on the calm block page, within about 10 seconds. After the planned end it loads again." },
+  { id: "s-weak-moment", as: "The same person, 40 minutes in, bored.", title: "I try to get around it, and it holds without lecturing me",
+    how: "During a focus block: open the site in InPrivate, in Firefox, in a new Edge profile; try to remove or disable the extension; try to delete the rule in the app.",
+    expect: "InPrivate and new profiles aren't available. Firefox closes. The app says removing the rule waits until 06:00 tomorrow and is cancellable. Nothing guilt-trips you; the block page has no buttons and no willpower message." },
+  { id: "s-break", as: "Someone who genuinely needs a site for five minutes.", title: "I take a break and it ends on its own",
+    how: "Focus › Breaks › Take a break, with a reason. Wait out the wait. Use the site. Let the break run out.",
+    expect: "A plain countdown before it starts, with Cancel. Blocks lift within about 10 seconds of the break starting, a warning five minutes before it ends, blocks return by themselves at the end. A booked (planned) break starts with no wait." },
+  { id: "s-replan", as: "Someone whose afternoon got wrecked by a two-hour call.", title: "My plan went sideways and recovering is one click",
+    how: "With a plan in place, let a block pass without doing it (or move the clock of your day mentally), then use replan or interrupt on Today.",
+    expect: "The rest of the day reshuffles from now, without shaming you for the missed block. The open items are still there." },
+  { id: "s-evening", as: "Anyone at the end of a day.", title: "I close the day and see what I did",
+    how: "Ctrl+K › End-of-day review. Then Insights.",
+    expect: "The review celebrates what got done, asks where unfinished items should go, and doesn't use streaks or scores. Insights shows planned versus started, estimates, blocked visits and breaks, matching what you actually did." },
+  { id: "s-leave", as: "A user who decides it isn't for them.", title: "I uninstall and my PC is exactly as before",
+    how: "Do this last, or on a later day. Windows Settings › Apps › Follow-Through › Uninstall. Then restart Edge and Chrome.",
+    expect: "No service left (services.msc), Edge and Chrome no longer say \"managed by your organization\", InPrivate works, Firefox opens. Only the extension you loaded by hand remains; remove it yourself." },
+];
+
+const CHECKS = [
+  ["Install and start", [
+    { id: "install", title: "The installer runs and finishes", how: "Run it; accept the administrator prompt.", expect: "No errors. Follow-Through appears in the Start menu and in Apps at the new build." },
+    { id: "service", title: "The service is running", how: "services.msc › Follow-Through (FocusToolSvc).", expect: "Running, startup type Automatic." },
+    { id: "opens", title: "The app opens and talks to the service", how: "Open it from the Start menu.", expect: "No \"can't reach the service\" message; Today loads within a couple of seconds." },
+    { id: "close-app", title: "Closing the app doesn't affect blocking", how: "With blocking on, close the window (and the tray/mini timer if there is one). Visit a blocked site.", expect: "Still blocked. The app only displays; the service enforces." },
+    { id: "autostart", title: "Start with Windows", how: "Settings › Windows › Start with Windows on. Sign out and in.", expect: "The app opens minimised with the mini timer in the corner." },
+  ]],
+  ["Onboarding", [
+    { id: "ob-steps", title: "All four welcome steps work", how: "Settings › Show the welcome again if needed.", expect: "Buddy, block packs, browsers, plan. Each Continue moves on; nothing dead-ends." },
+    { id: "ob-packs", title: "Picking packs puts them on the focus list", how: "Pick Social and Video in \"What pulls you away?\".", expect: "Focus › Overview shows those sites on the focus list." },
+    { id: "ob-browsers", title: "The browser step notices the extension", how: "On \"Let blocking work in your browsers\", with the extension loaded.", expect: "Edge (and Chrome) switch from Waiting to Connected within a minute. The steps say Load unpacked, since it isn't published yet." },
+  ]],
+  ["Today and planning", [
+    { id: "what-now", title: "What now? names one clear action", how: "Open Today with a plan in place.", expect: "One thing to start, with a start button; the timeline shows free time." },
+    { id: "brain-dump", title: "Brain dump becomes tasks", how: "Plan › Plan my day; type several lines.", expect: "Each line becomes a task with an estimate you can change. Works with AI off." },
+    { id: "plan-fit", title: "The plan fits the day", how: "Add more work than fits.", expect: "Extra lands in \"Doesn't fit today\" rather than past midnight." },
+    { id: "tasks", title: "Tasks: add, tick, undo", how: "On Today › Tasks.", expect: "Ticking completes it; Undo brings it back." },
+    { id: "week", title: "Week view and recurring events", how: "Plan › Week; add a weekly class.", expect: "It repeats on the right days and the day planner works around it." },
+    { id: "deadlines", title: "Deadlines", how: "Plan › Deadlines; add one due in three days.", expect: "Shown against the time you actually have free before it." },
+    { id: "pdf", title: "Timetable PDF import", how: "Plan › Import a timetable, with a real timetable PDF. Needs an AI key in Settings › AI reading; skip if you have none.", expect: "Weekly events it found are listed for you to accept." },
+    { id: "suggestion", title: "Suggestions ask before changing anything", how: "Watch Today for a suggestion.", expect: "One at a time, with Accept / Not now / Never. Nothing changes without Accept." },
+  ]],
+  ["Blocking", [
+    { id: "toggle-on", title: "Blocking turns on", how: "Focus › Blocking toggle on.", expect: "\"Blocking is on.\" Edge and Chrome show \"managed by your organization\" in settings." },
+    { id: "rule-add", title: "A scheduled rule blocks within 10 seconds", how: "Add twitch.tv blocked for the next hour (or Ctrl+K: \"block twitch 9-17\"). Visit it in Edge.", expect: "Within ~10 s, the Follow-Through block page instead of Twitch." },
+    { id: "block-page", title: "The block page says the right things", how: "Look at the block page.", expect: "The rule, when it next lifts, counts for today, this week and the four-week mean. No button, no dismiss, no countdown, no willpower message." },
+    { id: "block-chrome", title: "The same in Chrome", how: "Visit twitch.tv in Chrome.", expect: "Block page, within ~10 s." },
+    { id: "tighten", title: "Tightening is instant", how: "Lengthen the rule's hours.", expect: "Applies straight away; no wait mentioned." },
+    { id: "loosen", title: "Loosening waits until 06:00", how: "Shorten or delete the rule.", expect: "The app says it applies tomorrow at 06:00 before you confirm. It appears under Focus › Pending changes, and can be cancelled there." },
+    { id: "loosen-lands", title: "The loosening lands next morning", how: "Check tomorrow after 06:00.", expect: "The change applied on its own; Pending changes is empty." },
+    { id: "app-block", title: "Apps can be blocked", how: "Add a rule for an app you can spare, e.g. steam.exe or spotify.exe, in its blocked hours.", expect: "The app closes shortly after it starts." },
+    { id: "packs", title: "Block packs", how: "Focus › Overview › Block packs.", expect: "Adding a pack adds its sites; it says which parts are instant and which wait." },
+    { id: "multi-range", title: "Several ranges in one rule", how: "Edit a rule: two blocked ranges, e.g. 09–12 and 14–17.", expect: "Blocked inside both, open between." },
+    { id: "youtube", title: "YouTube taming", how: "On a scheduled youtube.com rule, turn on \"Tame YouTube outside blocked hours\"; open YouTube outside its blocked hours.", expect: "YouTube loads, but without recommendations, end screens or autoplay; a Short opens as an ordinary video." },
+    { id: "safe-search", title: "Safe search", how: "If a rule asks for safe search, search Google or Bing for something mildly explicit.", expect: "SafeSearch on, and you can't turn it off." },
+    { id: "adult", title: "Adult sites are always blocked", how: "Try a well-known adult domain, or a Reddit community marked NSFW.", expect: "Blocked, even with Blocking switched off. On Reddit a \"Blocked permanently\" notice replaces the page; NSFW posts are hidden in feeds." },
+    { id: "firefox", title: "Other browsers close", how: "With blocking on, open Firefox, Brave or Opera if installed.", expect: "Closed within seconds." },
+    { id: "private", title: "No InPrivate, Incognito or new profiles", how: "Ctrl+Shift+N in Edge and Chrome; try adding a profile.", expect: "Not available." },
+    { id: "toggle-off", title: "Blocking turns off and everything comes off", how: "Focus › Blocking toggle off. Restart Edge.", expect: "Scheduled blocks lift, InPrivate works, Firefox opens, no \"managed\" notice (the adult list in the extension still blocks)." },
+  ]],
+  ["Focus sessions", [
+    { id: "prestart", title: "Pre-start shows the exact end time", how: "Start a focus block from Today.", expect: "States when blocking ends, and that stopping early keeps it until then." },
+    { id: "focus-list", title: "The focus list is blocked during a session", how: "During the block, visit a focus-list site.", expect: "Block page within ~10 s, and open again after the planned end." },
+    { id: "plain-timer", title: "With blocking off it's a plain timer", how: "Turn blocking off, start a focus block.", expect: "Says it's a plain timer, with a link to turn blocking on." },
+    { id: "mini", title: "Mini timer", how: "Settings › Reminders and the mini timer; start a block.", expect: "A small timer in the corner, counting down; Start next / Start break / Open app work." },
+    { id: "chime", title: "Reminders and chime", how: "Turn on \"Remind me before a focus block\" and Chime.", expect: "A notification before the block; a chime at the end." },
+  ]],
+  ["Breaks", [
+    { id: "break-wait", title: "An unplanned break waits first", how: "Focus › Breaks › Take a break.", expect: "A plain countdown with Cancel; says once that time away from the screen counts too." },
+    { id: "break-lift", title: "A break lifts blocks", how: "Let the wait finish.", expect: "Blocked sites load within ~10 s; the end time is shown." },
+    { id: "break-warn", title: "Five-minute warning, then blocks return", how: "Let it run out.", expect: "A warning five minutes before; blocks back on their own at the end." },
+    { id: "break-planned", title: "Planned breaks are free", how: "Book one under Planned breaks.", expect: "Starts at its time with no wait." },
+    { id: "break-grows", title: "Waits grow with use", how: "Take several unplanned breaks in a day.", expect: "The wait gets longer each time, as Settings › Breaks describes." },
+  ]],
+  ["Shortcuts and everywhere else", [
+    { id: "palette", title: "Command palette", how: "Ctrl+K in the app; try \"plan\", \"take a break\", \"block twitch 9-5\".", expect: "Finds and runs each; the block command shows what it'll do before saving." },
+    { id: "capture", title: "Quick capture from anywhere", how: "In another app (e.g. VS Code), press Ctrl+Shift+Space.", expect: "Follow-Through comes forward with capture open; what you type becomes a task." },
+    { id: "review", title: "End-of-day review", how: "Ctrl+K › End-of-day review.", expect: "Shows what you finished and asks where open items go." },
+    { id: "insights", title: "Insights add up", how: "Open Insights after a day of use.", expect: "Planned and started, estimates, blocked visits and breaks match what actually happened." },
+    { id: "theme", title: "Light, dark, reduced motion", how: "Settings › Appearance.", expect: "Every screen reads well in both themes; motion stops with Reduce motion." },
+    { id: "small", title: "Small window", how: "Resize the window to its smallest.", expect: "Nothing overlaps or gets cut off." },
+  ]],
+  ["Toughness", [
+    { id: "kill", title: "Killing the service restarts it", how: "Admin PowerShell: taskkill /f /im FocusTool.Service.exe, then wait 10 s.", expect: "Running again (services.msc); Insights records the stop." },
+    { id: "ext-remove", title: "Removing the extension is noticed", how: "Remove it from Chrome only, then look at Focus › Browsers.", expect: "Chrome shows Set up / not seen; Edge stays Connected. (Browsers are not locked down in this build, by design.) Load it back afterwards." },
+    { id: "reboot", title: "A restart keeps everything", how: "Restart the laptop.", expect: "Blocking state, rules, tasks and pending changes are as you left them." },
+    { id: "offline", title: "Offline", how: "Turn Wi-Fi off, use the app, start a focus block.", expect: "Works; blocking still applies; no scary errors." },
+    { id: "clock", title: "Changing the clock doesn't skip a wait", how: "With a loosening pending, set the Windows clock forward a day (turn off automatic time), then back.", expect: "The pending change does not apply early. Turn automatic time back on." },
+  ]],
+  ["Leaving", [
+    { id: "uninstall", title: "Uninstall removes everything", how: "Last of all: Windows Settings › Apps › Follow-Through › Uninstall. Restart the browsers.", expect: "No service; no \"managed by your organization\"; InPrivate and Firefox work. With \"Delete the application data\" ticked, C:\\ProgramData\\FocusTool is gone." },
+  ]],
+];
+
+const KEY = "follow-through-laptop-test";
+const state = JSON.parse(localStorage.getItem(KEY) || "{}");
+const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); tally(); };
+
+function itemEl(c, story) {
+  const el = document.createElement("div");
+  el.className = "item";
+  const s = state[c.id] || {};
+  el.innerHTML = `
+    <div>
+      ${story ? `<p class="as">${c.as}</p>` : ""}
+      <h3></h3>
+      <p class="how"></p>
+      <p class="expect"><b>Should:</b> <span></span></p>
+    </div>
+    <div class="verdict" role="group">
+      <button type="button" data-v="pass">Works</button>
+      <button type="button" data-v="fail">Broken</button>
+      <button type="button" data-v="skip">Skip</button>
+    </div>
+    <textarea placeholder="What happened instead? (optional for a pass)"></textarea>`;
+  el.querySelector("h3").textContent = c.title;
+  el.querySelector(".how").textContent = c.how;
+  el.querySelector(".expect span").textContent = c.expect;
+  el.querySelector(".verdict").setAttribute("aria-label", c.title);
+  const note = el.querySelector("textarea");
+  note.value = s.note || "";
+  note.setAttribute("aria-label", `Note: ${c.title}`);
+  const paint = () => {
+    const v = (state[c.id] || {}).v;
+    el.querySelectorAll(".verdict button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    el.classList.toggle("fail", v === "fail");
+    el.classList.toggle("noted", !!(state[c.id] || {}).note);
+  };
+  el.querySelectorAll(".verdict button").forEach(b => b.addEventListener("click", () => {
+    const cur = state[c.id] || {};
+    state[c.id] = { ...cur, v: cur.v === b.dataset.v ? undefined : b.dataset.v };
+    paint(); save();
+    if (b.dataset.v === "fail" && state[c.id].v === "fail") note.focus();
+  }));
+  note.addEventListener("input", () => { state[c.id] = { ...(state[c.id] || {}), note: note.value }; save(); });
+  paint();
+  return el;
+}
+
+const storiesRoot = document.getElementById("stories");
+STORIES.forEach(s => {
+  const card = document.createElement("div");
+  card.className = "card story";
+  card.appendChild(itemEl(s, true));
+  storiesRoot.appendChild(card);
+});
+
+const checksRoot = document.getElementById("checks");
+CHECKS.forEach(([group, items]) => {
+  const card = document.createElement("div");
+  card.className = "card";
+  const h = document.createElement("h3");
+  h.textContent = group;
+  h.style.cssText = "font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px";
+  card.appendChild(h);
+  items.forEach(c => card.appendChild(itemEl(c, false)));
+  checksRoot.appendChild(card);
+});
+
+const ALL = [...STORIES, ...CHECKS.flatMap(([, items]) => items)];
+
+function tally() {
+  const n = { pass: 0, fail: 0, skip: 0 };
+  ALL.forEach(c => { const v = (state[c.id] || {}).v; if (v) n[v]++; });
+  const total = ALL.length;
+  document.getElementById("counts").textContent =
+    `${n.pass} work · ${n.fail} broken · ${n.skip} skipped · ${total - n.pass - n.fail - n.skip} to go`;
+  for (const k of ["pass", "fail", "skip"]) document.getElementById(`bar-${k}`).style.width = `${(n[k] / total) * 100}%`;
+}
+
+function toast(text) {
+  const t = document.getElementById("toast");
+  t.textContent = text; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+document.getElementById("copy").addEventListener("click", async () => {
+  const line = c => { const s = state[c.id] || {}; return `- ${c.title}${s.note ? `: ${s.note.trim()}` : ""}`; };
+  const pick = v => ALL.filter(c => (state[c.id] || {}).v === v);
+  const notedPasses = pick("pass").filter(c => (state[c.id] || {}).note);
+  const untested = ALL.filter(c => !(state[c.id] || {}).v);
+  const report = [
+    "Follow-Through laptop test report",
+    "",
+    `Broken (${pick("fail").length}):`, ...pick("fail").map(line),
+    "",
+    ...(notedPasses.length ? [`Works, with notes (${notedPasses.length}):`, ...notedPasses.map(line), ""] : []),
+    `Skipped (${pick("skip").length}):`, ...pick("skip").map(c => `- ${c.title}`),
+    "",
+    `Not tested yet: ${untested.length}`,
+    `Works: ${pick("pass").length}`,
+  ].join("\n");
+  try { await navigator.clipboard.writeText(report); toast("Report copied."); }
+  catch { prompt("Copy the report:", report); }
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  if (!confirm("Clear every mark and note?")) return;
+  for (const k of Object.keys(state)) delete state[k];
+  save(); location.reload();
+});
+
+tally();
+</script>
+</body>
+</html>
