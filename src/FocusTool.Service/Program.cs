@@ -16,7 +16,7 @@ if (args.Contains("--revert-policy", StringComparer.OrdinalIgnoreCase))
     var registry = new FocusTool.Enforcement.Windows.WindowsPolicyRegistry();
     foreach (var browser in FocusTool.Enforcement.Browser.ManagedBrowser.All)
     {
-        registry.Clear(browser, FocusTool.Enforcement.Browser.BrowserPolicy.ManagedValueNames);
+        FocusTool.Enforcement.PolicyRelease.Release(registry, browser, releaseExtension: true);
         Console.WriteLine($"Removed Focus Tool's policy from {browser.Name}.");
     }
 

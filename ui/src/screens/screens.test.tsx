@@ -20,7 +20,7 @@ vi.mock("../api", async original => {
 
 const status = (on = true): api.Status => ({
   enforcementActive: on, enforcementSwitchable: true, trustedTime: "trusted", effectiveTimeZone: "UTC", serviceVersion: "1.0",
-  extensions: { edgeLastSeenUtc: null, chromeLastSeenUtc: null },
+  extensions: { edgeLastSeenUtc: null, chromeLastSeenUtc: null, edgeInstalledAutomatically: false, chromeInstalledAutomatically: false },
 });
 const social = entriesOf(PACKS[0]);
 

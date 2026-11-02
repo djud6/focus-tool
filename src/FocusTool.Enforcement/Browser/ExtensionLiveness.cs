@@ -14,6 +14,31 @@ public static class ExtensionIdentity
     /// id from that key and fails if it stops matching this value.
     /// </remarks>
     public const string UnpackedId = "nhiblgakephenlijdmcmlnmibaeifiig";
+
+    /// <summary>
+    /// The id Edge Add-ons gives the published extension, or null until it is published.
+    /// </summary>
+    /// <remarks>
+    /// A store listing is the one way a personal PC lets a browser lock an extension
+    /// in place, so once this is set the service installs the extension in Edge itself
+    /// through policy and nobody loads a folder. The store assigns the id, because a
+    /// store upload may not carry the manifest key. See docs/launch.md.
+    /// </remarks>
+    public static string? EdgeAddOnsId { get; } = null;
+
+    /// <summary>The id the Chrome Web Store gives the published extension, or null until then.</summary>
+    public static string? ChromeWebStoreId { get; } = null;
+
+    /// <summary>The published ids, whichever exist.</summary>
+    public static IReadOnlyList<string> StoreIds { get; } =
+        new[] { EdgeAddOnsId, ChromeWebStoreId }.OfType<string>().ToArray();
+
+    /// <summary>
+    /// Every id the extension may be installed under: from its folder, or from either
+    /// store. Edge can install from the Chrome Web Store too, so both store ids count
+    /// in both browsers.
+    /// </summary>
+    public static IReadOnlyList<string> AllIds { get; } = [UnpackedId, .. StoreIds];
 }
 
 /// <summary>Where the extension stands, as far as enforcement is concerned.</summary>

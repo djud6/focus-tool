@@ -14,6 +14,7 @@ import {
 } from "../api";
 import { PACKS, entriesOf, packState, withPackAlways, withPackOnList, withoutPackAlways, type Pack, type PackState } from "../packs";
 import { DAYS, DAY_SHORT, blockedRangesFrom, describeSchedule, formatTime, parseTime, windowsForBlocked, type Day } from "../schedule";
+import { ExtensionSetupSteps } from "../extension-setup";
 import { useNav, useService, useTick } from "../service";
 import { Icon, Modal, Pill, Tabs, Toggle, countdown, hhmm, problem, useToast, whenLocal } from "../ui";
 
@@ -676,11 +677,7 @@ function Browsers() {
       ))}
       <div className="card stack-sm">
         <p className="card-title">Setting up the extension</p>
-        <ol className="steps-list">
-          <li>In Edge open <code>edge://extensions</code>, or in Chrome <code>chrome://extensions</code>.</li>
-          <li>Turn on <b>Developer mode</b>.</li>
-          <li>Choose <b>Load unpacked</b> and pick <code>C:\Program Files\Follow-Through\extension</code>.</li>
-        </ol>
+        <ExtensionSetupSteps seen={seen} />
         <p className="note">Firefox and other browsers are closed while blocking is on, since they can't be managed the same way.</p>
       </div>
     </div>

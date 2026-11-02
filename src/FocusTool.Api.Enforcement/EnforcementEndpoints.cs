@@ -3,6 +3,7 @@ using System.Reflection;
 // "FocusTool.Api.Enforcement" are otherwise ambiguous from inside this namespace.
 using EnforcementLock = FocusTool.Enforcement.CommitmentLock;
 using EnforcementSwitch = FocusTool.Enforcement.EnforcementSwitch;
+using ManagedBrowser = FocusTool.Enforcement.Browser.ManagedBrowser;
 using FocusTool.Core.Storage;
 using FocusTool.Time;
 using Microsoft.AspNetCore.Builder;
@@ -67,7 +68,11 @@ public static class EnforcementEndpoints
             PendingTimeZone: null,
             PendingTimeZoneAdoptsAtTrustedUtc: null,
             ServiceVersion: ServiceVersion,
-            Extensions: new ApiExtensionSeen(seen.EdgeUtc, seen.ChromeUtc)));
+            Extensions: new ApiExtensionSeen(
+                seen.EdgeUtc,
+                seen.ChromeUtc,
+                EdgeInstalledAutomatically: ManagedBrowser.Edge.StoreExtensionId is not null,
+                ChromeInstalledAutomatically: ManagedBrowser.Chrome.StoreExtensionId is not null)));
     }
 
     /// <summary>

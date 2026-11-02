@@ -71,8 +71,15 @@ public sealed record ApiStatus(
     string ServiceVersion,
     ApiExtensionSeen Extensions);
 
-/// <summary>When each browser's extension last fetched the plan. Null when not since the service started.</summary>
-public sealed record ApiExtensionSeen(DateTimeOffset? EdgeLastSeenUtc, DateTimeOffset? ChromeLastSeenUtc);
+/// <summary>
+/// When each browser's extension last fetched the plan, null when not since the service
+/// started, and whether the service installs it in that browser from the browser's store.
+/// </summary>
+public sealed record ApiExtensionSeen(
+    DateTimeOffset? EdgeLastSeenUtc,
+    DateTimeOffset? ChromeLastSeenUtc,
+    bool EdgeInstalledAutomatically = false,
+    bool ChromeInstalledAutomatically = false);
 
 public sealed record ApiEnforcementSwitch(bool Enabled);
 

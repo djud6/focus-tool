@@ -212,15 +212,16 @@ public sealed class EnforcementLoop : BackgroundService
     /// </summary>
     /// <remarks>
     /// Only the values it writes, so anything else under the browser's policy root is
-    /// left alone. Safe to call when nothing was ever written.
+    /// left alone. Safe to call when nothing was ever written. With
+    /// <paramref name="releaseExtension"/>, the store extension is uninstalled too.
     /// </remarks>
-    private void RevertPolicy(string why)
+    private void RevertPolicy(string why, bool releaseExtension = true)
     {
         foreach (var browser in ManagedBrowser.All)
         {
             try
             {
-                _registry.Clear(browser, BrowserPolicy.ManagedValueNames);
+                PolicyRelease.Release(_registry, browser, releaseExtension);
                 _logger.LogWarning("{Browser} policy removed ({Why}). The browser is back to its own settings.",
                     browser.Name, why);
             }
@@ -272,7 +273,8 @@ public sealed class EnforcementLoop : BackgroundService
                 // nothing until it is switched back on.
                 if (!_releasedBySwitch)
                 {
-                    RevertPolicy("blocking was switched off");
+                    // The extension stays installed, so switching back on is immediate.
+                    RevertPolicy("blocking was switched off", releaseExtension: false);
                     _releasedBySwitch = true;
                 }
 

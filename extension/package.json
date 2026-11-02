@@ -7,6 +7,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build.ts",
+    "package": "node scripts/build.ts && node scripts/package.ts",
     "blocklist:update": "node scripts/update-blocklist.ts"
   },
   "devDependencies": {

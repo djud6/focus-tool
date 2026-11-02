@@ -1,12 +1,20 @@
 # Browser extension
 
-Edge extension that carries out blocking, safe search, and the check-in. Loaded into
-Edge from `C:\Program Files\FocusTool\extension` with **Load unpacked**, in every Edge
-profile on the PC.
+Edge and Chrome extension, published as **Follow-Through Blocker**, that carries out
+blocking, safe search, and the check-in.
 
-It is not locked in place: on a PC that is not joined to a domain or Entra ID, Edge
-only locks extensions from its store, and publishing was ruled out. Removing it is
-made pointless instead. While the extension is missing, the service switches Edge's
+On a PC that is not joined to a domain or Entra ID, a browser only installs and locks
+an extension from its own store. So once it is published (see
+[docs/store-submission.md](../docs/store-submission.md)) and its ids are set in
+`ExtensionIdentity`, the service force-installs it through policy. Until then it is
+loaded from `C:\Program Files\Follow-Through\extension` with **Load unpacked**, and
+removing it is made pointless instead.
+
+`npm run package` writes `follow-through-store.zip`, the upload for both stores: the
+built extension without the manifest `key`, which the stores refuse. The rest of this
+page describes the folder-loaded copy.
+
+While the extension is missing, the service switches Edge's
 policy so every site is blocked except the extensions page. The manifest's `key` pins
 the extension id, `nhiblgakephenlijdmcmlnmibaeifiig`, which is what the service looks
 for in Edge's profile settings.

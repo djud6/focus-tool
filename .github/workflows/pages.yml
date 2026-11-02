@@ -1,0 +1,43 @@
+# Publishes site/ (the landing page and the privacy policy the extension stores ask
+# for) to GitHub Pages whenever it changes on main. Refuses while a TODO- placeholder
+# is left in it, so a missing screenshot or contact address never goes live.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse unfinished placeholders
+        run: |
+          if grep -rn "TODO-" site/; then
+            echo "::error::Fill in the TODO- placeholders above before the site goes live."
+            exit 1
+          fi
+          test -f site/today.png || { echo "::error::site/today.png is missing."; exit 1; }
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

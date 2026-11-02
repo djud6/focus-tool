@@ -4,8 +4,9 @@ namespace FocusTool.Enforcement.Browser;
 /// <remarks>
 /// Edge and Chrome (planning-brief-v3.md). On a Windows PC that is not joined to a
 /// domain or to Entra ID, neither will force-install an extension from outside its
-/// store, and publishing was ruled out. So the extension is loaded from a folder in
-/// each, and enforcement makes removing it pointless rather than impossible: see
+/// store. Once the extension is published, its store id is set below and the service
+/// force-installs it from there. Until then it is loaded from a folder, and
+/// enforcement makes removing it pointless rather than impossible: see
 /// <see cref="ExtensionLiveness"/>. Every other browser is terminated.
 ///
 /// Both are Chromium, so the policies and the profile settings share a format; what
@@ -28,6 +29,16 @@ public sealed record ManagedBrowser(
     string AddProfileValue,
     bool ForcesBingSafeSearch)
 {
+    /// <summary>
+    /// The extension's id in this browser's own store, or null while it is unpublished.
+    /// Set, the service force-installs it from there; the browser accepts that on a
+    /// personal PC only for an extension from its own store.
+    /// </summary>
+    public string? StoreExtensionId { get; init; }
+
+    /// <summary>Where this browser fetches its store's extensions, as the force-install list names it.</summary>
+    public string StoreUpdateUrl { get; init; } = "";
+
     public static ManagedBrowser Edge { get; } = new(
         "Edge",
         "edge",
@@ -37,7 +48,11 @@ public sealed record ManagedBrowser(
         @"Microsoft\Edge\User Data",
         "InPrivateModeAvailability",
         "BrowserAddProfileEnabled",
-        ForcesBingSafeSearch: true);
+        ForcesBingSafeSearch: true)
+    {
+        StoreExtensionId = ExtensionIdentity.EdgeAddOnsId,
+        StoreUpdateUrl = "https://edge.microsoft.com/extensionwebstorebase/v1/crx"
+    };
 
     public static ManagedBrowser Chrome { get; } = new(
         "Chrome",
@@ -48,7 +63,11 @@ public sealed record ManagedBrowser(
         @"Google\Chrome\User Data",
         "IncognitoModeAvailability",
         "BrowserAddPersonEnabled",
-        ForcesBingSafeSearch: false);
+        ForcesBingSafeSearch: false)
+    {
+        StoreExtensionId = ExtensionIdentity.ChromeWebStoreId,
+        StoreUpdateUrl = "https://clients2.google.com/service/update2/crx"
+    };
 
     public static IReadOnlyList<ManagedBrowser> All { get; } = [Edge, Chrome];
 
@@ -62,11 +81,16 @@ public sealed record ManagedBrowser(
 /// <param name="PermanentPatterns">The permanent tier, blocked at every moment.</param>
 /// <param name="BlockedNowPatterns">Everything the plan blocks right now, schedules applied.</param>
 /// <param name="PinSafeSearch">Whether any open window asks for safe search.</param>
+/// <param name="CurrentForcelist">
+/// The browser's force-install list as it stands, so entries other software put there
+/// are kept rather than overwritten.
+/// </param>
 public sealed record BrowserPolicyInput(
     ExtensionPresence Presence,
     IReadOnlyCollection<string> PermanentPatterns,
     IReadOnlyCollection<string> BlockedNowPatterns,
-    bool PinSafeSearch);
+    bool PinSafeSearch,
+    IReadOnlyList<string>? CurrentForcelist = null);
 
 /// <summary>
 /// Builds the policy values written to Edge's registry root.
@@ -92,6 +116,9 @@ public sealed record BrowserPolicyInput(
 ///   InPrivate by default, and a new profile would not have the extension, so any
 ///   of the three would be a browser without it.
 /// - <b>Safe search</b> on Google, Bing and YouTube while a window asks for it.
+/// - <b>Force-install</b> from the browser's store, once the extension is published
+///   there. The browser installs it, keeps it updated, and refuses to remove it, so
+///   the lockdown above becomes a backstop rather than the everyday path.
 /// </remarks>
 public static class BrowserPolicy
 {
@@ -126,6 +153,13 @@ public static class BrowserPolicy
     public const string ForceGoogleSafeSearchValue = "ForceGoogleSafeSearch";
     public const string ForceBingSafeSearchValue = "ForceBingSafeSearch";
     public const string ForceYouTubeRestrictValue = "ForceYouTubeRestrict";
+
+    /// <summary>
+    /// The browser's force-install list. Shared with any other software that installs
+    /// extensions this way, so it is never in <see cref="ManagedValueNames"/>: only this
+    /// extension's own entry is ever added or taken off.
+    /// </summary>
+    public const string ExtensionInstallForcelistValue = "ExtensionInstallForcelist";
 
     /// <summary>
     /// Every value this tool writes to any browser, and therefore everything it removes
@@ -189,8 +223,36 @@ public static class BrowserPolicy
             values[ForceBingSafeSearchValue] = PolicyValue.Dword(input.PinSafeSearch ? 2 : 0);
         }
 
+        // Only once published: until then there is no store entry to name, and the list
+        // is left exactly as other software wrote it.
+        if (Forcelist(browser, input.CurrentForcelist) is { } forcelist)
+        {
+            values[ExtensionInstallForcelistValue] = PolicyValue.List(forcelist);
+        }
+
         return values;
     }
+
+    /// <summary>
+    /// The force-install list with this extension on it: every other entry as it was,
+    /// then this one. Null while the extension has no id in the browser's store.
+    /// </summary>
+    public static IReadOnlyList<string>? Forcelist(ManagedBrowser browser, IEnumerable<string>? current)
+    {
+        ArgumentNullException.ThrowIfNull(browser);
+        if (browser.StoreExtensionId is not { } id) return null;
+
+        return WithoutEntriesFor(current ?? [], [id])
+            .Append($"{id};{browser.StoreUpdateUrl}")
+            .ToArray();
+    }
+
+    /// <summary>
+    /// A force-install list without the entries for <paramref name="ids"/>. An entry is
+    /// an id, optionally followed by ";" and an update address.
+    /// </summary>
+    public static IEnumerable<string> WithoutEntriesFor(IEnumerable<string> entries, IReadOnlyCollection<string> ids) =>
+        entries.Where(e => !ids.Contains(e.Split(';')[0].Trim(), StringComparer.OrdinalIgnoreCase));
 
     /// <summary>
     /// The <c>URLBlocklist</c> entries: the permanent tier, then everything blocked now.

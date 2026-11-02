@@ -13,7 +13,7 @@ if (args.Contains("--revert", StringComparer.OrdinalIgnoreCase))
     var policy = new WindowsPolicyRegistry();
     foreach (var browser in ManagedBrowser.All)
     {
-        policy.Clear(browser, BrowserPolicy.ManagedValueNames);
+        FocusTool.Enforcement.PolicyRelease.Release(policy, browser, releaseExtension: true);
         Console.WriteLine($"Removed Focus Tool's policy values from {browser.Name}.");
     }
 

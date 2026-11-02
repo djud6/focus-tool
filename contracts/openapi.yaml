@@ -1239,10 +1239,18 @@ components:
         User-Agent. Kept in memory, so null until the first fetch after the service
         starts. For display only: the lockdown when an extension goes missing is decided
         elsewhere and does not read this.
-      required: [edgeLastSeenUtc, chromeLastSeenUtc]
+      required: [edgeLastSeenUtc, chromeLastSeenUtc, edgeInstalledAutomatically, chromeInstalledAutomatically]
       properties:
         edgeLastSeenUtc: { type: [string, "null"], format: date-time }
         chromeLastSeenUtc: { type: [string, "null"], format: date-time }
+        edgeInstalledAutomatically:
+          type: boolean
+          description: |
+            True once the extension is published on Edge Add-ons: the service then installs
+            it in Edge through policy once blocking is switched on, and the user loads nothing.
+        chromeInstalledAutomatically:
+          type: boolean
+          description: The same for Chrome, from the Chrome Web Store.
 
     Focus:
       type: object

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Follow-Through</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header class="top"><img src="icon.png" alt=""><a href="./">Follow-Through</a></header>
+
+  <h1>Privacy policy</h1>
+  <p class="muted">Covers the Follow-Through Windows app and the Follow-Through Blocker extension for Edge and Chrome. Last updated 2 November 2026.</p>
+
+  <h2>The short version</h2>
+  <p>
+    Follow-Through has no account, no analytics and no server of its own. Your tasks, plans, rules and history stay on your PC.
+    The developer receives nothing. A few features talk to other companies' services, listed below, and only for the reason given.
+  </p>
+
+  <h2>What stays on your PC</h2>
+  <p>
+    Tasks, plans, calendar events, blocking rules, focus sessions, breaks and the insight log are stored in
+    <code>C:\ProgramData\FocusTool</code> on your computer. They are not uploaded anywhere. Uninstalling, with
+    "Delete the application data" ticked, removes them.
+  </p>
+
+  <h2>The browser extension</h2>
+  <p>
+    The extension talks only to the Follow-Through app on the same computer, at <code>127.0.0.1</code>. It fetches the list of
+    sites blocked right now, reports that it is running, and, when it blocks a page, tells the app which of your rules did so, so the
+    block page can show a count. The address you were trying to visit is shown on the block page but never sent anywhere.
+    The extension stores one random installation id in the browser. It does not read, collect or transmit your browsing history.
+  </p>
+  <p>
+    On Reddit, the extension asks Reddit's own API whether a community or post is marked adult, from inside the Reddit page, as
+    Reddit itself would. Nothing from those answers leaves your browser.
+  </p>
+
+  <h2>Services Follow-Through contacts</h2>
+  <ul>
+    <li>
+      <b>Cloudflare Family DNS</b> (<code>family.cloudflare-dns.com</code>). While blocking is on, Edge and Chrome look up website
+      addresses through Cloudflare's family resolver, which refuses adult domains. Cloudflare therefore sees the domain names your
+      browser looks up during that time, under <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.
+    </li>
+    <li>
+      <b>Time checks.</b> To make sure waits can't be skipped by changing the clock, the app asks the public time servers of
+      Cloudflare, Google, Microsoft and Apple for the time, and reads it from the response headers of cloudflare.com, microsoft.com,
+      api.github.com and apple.com. Nothing about you is sent beyond an ordinary request.
+    </li>
+    <li>
+      <b>AI planning, only if you turn it on.</b> If you add your own Groq or Anthropic API key, the text you paste into a brain dump,
+      and any timetable PDF you import, are sent to that provider to be turned into tasks, under their terms. Your key is stored
+      encrypted on your PC and sent only to that provider. With AI off, planning runs entirely on your PC.
+    </li>
+    <li>
+      <b>The browser's store.</b> Edge and Chrome download and update the extension from Edge Add-ons or the Chrome Web Store, as
+      they do for any extension.
+    </li>
+  </ul>
+
+  <h2>What Follow-Through changes on your PC</h2>
+  <p>
+    So that you know before you install: while blocking is on, the app sets browser policies (blocked sites, the DNS resolver above,
+    private windows off, no new browser profiles, the extension installed) and closes Firefox and other browsers it can't manage. These
+    are removed when you switch blocking off or uninstall, except that the extension stays installed until you uninstall the app.
+  </p>
+
+  <h2>Children</h2>
+  <p>Follow-Through is not directed at children under 13 and collects no information from anyone.</p>
+
+  <h2>Changes and contact</h2>
+  <p>
+    If this policy changes, the new version will be posted here with a new date. Questions:
+    <!-- TODO-CONTACT: put a contact email here, for example a dedicated Gmail, then remove this comment. -->
+    <a href="mailto:TODO-CONTACT">TODO-CONTACT</a>.
+  </p>
+
+  <footer><a href="./">Follow-Through</a></footer>
+</main>
+</body>
+</html>

@@ -53,7 +53,7 @@ public sealed class ChromiumProfileExtensionProbe : IExtensionInstallProbe
                 results.Add(EdgeProfileSettings.ExtensionState(
                     TryRead(Path.Combine(folder, "Preferences")),
                     TryRead(Path.Combine(folder, "Secure Preferences")),
-                    ExtensionIdentity.UnpackedId));
+                    ExtensionIdentity.AllIds));
             }
         }
 

@@ -2205,6 +2205,13 @@ export interface components {
             edgeLastSeenUtc: string | null;
             /** Format: date-time */
             chromeLastSeenUtc: string | null;
+            /**
+             * @description True once the extension is published on Edge Add-ons: the service then installs
+             *     it in Edge through policy once blocking is switched on, and the user loads nothing.
+             */
+            edgeInstalledAutomatically: boolean;
+            /** @description The same for Chrome, from the Chrome Web Store. */
+            chromeInstalledAutomatically: boolean;
         };
         Focus: {
             /** @description Sites (youtube.com) and apps (steam.exe) a work session blocks. */

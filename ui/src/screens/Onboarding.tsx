@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { setFocusList } from "../api";
+import { ExtensionSetupSteps } from "../extension-setup";
 import { Dino } from "../mini/Dino";
 import { PACKS, entriesOf } from "../packs";
 import { setPrefs } from "../prefs";
@@ -68,11 +69,7 @@ function BrowsersStep({ onNext }: { onNext: () => void }) {
           <Pill tone={ok ? "accent" : undefined}>{ok ? "Connected" : "Waiting"}</Pill>
         </div>
       ))}
-      <ol className="steps-list">
-        <li>Open <code>edge://extensions</code> or <code>chrome://extensions</code>.</li>
-        <li>Turn on <b>Developer mode</b>, choose <b>Load unpacked</b>.</li>
-        <li>Pick <code>C:\Program Files\Follow-Through\extension</code>. This page notices within a minute.</li>
-      </ol>
+      <ExtensionSetupSteps seen={status?.extensions} />
       <p className="note">Firefox and other browsers are closed while blocking is on, since they can't be managed the same way.</p>
       <div className="row"><button type="button" className="btn primary" onClick={onNext}>{edge || chrome ? "Continue" : "I'll do this later"}</button></div>
     </section>

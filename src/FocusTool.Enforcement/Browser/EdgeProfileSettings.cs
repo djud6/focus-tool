@@ -46,6 +46,26 @@ public static class EdgeProfileSettings
         }
     }
 
+    /// <summary>
+    /// The extension's state in one profile when it may be installed under any of
+    /// <paramref name="extensionIds"/>: from its folder, or from a store. Installed
+    /// under one of them is installed.
+    /// </summary>
+    public static InstallProbeResult ExtensionState(
+        string? preferencesJson, string? securePreferencesJson, IEnumerable<string> extensionIds)
+    {
+        var unknown = false;
+
+        foreach (var id in extensionIds)
+        {
+            var state = ExtensionState(preferencesJson, securePreferencesJson, id);
+            if (state == InstallProbeResult.Installed) return state;
+            if (state == InstallProbeResult.Unknown) unknown = true;
+        }
+
+        return unknown ? InstallProbeResult.Unknown : InstallProbeResult.NotInstalled;
+    }
+
     /// <summary>The extension's state in one profile, from its two preference files.</summary>
     public static InstallProbeResult ExtensionState(string? preferencesJson, string? securePreferencesJson, string extensionId)
     {

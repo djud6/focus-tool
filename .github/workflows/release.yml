@@ -1,0 +1,110 @@
+# Builds a release when a version tag is pushed:
+#
+#   git tag v0.1.0 && git push origin v0.1.0
+#
+# Runs every test suite, builds the installer and the store zip, and attaches both to
+# a draft GitHub release. It stays a draft until it is published by hand, so nothing
+# reaches users without a look first.
+#
+# Signing runs only when the Azure Trusted Signing secrets are set (docs/launch.md).
+# Without them the installer still builds, unsigned, and SmartScreen warns on it.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ui/src-tauri
+
+      # The tag is the version users see, so it has to be the one the installer carries.
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Get-Content ui/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            throw "Tag ${{ github.ref_name }} does not match tauri.conf.json version $version."
+          }
+
+      - name: .NET tests
+        run: dotnet test --nologo
+
+      - name: Extension tests and store package
+        working-directory: extension
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run package
+
+      - name: UI tests
+        working-directory: ui
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: Build the installer
+        working-directory: ui
+        run: npm run installer
+
+      - name: Gather the release files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          $setup = Get-ChildItem ui/src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          # A fixed name as well, so the website can link to releases/latest/download/.
+          Copy-Item $setup.FullName release/
+          Copy-Item $setup.FullName release/Follow-Through-setup.exe
+          Copy-Item extension/follow-through-store.zip release/
+
+      - name: Sign the installer
+        if: env.AZURE_CLIENT_ID != ''
+        uses: azure/trusted-signing-action@v0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.AZURE_CERTIFICATE_PROFILE }}
+          files-folder: release
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Draft the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" release/* --draft --generate-notes --title "Follow-Through ${{ github.ref_name }}"
+
+      - name: Keep the files from a manual run
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: follow-through
+          path: release/

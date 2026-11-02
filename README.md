@@ -20,6 +20,9 @@ or installed for real with `tools\install\Install-FocusTool.ps1`: one Windows se
 restarted if killed, removed with a one-day wait. The desktop UI is being finished;
 see [docs/work-split.md](docs/work-split.md).
 
+**Launching:** [docs/launch.md](docs/launch.md) is the checklist from here to real users,
+and [docs/store-submission.md](docs/store-submission.md) publishes the extension.
+
 | Module | State |
 | --- | --- |
 | 0. API contract | Served. OpenAPI plus generated TypeScript types in [contracts/](contracts/) |

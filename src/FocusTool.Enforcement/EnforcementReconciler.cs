@@ -205,13 +205,22 @@ public sealed class EnforcementReconciler
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var desired = BrowserPolicy.AllValues(
-                browser,
-                new BrowserPolicyInput(presence[browser.Name], permanentHosts, plan.BlockedWebsites, pinSafeSearch));
-
             try
             {
-                if (PolicyMatches(_registry.Read(browser), desired)) continue;
+                var current = _registry.Read(browser);
+
+                // The force-install list is shared, so what is there now goes into what
+                // is wanted, and other software's entries survive the rewrite.
+                var forcelist = current.TryGetValue(BrowserPolicy.ExtensionInstallForcelistValue, out var list) && list.IsList
+                    ? list.Items
+                    : null;
+
+                var desired = BrowserPolicy.AllValues(
+                    browser,
+                    new BrowserPolicyInput(
+                        presence[browser.Name], permanentHosts, plan.BlockedWebsites, pinSafeSearch, forcelist));
+
+                if (PolicyMatches(current, desired)) continue;
 
                 repaired++;
 
