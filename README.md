@@ -28,7 +28,7 @@ see [docs/work-split.md](docs/work-split.md).
 | 1. Rule Engine & Store | Done. Loosening waits until the next morning and then applies on its own |
 | 2. Trusted Time | Done. Now tops up waits rather than gating them |
 | 3. Remote State Store | Retired by brief v3. The service no longer uses it |
-| 4. Browser Enforcement | Done for Edge and Chrome, checked read-only on this laptop. Block page and YouTube taming in the extension |
+| 4. Browser Enforcement | Done for Edge and Chrome, checked read-only on this laptop. Block page, YouTube taming and YouTube channel limits in the extension |
 | 5. App Enforcement | Done. Firefox and other browsers closed. Hosts and firewall backstop dropped by brief v3 |
 | 6. Commitment Lock | Done. Whether the blind code stays is open in brief v3 |
 | 7. Persistence Layer | Done, light: one service with Windows recovery; every stop recorded |
@@ -151,7 +151,7 @@ contracts/     OpenAPI contract and the TypeScript types generated from it.
 src/           C# projects: core logic, enforcement, personal data, service.
 tests/         xUnit test projects, including the architecture guards.
 extension/     Edge and Chrome extension: adult list, Reddit filter, schedules, block page,
-               YouTube taming, safe search, check-in.
+               YouTube taming and channel limits, safe search, check-in.
 ui/            React + Tauri desktop UI.
 ```
 

@@ -86,7 +86,8 @@ public class SqliteRuleStoreTests : DatabaseTest
                 safeSearch: true,
                 createdAtUtc: new DateTimeOffset(2026, 3, 1, 8, 30, 0, TimeSpan.Zero)),
             new Rule("rule-2", RuleKind.Application, "steam.exe", RuleTier.Blocked),
-            new Rule("rule-3", RuleKind.Website, "example-adult-site.com", RuleTier.Permanent)
+            new Rule("rule-3", RuleKind.Website, "example-adult-site.com", RuleTier.Permanent),
+            new Rule("rule-4", RuleKind.Website, "youtube.com", RuleTier.Blocked, youTubeChannels: ["@3blue1brown"])
         ]);
 
         await store.SaveAsync(rules, before.Version);
@@ -94,7 +95,8 @@ public class SqliteRuleStoreTests : DatabaseTest
         var loaded = await store.LoadAsync();
         var reloaded = loaded.Rules.Rules.Single(r => r.Id == "rule-1");
 
-        Assert.Equal(3, loaded.Rules.Count);
+        Assert.Equal(4, loaded.Rules.Count);
+        Assert.Equal(["@3blue1brown"], loaded.Rules.Rules.Single(r => r.Id == "rule-4").YouTubeChannels.ToArray());
         Assert.Equal(RuleKind.Website, reloaded.Kind);
         Assert.Equal("reddit.com", reloaded.Pattern);
         Assert.Equal(RuleTier.Scheduled, reloaded.Tier);

@@ -1476,6 +1476,24 @@ export interface components {
              */
             tameYouTube: boolean;
             /**
+             * @description YouTube channels kept open while this rule blocks YouTube, for studying.
+             *     Outside the window (or always, on a `blocked` rule), YouTube is not
+             *     blocked outright: a channel's own pages, its videos and playlists stay
+             *     reachable, and the home page, search, feeds, Shorts, recommendations and
+             *     every other channel are covered. Only on a `scheduled` or `blocked`
+             *     website rule whose pattern covers youtube.com.
+             *
+             *     Send each as an `@handle`, a bare handle, a `UC...` channel id, or the
+             *     channel's address; the service returns them normalised (`@handle`
+             *     lowercased, ids as is), sorted and without duplicates. Handles are the
+             *     reliable form, since a video page names its channel by handle. Adding
+             *     a channel is a loosening; removing one applies at once. Several rules
+             *     on one target keep only the channels they all name. Not applied during
+             *     a break, which lifts the rule.
+             * @default []
+             */
+            youTubeChannels: string[];
+            /**
              * @description Reserved and unused in version one. A daily allowance inside the
              *     schedule. May never exist without a schedule, because an allowance
              *     with no window is available all morning until it runs out, which is

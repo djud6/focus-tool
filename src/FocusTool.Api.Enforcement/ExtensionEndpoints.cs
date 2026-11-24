@@ -11,7 +11,14 @@ using Microsoft.AspNetCore.Routing;
 namespace FocusTool.Api.Enforcement;
 
 /// <summary>What the extension is told is blocked right now. Matches the extension's shape.</summary>
-public sealed record ExtensionView(string[] BlockedWebsites, string[] SafeSearchWebsites, string[] TamedWebsites);
+public sealed record ExtensionView(
+    string[] BlockedWebsites,
+    string[] SafeSearchWebsites,
+    string[] TamedWebsites,
+    ExtensionChannelLimit[] ChannelLimitedWebsites);
+
+/// <summary>A YouTube pattern blocked right now except for these channels.</summary>
+public sealed record ExtensionChannelLimit(string Pattern, string[] Channels);
 
 /// <param name="Browser">
 /// <c>edge</c> or <c>chrome</c>: which browser this extension runs in. Older builds
@@ -114,7 +121,8 @@ public static class ExtensionEndpoints
         return Results.Ok(new ExtensionView(
             [.. plan.BlockedWebsites],
             [.. plan.SafeSearchWebsites],
-            [.. plan.TamedWebsites]));
+            [.. plan.TamedWebsites],
+            [.. plan.ChannelLimitedWebsites.Select(l => new ExtensionChannelLimit(l.Pattern, [.. l.Channels]))]));
     }
 
     /// <summary>A check-in from the running extension.</summary>

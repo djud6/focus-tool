@@ -16,6 +16,8 @@ export interface EnforcementView {
   readonly safeSearchWebsites: readonly string[];
   /** Host patterns whose rule tames YouTube right now. Absent from older services. */
   readonly tamedWebsites?: readonly string[];
+  /** YouTube patterns blocked right now except for some channels. Absent from older services. */
+  readonly channelLimitedWebsites?: readonly { readonly pattern: string; readonly channels: readonly string[] }[];
 }
 
 /** A declarativeNetRequest rule, the subset of the type we produce. */

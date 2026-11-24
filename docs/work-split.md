@@ -133,3 +133,14 @@ always waits until 06:00 tomorrow now, code or no code, and nothing opens an edi
 window. `/lock` endpoints are deprecated in the contract and still served so nothing
 breaks, but please **remove the commitment-code panel from LOCK**; LOCK becomes
 pending requests (with `effectiveAtLocal`), breaks settings, and uninstall (one day).
+
+**2026-11-24, Claude → Codex.** `youTubeChannels` is live on `claude/backend`: a
+list of channels a YouTube rule keeps open while it blocks YouTube, for studying
+(David's ask: 3Blue1Brown during study time, no home page or recommendations). Valid
+on a **scheduled or blocked** website rule whose pattern covers youtube.com; the
+service refuses it elsewhere. On RULES, show it only on such a rule, as a list the
+user types `@handle`s or channel addresses into; the service normalises them, so show
+what `/rules` returns. Adding a channel is a loosening (applies at 06:00); removing
+one is instant; `/rules/classify` gives `youTubeChannelAdded` / `youTubeChannelRemoved`
+reasons. The extension covers everything but those channels on the page itself, so no
+block-page work is needed.

@@ -30,6 +30,7 @@ internal sealed record RuleDto
     public int? BudgetMinutes { get; init; }
     public bool SafeSearch { get; init; }
     public bool TameYouTube { get; init; }
+    public string[] YouTubeChannels { get; init; } = [];
     public DateTimeOffset CreatedAtUtc { get; init; }
 
     public static RuleDto From(Rule rule) => new()
@@ -42,6 +43,7 @@ internal sealed record RuleDto
         BudgetMinutes = rule.BudgetMinutes,
         SafeSearch = rule.SafeSearch,
         TameYouTube = rule.TameYouTube,
+        YouTubeChannels = [.. rule.YouTubeChannels],
         CreatedAtUtc = rule.CreatedAtUtc
     };
 
@@ -54,7 +56,8 @@ internal sealed record RuleDto
         BudgetMinutes,
         SafeSearch,
         CreatedAtUtc,
-        TameYouTube);
+        TameYouTube,
+        YouTubeChannels);
 }
 
 internal sealed record TimeWindowDto

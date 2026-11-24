@@ -41,6 +41,14 @@ public sealed record EnforcementPlan
     /// </summary>
     public ImmutableArray<string> TamedWebsites { get; init; } = [];
 
+    /// <summary>
+    /// YouTube patterns that would be blocked right now, but whose rule keeps some
+    /// channels open. Kept out of <see cref="BlockedWebsites"/>, because a browser
+    /// block cannot tell one channel from another; the extension enforces these on
+    /// the page instead, letting only the named channels through.
+    /// </summary>
+    public ImmutableArray<ChannelLimit> ChannelLimitedWebsites { get; init; } = [];
+
     public static EnforcementPlan Empty { get; } = new()
     {
         BlockedWebsites = [],
@@ -66,6 +74,7 @@ public sealed record EnforcementPlan
         var safeSearch = ImmutableArray.CreateBuilder<string>();
         var scheduledSites = ImmutableArray.CreateBuilder<string>();
         var tamedSites = ImmutableArray.CreateBuilder<string>();
+        var channelLimited = ImmutableArray.CreateBuilder<ChannelLimit>();
 
         foreach (var target in rules.Targets)
         {
@@ -74,6 +83,10 @@ public sealed record EnforcementPlan
 
             switch (target.Kind)
             {
+                case RuleKind.Website when !permittedNow && rules.YouTubeChannels(target) is { IsEmpty: false } channels:
+                    channelLimited.Add(new ChannelLimit(target.Pattern, channels));
+                    break;
+
                 case RuleKind.Website when !permittedNow:
                     blockedSites.Add(target.Pattern);
                     break;
@@ -109,7 +122,8 @@ public sealed record EnforcementPlan
             BlockedProcesses = Sorted(blockedProcesses),
             SafeSearchWebsites = Sorted(safeSearch),
             ScheduledWebsites = Sorted(scheduledSites),
-            TamedWebsites = Sorted(tamedSites)
+            TamedWebsites = Sorted(tamedSites),
+            ChannelLimitedWebsites = [.. channelLimited.OrderBy(l => l.Pattern, StringComparer.Ordinal)]
         };
     }
 
@@ -185,3 +199,6 @@ public sealed record EnforcementPlan
     private static DateTime Truncate(DateTime value) =>
         new(value.Year, value.Month, value.Day, value.Hour, value.Minute, 0, value.Kind);
 }
+
+/// <summary>A YouTube pattern blocked right now except for these channels.</summary>
+public sealed record ChannelLimit(string Pattern, ImmutableArray<string> Channels);

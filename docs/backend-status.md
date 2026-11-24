@@ -13,7 +13,7 @@ Where the backend stands after planning-brief-v3.md.
 | Local API | Done, served on loopback; contract in `contracts/` |
 | Tasks, pomodoro, calendar, Insight Log | Done. Blocked visits, breaks and service stops recorded |
 | Browser enforcement | Done for Edge and Chrome; classifier and profile probe checked read-only on the laptop |
-| Extension | Done: adult list, Reddit filter, block page redirect, YouTube taming, per-browser check-in |
+| Extension | Done: adult list, Reddit filter, block page redirect, YouTube taming, YouTube channel limits, per-browser check-in |
 | Persistence, light | Done: one service, Windows recovery, every stop that is not a shutdown recorded |
 | Install and uninstall | Done: `tools/install/`. Uninstall asks, then runs a day later |
 

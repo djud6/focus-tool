@@ -29,12 +29,14 @@ public enum ChangeReasonKind
     BudgetRemoved,
     SafeSearchDisabled,
     TameYouTubeDisabled,
+    YouTubeChannelAdded,
 
     TimeClosed,
     BudgetIntroduced,
     BudgetDecreased,
     SafeSearchEnabled,
-    TameYouTubeEnabled
+    TameYouTubeEnabled,
+    YouTubeChannelRemoved
 }
 
 /// <summary>
@@ -54,7 +56,8 @@ public sealed record ChangeReason(ChangeReasonKind Kind, TargetKey Target, strin
             or ChangeReasonKind.BudgetIncreased
             or ChangeReasonKind.BudgetRemoved
             or ChangeReasonKind.SafeSearchDisabled
-            or ChangeReasonKind.TameYouTubeDisabled => ChangeOutcome.Loosening,
+            or ChangeReasonKind.TameYouTubeDisabled
+            or ChangeReasonKind.YouTubeChannelAdded => ChangeOutcome.Loosening,
 
         _ => ChangeOutcome.Tightening
     };
@@ -109,6 +112,7 @@ public static class ChangeClassifier
             AddBudgetReasons(current, proposed, target, reasons);
             AddSafeSearchReasons(current, proposed, target, reasons);
             AddTameReasons(current, proposed, target, reasons);
+            AddChannelReasons(current, proposed, target, reasons);
         }
 
         var outcome = ChangeOutcome.Unchanged;
@@ -227,6 +231,44 @@ public static class ChangeClassifier
                 ChangeReasonKind.TameYouTubeDisabled,
                 target,
                 $"{target} would show recommendations, end screens and Shorts again, with autoplay, in its window."));
+    }
+
+    /// <remarks>
+    /// A channel only opens YouTube while the target is otherwise blocked, so it counts
+    /// only over minutes blocked both before and after. Elsewhere the time reasons
+    /// already say everything: a new rule that blocks YouTube but keeps one channel
+    /// is a tightening, and removing that rule is a loosening because of the time it
+    /// opens, not the channel.
+    /// </remarks>
+    private static void AddChannelReasons(
+        RuleSet current,
+        RuleSet proposed,
+        TargetKey target,
+        ImmutableArray<ChangeReason>.Builder reasons)
+    {
+        var before = current.YouTubeChannels(target);
+        var after = proposed.YouTubeChannels(target);
+
+        if (before.IsEmpty && after.IsEmpty) return;
+
+        var blockedInBoth = !current.PermittedMask(target).Union(proposed.PermittedMask(target)).IsFull;
+        if (!blockedInBoth) return;
+
+        foreach (var channel in after.Except(before, StringComparer.Ordinal))
+        {
+            reasons.Add(new ChangeReason(
+                ChangeReasonKind.YouTubeChannelAdded,
+                target,
+                $"{target} would keep {channel} open while YouTube is blocked."));
+        }
+
+        foreach (var channel in before.Except(after, StringComparer.Ordinal))
+        {
+            reasons.Add(new ChangeReason(
+                ChangeReasonKind.YouTubeChannelRemoved,
+                target,
+                $"{target} would block {channel} along with the rest of YouTube."));
+        }
     }
 
     private static void AddBudgetReasons(

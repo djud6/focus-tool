@@ -91,6 +91,24 @@ public sealed class RuleSet : IReadOnlyCollection<Rule>
     /// <summary>Whether YouTube is tamed for a target. Any rule asking wins, as with safe search.</summary>
     public bool TameYouTubeEnabled(TargetKey target) => ForTarget(target).Any(r => r.TameYouTube);
 
+    /// <summary>
+    /// The YouTube channels kept open while a target is blocked. Only channels every
+    /// rule on the target names, so that, like time, a second rule can only narrow.
+    /// </summary>
+    public ImmutableArray<string> YouTubeChannels(TargetKey target)
+    {
+        var rules = ForTarget(target);
+        if (rules.IsEmpty) return [];
+
+        IEnumerable<string> channels = rules[0].YouTubeChannels;
+        for (var i = 1; i < rules.Length; i++)
+        {
+            channels = channels.Intersect(rules[i].YouTubeChannels, StringComparer.Ordinal);
+        }
+
+        return [.. channels];
+    }
+
     /// <summary>The strictest tier applying to a target, or null when the target is unrestricted.</summary>
     public RuleTier? StrictestTier(TargetKey target)
     {

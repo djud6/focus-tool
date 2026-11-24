@@ -45,7 +45,8 @@ public sealed record Rule
         int? budgetMinutes = null,
         bool safeSearch = false,
         DateTimeOffset? createdAtUtc = null,
-        bool tameYouTube = false)
+        bool tameYouTube = false,
+        IEnumerable<string>? youTubeChannels = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(pattern);
@@ -111,6 +112,31 @@ public sealed record Rule
                 nameof(tameYouTube));
         }
 
+        var channels = ImmutableArray<string>.Empty;
+        if (youTubeChannels is not null)
+        {
+            var normalized = new List<string>();
+            foreach (var channel in youTubeChannels)
+            {
+                normalized.Add(YouTubeChannel.Normalize(channel) ?? throw new ArgumentException(
+                    $"'{channel}' is not a YouTube channel. Use its @handle, or its address on YouTube.",
+                    nameof(youTubeChannels)));
+            }
+
+            // Sorted and deduplicated, so the same list always fingerprints the same.
+            channels = [.. normalized.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        }
+
+        // Channels keep YouTube open while the rule blocks it, so they need a website
+        // rule that blocks YouTube at least some of the time.
+        if (!channels.IsEmpty
+            && (kind != RuleKind.Website || tier == RuleTier.Permanent || !YouTubeChannel.CoversYouTube(pattern)))
+        {
+            throw new ArgumentException(
+                "YouTube channels can only be kept open by a Scheduled or Blocked website rule for YouTube.",
+                nameof(youTubeChannels));
+        }
+
         Id = id;
         Kind = kind;
         // Normalised so that target identity is case-insensitive. Domains and
@@ -123,6 +149,7 @@ public sealed record Rule
         BudgetMinutes = budgetMinutes;
         SafeSearch = safeSearch;
         TameYouTube = tameYouTube;
+        YouTubeChannels = channels;
         CreatedAtUtc = createdAtUtc ?? DateTimeOffset.UnixEpoch;
     }
 
@@ -166,6 +193,18 @@ public sealed record Rule
     /// YouTube as such. Off by default, because a window is time chosen not to work.
     /// </remarks>
     public bool TameYouTube { get; }
+
+    /// <summary>
+    /// YouTube channels kept open while this rule blocks YouTube, normalised by
+    /// <see cref="YouTubeChannel.Normalize"/>. Empty means YouTube is simply blocked.
+    /// </summary>
+    /// <remarks>
+    /// For study time: a lecture channel stays reachable, and everything that hands
+    /// over the next video, the home page, search, recommendations and other
+    /// channels, does not. Inside the rule's window it has no effect, because YouTube
+    /// is open then anyway.
+    /// </remarks>
+    public ImmutableArray<string> YouTubeChannels { get; }
 
     public DateTimeOffset CreatedAtUtc { get; }
 

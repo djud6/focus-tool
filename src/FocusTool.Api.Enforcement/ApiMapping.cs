@@ -16,7 +16,8 @@ public static class ApiMapping
         rule.SafeSearch,
         rule.BudgetMinutes,
         rule.CreatedAtUtc,
-        rule.TameYouTube);
+        rule.TameYouTube,
+        [.. rule.YouTubeChannels]);
 
     public static ApiTimeWindow ToApi(TimeWindow window) => new(
         Lower(window.Day.ToString()),
@@ -78,7 +79,8 @@ public static class ApiMapping
             rule.BudgetMinutes,
             rule.SafeSearch,
             rule.CreatedAtUtc,
-            rule.TameYouTube);
+            rule.TameYouTube,
+            rule.YouTubeChannels);
     }
 
     public static TimeWindow ToDomain(ApiTimeWindow window)

@@ -49,6 +49,12 @@ public static class RuleSetFingerprint
             // Only when on, so every fingerprint taken before taming existed is unchanged.
             if (rule.TameYouTube) canonical.Append("tame").Append('');
 
+            // Likewise only when there are any. Already sorted by the rule.
+            if (!rule.YouTubeChannels.IsEmpty)
+            {
+                canonical.Append("channels:").AppendJoin(',', rule.YouTubeChannels).Append('');
+            }
+
             var windows = rule.Windows
                 .OrderBy(w => w.Day)
                 .ThenBy(w => w.Start)

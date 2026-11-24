@@ -140,6 +140,27 @@ public class EnforcementPlanTests
     }
 
     [Fact]
+    public void ChannelsKeepYouTubeOffTheBlockListOnlyWhileItIsBlocked()
+    {
+        static RuleSet Limited(int start, int end) => new([
+            new Rule("yt", RuleKind.Website, "youtube.com", RuleTier.Scheduled,
+                [new TimeWindow(DayOfWeek.Wednesday, new TimeOnly(start, 0), new TimeOnly(end, 0))],
+                youTubeChannels: ["@3blue1brown"])]);
+
+        // Outside the window: limited to the channel, and not blocked outright.
+        var blocked = EnforcementPlan.For(Limited(18, 22), WedNoon);
+        Assert.Empty(blocked.BlockedWebsites);
+        var limit = Assert.Single(blocked.ChannelLimitedWebsites);
+        Assert.Equal("youtube.com", limit.Pattern);
+        Assert.Equal(["@3blue1brown"], limit.Channels.ToArray());
+
+        // Inside it: YouTube is open, so there is nothing to limit.
+        var open = EnforcementPlan.For(Limited(10, 14), WedNoon);
+        Assert.Empty(open.ChannelLimitedWebsites);
+        Assert.Equal(["youtube.com"], open.ScheduledWebsites.ToArray());
+    }
+
+    [Fact]
     public void NextOpeningIsTheStartOfTheNextWindow()
     {
         var rules = new RuleSet([Scheduled("reddit.com", 18, 22)]);

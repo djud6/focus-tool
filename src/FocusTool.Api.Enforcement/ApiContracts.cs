@@ -21,7 +21,8 @@ public sealed record ApiRule(
     bool SafeSearch,
     int? BudgetMinutes,
     DateTimeOffset CreatedAtUtc,
-    bool TameYouTube = false);
+    bool TameYouTube = false,
+    string[]? YouTubeChannels = null);
 
 public sealed record ApiRuleSetSnapshot(ApiRule[] Rules, string Version, DateTimeOffset? SavedAtUtc);
 
