@@ -1,0 +1,16 @@
+[
+{"id":"d01","ref":"2026-11-30","tags":["plain","relative_date"],
+ "text":"need to fix the leaking tap. renew my library card. finish the cover letter by wednesday",
+ "tasks":[{"title":"Fix leaking tap","deadline":null,"evidence":["fix the leaking tap"]},
+          {"title":"Renew library card","deadline":null,"evidence":["renew my library card"]},
+          {"title":"Finish cover letter","deadline":"2026-12-02","evidence":["finish the cover letter by wednesday"]}]},
+{"id":"d02","ref":"2026-12-03","tags":["dropped","deadline_change","revisit"],
+ "text":"maybe start running in the mornings. book the hair appointment for saturday. ugh running isnt realistic right now, no. actually the salon is full saturday so book it for tuesday",
+ "tasks":[{"title":"Book hair appointment","deadline":"2026-12-08","evidence":["book the hair appointment for saturday","so book it for tuesday"]}],
+ "dropped":["maybe start running in the mornings","running isnt realistic right now, no"]},
+{"id":"d03","ref":"2026-11-30","tags":["non_task","multi"],
+ "text":"so tired of being tired. pick up the kids jackets from lost and found and email the coach about practice",
+ "tasks":[{"title":"Pick up jackets from lost and found","deadline":null,"evidence":["pick up the kids jackets from lost and found"]},
+          {"title":"Email the coach about practice","deadline":null,"evidence":["email the coach about practice"]}],
+ "non_tasks":["so tired of being tired"]}
+]

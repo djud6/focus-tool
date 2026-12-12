@@ -1,0 +1,1747 @@
+{
+ "meta": {
+  "name": "stock-q4",
+  "model": "vendor/models/Qwen3.5-0.8B-Q4_K_M.gguf",
+  "model_sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+  "model_bytes": 532517120,
+  "llama_version": [
+   "version: 1.1.0-dev (build 12844, commit db1165480)",
+   "built with Clang 22.1.8 for Windows x86_64"
+  ],
+  "command": [
+   "C:\\Users\\David\\Documents\\vs code\\focus-tool\\ml\\brain-dump\\vendor\\llama.cpp\\llama-server.exe",
+   "-m",
+   "vendor/models/Qwen3.5-0.8B-Q4_K_M.gguf",
+   "-c",
+   "4096",
+   "-t",
+   "4",
+   "--temp",
+   "0",
+   "--seed",
+   "42",
+   "--port",
+   "8091",
+   "--jinja",
+   "--reasoning",
+   "off"
+  ],
+  "prompt_version": "v1",
+  "threads": 4,
+  "free_ram_mb_at_start": 770,
+  "load_s": 4.362,
+  "cold_first_answer_s": 16.598,
+  "peak_working_set_mb": 991.8,
+  "peak_pagefile_mb": 1887.9,
+  "run_at": "2026-11-30T14:46:17"
+ },
+ "results": [
+  {
+   "id": "t01",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Call dentist to schedule appointment\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"move my appointment\"\n    },\n    {\n      \"title\": \"Pay electric bill by Thursday\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"pay the electric bill by thursday\"\n    },\n    {\n      \"title\": \"Buy dog food tonight\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"buy dog food tonight\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Call dentist to schedule appointment",
+      "deadline": "2026-11-30",
+      "source_quote": "move my appointment"
+     },
+     {
+      "title": "Pay electric bill by Thursday",
+      "deadline": "2026-11-30",
+      "source_quote": "pay the electric bill by thursday"
+     },
+     {
+      "title": "Buy dog food tonight",
+      "deadline": "2026-11-30",
+      "source_quote": "buy dog food tonight"
+     }
+    ]
+   },
+   "wall_s": 12.236,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 231,
+    "prompt_ms": 2961.186,
+    "prompt_per_token_ms": 12.818987012987014,
+    "prompt_per_second": 78.00928411791762,
+    "predicted_n": 155,
+    "predicted_ms": 9234.96,
+    "predicted_per_token_ms": 59.96727272727272,
+    "predicted_per_second": 16.675762537141473
+   },
+   "usage": {
+    "completion_tokens": 155,
+    "prompt_tokens": 231,
+    "total_tokens": 386,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "id": "t02",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Prepare Priya's revenue numbers for email\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"need to finish the slides for the client meeting. ugh also my sister's birthday is coming up, should get her something. what else.\"\n    },\n    {\n      \"title\": \"Prepare laundry list\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"need to finish the slides for the client meeting. ugh also my sister's birthday is coming up, should get her something. what else.\"\n    },\n    {\n      \"title\": \"Plan birthday gift for sister\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"need to finish the slides for the client meeting. ugh also my sister's birthday is coming up, should get her something. what else.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Prepare Priya's revenue numbers for email",
+      "deadline": "2026-11-30",
+      "source_quote": "need to finish the slides for the client meeting. ugh also my sister's birthday is coming up, should get her something. what else."
+     },
+     {
+      "title": "Prepare laundry list",
+      "deadline": "2026-11-30",
+      "source_quote": "need to finish the slides for the client meeting. ugh also my sister's birthday is coming up, should get her something. what else."
+     },
+     {
+      "title": "Plan birthday gift for sister",
+      "deadline": "2026-11-30",
+      "source_quote": "need to finish the slides for the client meeting. ugh also my sister's birthday is coming up, should get her something. what else."
+     }
+    ]
+   },
+   "wall_s": 12.057,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 61,
+    "prompt_ms": 756.589,
+    "prompt_per_token_ms": 12.403098360655738,
+    "prompt_per_second": 80.62501569544362,
+    "predicted_n": 227,
+    "predicted_ms": 11232.498,
+    "predicted_per_token_ms": 49.7013185840708,
+    "predicted_per_second": 20.12019053998496
+   },
+   "usage": {
+    "completion_tokens": 227,
+    "prompt_tokens": 240,
+    "total_tokens": 467,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t03",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Clean bathroom before Wednesday inspection\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"the landlord inspection is wednesday so i have to clean the bathroom before then.\"\n    },\n    {\n      \"title\": \"Return library books\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"also return the library books\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Clean bathroom before Wednesday inspection",
+      "deadline": "2026-11-30",
+      "source_quote": "the landlord inspection is wednesday so i have to clean the bathroom before then."
+     },
+     {
+      "title": "Return library books",
+      "deadline": "2026-11-30",
+      "source_quote": "also return the library books"
+     }
+    ]
+   },
+   "wall_s": 6.442,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 50,
+    "prompt_ms": 748.971,
+    "prompt_per_token_ms": 14.97942,
+    "prompt_per_second": 66.75825899801194,
+    "predicted_n": 117,
+    "predicted_ms": 5662.876,
+    "predicted_per_token_ms": 48.81789655172414,
+    "predicted_per_second": 20.48429102102889
+   },
+   "usage": {
+    "completion_tokens": 117,
+    "prompt_tokens": 229,
+    "total_tokens": 346,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t04",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Start learning Spanish again\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"thinking i should start learning spanish again.\"\n    },\n    {\n      \"title\": \"Book car service\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the car service\"\n    },\n    {\n      \"title\": \"Reply to Marcus about Saturday\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"reply to marcus about saturday too\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Start learning Spanish again",
+      "deadline": "2026-11-30",
+      "source_quote": "thinking i should start learning spanish again."
+     },
+     {
+      "title": "Book car service",
+      "deadline": "2026-11-30",
+      "source_quote": "book the car service"
+     },
+     {
+      "title": "Reply to Marcus about Saturday",
+      "deadline": "2026-11-30",
+      "source_quote": "reply to marcus about saturday too"
+     }
+    ]
+   },
+   "wall_s": 9.197,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 53,
+    "prompt_ms": 862.868,
+    "prompt_per_token_ms": 16.280528301886793,
+    "prompt_per_second": 61.42306818655924,
+    "predicted_n": 159,
+    "predicted_ms": 8323.392,
+    "predicted_per_token_ms": 52.679696202531645,
+    "predicted_per_second": 18.982645536819604
+   },
+   "usage": {
+    "completion_tokens": 159,
+    "prompt_tokens": 232,
+    "total_tokens": 391,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t05",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Pick up prescription from CVS\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"pick up prescription from cvs\"\n    },\n    {\n      \"title\": \"Prepare for tax form due December 15\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"main thing is the tax form for work, due december 15\"\n    },\n    {\n      \"title\": \"Address feelings of being overwhelmed\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"feeling really overwhelmed today honestly\"\n    },\n    {\n      \"title\": \"Address feeling of being tired all the time\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"wish i wasnt so tired all the time\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Pick up prescription from CVS",
+      "deadline": "2026-11-30",
+      "source_quote": "pick up prescription from cvs"
+     },
+     {
+      "title": "Prepare for tax form due December 15",
+      "deadline": "2026-11-30",
+      "source_quote": "main thing is the tax form for work, due december 15"
+     },
+     {
+      "title": "Address feelings of being overwhelmed",
+      "deadline": "2026-11-30",
+      "source_quote": "feeling really overwhelmed today honestly"
+     },
+     {
+      "title": "Address feeling of being tired all the time",
+      "deadline": "2026-11-30",
+      "source_quote": "wish i wasnt so tired all the time"
+     }
+    ]
+   },
+   "wall_s": 11.9,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 57,
+    "prompt_ms": 789.083,
+    "prompt_per_token_ms": 13.84356140350877,
+    "prompt_per_second": 72.23574706336342,
+    "predicted_n": 227,
+    "predicted_ms": 11083.975,
+    "predicted_per_token_ms": 49.044137168141596,
+    "predicted_per_second": 20.389796981678504
+   },
+   "usage": {
+    "completion_tokens": 227,
+    "prompt_tokens": 236,
+    "total_tokens": 463,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t06",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Call Mom\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"tomorrow call mom\"\n    },\n    {\n      \"title\": \"Send Invoice to Dan\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"send the invoice to dan\"\n    },\n    {\n      \"title\": \"Groceries: Eggs, Milk, The Good Bread\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"groceries: eggs, milk, the good bread\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Call Mom",
+      "deadline": "2026-11-30",
+      "source_quote": "tomorrow call mom"
+     },
+     {
+      "title": "Send Invoice to Dan",
+      "deadline": "2026-11-30",
+      "source_quote": "send the invoice to dan"
+     },
+     {
+      "title": "Groceries: Eggs, Milk, The Good Bread",
+      "deadline": "2026-11-30",
+      "source_quote": "groceries: eggs, milk, the good bread"
+     }
+    ]
+   },
+   "wall_s": 8.511,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 32,
+    "prompt_ms": 588.238,
+    "prompt_per_token_ms": 18.3824375,
+    "prompt_per_second": 54.39974976115109,
+    "predicted_n": 163,
+    "predicted_ms": 7898.284,
+    "predicted_per_token_ms": 48.754839506172836,
+    "predicted_per_second": 20.510784367844966
+   },
+   "usage": {
+    "completion_tokens": 163,
+    "prompt_tokens": 211,
+    "total_tokens": 374,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t07",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Book flights for Christmas before prices go up\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"the q4 report draft is due thursday\"\n    },\n    {\n      \"title\": \"Respond to hr about benefits enrollment\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"respond to hr about the benefits enrollment\"\n    },\n    {\n      \"title\": \"Prepare report for boss\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"the report, boss just said she needs it wednesday instead\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Book flights for Christmas before prices go up",
+      "deadline": "2026-11-30",
+      "source_quote": "the q4 report draft is due thursday"
+     },
+     {
+      "title": "Respond to hr about benefits enrollment",
+      "deadline": "2026-11-30",
+      "source_quote": "respond to hr about the benefits enrollment"
+     },
+     {
+      "title": "Prepare report for boss",
+      "deadline": "2026-11-30",
+      "source_quote": "the report, boss just said she needs it wednesday instead"
+     }
+    ]
+   },
+   "wall_s": 10.796,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 62,
+    "prompt_ms": 724.181,
+    "prompt_per_token_ms": 11.68033870967742,
+    "prompt_per_second": 85.61395562711532,
+    "predicted_n": 174,
+    "predicted_ms": 10045.024,
+    "predicted_per_token_ms": 58.0637225433526,
+    "predicted_per_second": 17.222457606870826
+   },
+   "usage": {
+    "completion_tokens": 174,
+    "prompt_tokens": 241,
+    "total_tokens": 415,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t08",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Submit timesheet\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"friday: submit timesheet.\"\n    },\n    {\n      \"title\": \"Take car for oil change\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"saturday morning take the car for the oil change.\"\n    },\n    {\n      \"title\": \"Finish reading book club book\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"sunday finish reading the book club book before it meets\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Submit timesheet",
+      "deadline": "2026-12-03",
+      "source_quote": "friday: submit timesheet."
+     },
+     {
+      "title": "Take car for oil change",
+      "deadline": "2026-12-03",
+      "source_quote": "saturday morning take the car for the oil change."
+     },
+     {
+      "title": "Finish reading book club book",
+      "deadline": "2026-12-03",
+      "source_quote": "sunday finish reading the book club book before it meets"
+     }
+    ]
+   },
+   "wall_s": 11.566,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 219,
+    "prompt_ms": 2620.564,
+    "prompt_per_token_ms": 11.966045662100456,
+    "prompt_per_second": 83.5697964255023,
+    "predicted_n": 167,
+    "predicted_ms": 8845.119,
+    "predicted_per_token_ms": 53.283849397590366,
+    "predicted_per_second": 18.767412852218268
+   },
+   "usage": {
+    "completion_tokens": 167,
+    "prompt_tokens": 219,
+    "total_tokens": 386,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "id": "t09",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Create shopping list\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"start a podcast?? redo the garden. need to renew passport, expires in march. ok the podcast is a dumb idea nvm. garden is not happening this year but passport cant wait, ill do the form this week\"\n    },\n    {\n      \"title\": \"Create shopping list\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"start a podcast?? redo the garden. need to renew passport, expires in march. ok the podcast is a dumb idea nvm. garden is not happening this year but passport cant wait, ill do the form this week\"\n    },\n    {\n      \"title\": \"Create shopping list\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"start a podcast?? redo the garden. need to renew passport, expires in march. ok the podcast is a dumb idea nvm. garden is not happening this year but passport cant wait, ill do the form this week\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Create shopping list",
+      "deadline": "2026-11-30",
+      "source_quote": "start a podcast?? redo the garden. need to renew passport, expires in march. ok the podcast is a dumb idea nvm. garden is not happening this year but passport cant wait, ill do the form this week"
+     },
+     {
+      "title": "Create shopping list",
+      "deadline": "2026-11-30",
+      "source_quote": "start a podcast?? redo the garden. need to renew passport, expires in march. ok the podcast is a dumb idea nvm. garden is not happening this year but passport cant wait, ill do the form this week"
+     },
+     {
+      "title": "Create shopping list",
+      "deadline": "2026-11-30",
+      "source_quote": "start a podcast?? redo the garden. need to renew passport, expires in march. ok the podcast is a dumb idea nvm. garden is not happening this year but passport cant wait, ill do the form this week"
+     }
+    ]
+   },
+   "wall_s": 14.917,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 58,
+    "prompt_ms": 880.39,
+    "prompt_per_token_ms": 15.179137931034482,
+    "prompt_per_second": 65.87989413782527,
+    "predicted_n": 268,
+    "predicted_ms": 13896.472,
+    "predicted_per_token_ms": 52.04671161048689,
+    "predicted_per_second": 19.213509731102974
+   },
+   "usage": {
+    "completion_tokens": 268,
+    "prompt_tokens": 237,
+    "total_tokens": 505,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t10",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Pay rent\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"pay rent. text jess back.\"\n    },\n    {\n      \"title\": \"Schedule the vet for luna's shots\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"schedule the vet for luna's shots.\"\n    },\n    {\n      \"title\": \"Cancel the gym membership by the 9th\",\n      \"deadline\": \"2026-11-09\",\n      \"source_quote\": \"cancel the gym membership by the 9th, it renews on the 10th\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Pay rent",
+      "deadline": "2026-11-30",
+      "source_quote": "pay rent. text jess back."
+     },
+     {
+      "title": "Schedule the vet for luna's shots",
+      "deadline": "2026-11-30",
+      "source_quote": "schedule the vet for luna's shots."
+     },
+     {
+      "title": "Cancel the gym membership by the 9th",
+      "deadline": "2026-11-09",
+      "source_quote": "cancel the gym membership by the 9th, it renews on the 10th"
+     }
+    ]
+   },
+   "wall_s": 10.469,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 47,
+    "prompt_ms": 707.411,
+    "prompt_per_token_ms": 15.051297872340424,
+    "prompt_per_second": 66.43945316089233,
+    "predicted_n": 178,
+    "predicted_ms": 9731.859,
+    "predicted_per_token_ms": 54.98225423728814,
+    "predicted_per_second": 18.18768644305266
+   },
+   "usage": {
+    "completion_tokens": 178,
+    "prompt_tokens": 226,
+    "total_tokens": 404,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t11",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Study for Stats Exam on Friday\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"i keep thinking about how i never finish anything.\"\n    },\n    {\n      \"title\": \"Make Flashcards for Stats Exam\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"and also make flashcards for it.\"\n    },\n    {\n      \"title\": \"Talk to Tom\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"and also make flashcards for it. i should be a better friend to tom\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Study for Stats Exam on Friday",
+      "deadline": "2026-11-30",
+      "source_quote": "i keep thinking about how i never finish anything."
+     },
+     {
+      "title": "Make Flashcards for Stats Exam",
+      "deadline": "2026-11-30",
+      "source_quote": "and also make flashcards for it."
+     },
+     {
+      "title": "Talk to Tom",
+      "deadline": "2026-11-30",
+      "source_quote": "and also make flashcards for it. i should be a better friend to tom"
+     }
+    ]
+   },
+   "wall_s": 901.397,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 47,
+    "prompt_ms": 621.642,
+    "prompt_per_token_ms": 13.226425531914895,
+    "prompt_per_second": 75.60621708314432,
+    "predicted_n": 174,
+    "predicted_ms": 900595.678,
+    "predicted_per_token_ms": 5205.75536416185,
+    "predicted_per_second": 0.1920950813179452
+   },
+   "usage": {
+    "completion_tokens": 174,
+    "prompt_tokens": 226,
+    "total_tokens": 400,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t12",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Plan DJ playlist\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"playlist is fine.\"\n    },\n    {\n      \"title\": \"Arrange cake for Saturday\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"order the cake for dads party on saturday.\"\n    },\n    {\n      \"title\": \"Arrange cake for Sunday\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"party got moved to sunday so cake needs to be ready sunday.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Plan DJ playlist",
+      "deadline": "2026-11-30",
+      "source_quote": "playlist is fine."
+     },
+     {
+      "title": "Arrange cake for Saturday",
+      "deadline": "2026-11-30",
+      "source_quote": "order the cake for dads party on saturday."
+     },
+     {
+      "title": "Arrange cake for Sunday",
+      "deadline": "2026-11-30",
+      "source_quote": "party got moved to sunday so cake needs to be ready sunday."
+     }
+    ]
+   },
+   "wall_s": 27.292,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 51,
+    "prompt_ms": 2358.186,
+    "prompt_per_token_ms": 46.23894117647059,
+    "prompt_per_second": 21.6267927975147,
+    "predicted_n": 162,
+    "predicted_ms": 24653.747,
+    "predicted_per_token_ms": 153.12886335403726,
+    "predicted_per_second": 6.530447481269277
+   },
+   "usage": {
+    "completion_tokens": 162,
+    "prompt_tokens": 230,
+    "total_tokens": 392,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t13",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Answer 3 school emails\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"Answer the 3 emails from school.\"\n    },\n    {\n      \"title\": \"Get gas\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"get gas\"\n    },\n    {\n      \"title\": \"Drop off Amazon return\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"drop off amazon return\"\n    },\n    {\n      \"title\": \"Schedule dentist appointment\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"wednesday dentist at 2\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Answer 3 school emails",
+      "deadline": "2026-11-30",
+      "source_quote": "Answer the 3 emails from school."
+     },
+     {
+      "title": "Get gas",
+      "deadline": "2026-11-30",
+      "source_quote": "get gas"
+     },
+     {
+      "title": "Drop off Amazon return",
+      "deadline": "2026-11-30",
+      "source_quote": "drop off amazon return"
+     },
+     {
+      "title": "Schedule dentist appointment",
+      "deadline": "2026-11-30",
+      "source_quote": "wednesday dentist at 2"
+     }
+    ]
+   },
+   "wall_s": 17.603,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 39,
+    "prompt_ms": 1663.821,
+    "prompt_per_token_ms": 42.662076923076924,
+    "prompt_per_second": 23.44002149269663,
+    "predicted_n": 198,
+    "predicted_ms": 15827.054,
+    "predicted_per_token_ms": 80.34037563451777,
+    "predicted_per_second": 12.447041628846405
+   },
+   "usage": {
+    "completion_tokens": 198,
+    "prompt_tokens": 218,
+    "total_tokens": 416,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t14",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Call insurance company about the claim\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"call the insurance company about the claim.\"\n    },\n    {\n      \"title\": \"Clean out the fridge\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"clean out the fridge.\"\n    },\n    {\n      \"title\": \"Water the plants\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"water the plants.\"\n    },\n    {\n      \"title\": \"Find the blue folder with the claim number\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"the claim number is in the blue folder.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Call insurance company about the claim",
+      "deadline": "2026-11-30",
+      "source_quote": "call the insurance company about the claim."
+     },
+     {
+      "title": "Clean out the fridge",
+      "deadline": "2026-11-30",
+      "source_quote": "clean out the fridge."
+     },
+     {
+      "title": "Water the plants",
+      "deadline": "2026-11-30",
+      "source_quote": "water the plants."
+     },
+     {
+      "title": "Find the blue folder with the claim number",
+      "deadline": "2026-11-30",
+      "source_quote": "the claim number is in the blue folder."
+     }
+    ]
+   },
+   "wall_s": 13.105,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 44,
+    "prompt_ms": 753.485,
+    "prompt_per_token_ms": 17.12465909090909,
+    "prompt_per_second": 58.39532306548902,
+    "predicted_n": 209,
+    "predicted_ms": 12287.586,
+    "predicted_per_token_ms": 59.07493269230769,
+    "predicted_per_second": 16.927653649789306
+   },
+   "usage": {
+    "completion_tokens": 209,
+    "prompt_tokens": 223,
+    "total_tokens": 432,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t15",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Draft letter of recommendation from Dr. Okafor\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"grant application due the 18th. need a letter of rec from dr okafor, ask her today.\"\n    },\n    {\n      \"title\": \"Confirm deadline extension to January 8th\",\n      \"deadline\": \"2026-01-08\",\n      \"source_quote\": \"wait the deadline got extended to january 8, ok breathing room.\"\n    },\n    {\n      \"title\": \"Send letter of recommendation to Dr. Okafor\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"ask her today.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Draft letter of recommendation from Dr. Okafor",
+      "deadline": "2026-12-03",
+      "source_quote": "grant application due the 18th. need a letter of rec from dr okafor, ask her today."
+     },
+     {
+      "title": "Confirm deadline extension to January 8th",
+      "deadline": "2026-01-08",
+      "source_quote": "wait the deadline got extended to january 8, ok breathing room."
+     },
+     {
+      "title": "Send letter of recommendation to Dr. Okafor",
+      "deadline": "2026-12-03",
+      "source_quote": "ask her today."
+     }
+    ]
+   },
+   "wall_s": 14.467,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 57,
+    "prompt_ms": 1840.997,
+    "prompt_per_token_ms": 32.29819298245614,
+    "prompt_per_second": 30.961484456520026,
+    "predicted_n": 195,
+    "predicted_ms": 12096.758,
+    "predicted_per_token_ms": 62.35442268041237,
+    "predicted_per_second": 16.037354802005627
+   },
+   "usage": {
+    "completion_tokens": 195,
+    "prompt_tokens": 236,
+    "total_tokens": 431,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t16",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Repaint the bedroom\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"repaint the bedroom?\"\n    },\n    {\n      \"title\": \"Buy a new winter coat\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"buy a new winter coat.\"\n    },\n    {\n      \"title\": \"Fix the squeaky door\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"fix the squeaky door.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Repaint the bedroom",
+      "deadline": "2026-11-30",
+      "source_quote": "repaint the bedroom?"
+     },
+     {
+      "title": "Buy a new winter coat",
+      "deadline": "2026-11-30",
+      "source_quote": "buy a new winter coat."
+     },
+     {
+      "title": "Fix the squeaky door",
+      "deadline": "2026-11-30",
+      "source_quote": "fix the squeaky door."
+     }
+    ]
+   },
+   "wall_s": 9.521,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 44,
+    "prompt_ms": 945.87,
+    "prompt_per_token_ms": 21.497045454545454,
+    "prompt_per_second": 46.51802044678445,
+    "predicted_n": 156,
+    "predicted_ms": 8283.534,
+    "predicted_per_token_ms": 53.442154838709676,
+    "predicted_per_second": 18.71182034141467
+   },
+   "usage": {
+    "completion_tokens": 156,
+    "prompt_tokens": 223,
+    "total_tokens": 379,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t17",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Drop kids at school early\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"tomorrow drop kids at school early\"\n    },\n    {\n      \"title\": \"Parent-teacher thing at 4\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"then the parent teacher thing at 4\"\n    },\n    {\n      \"title\": \"Pick up dry cleaning on the way home\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"and pick up the dry cleaning on the way home\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Drop kids at school early",
+      "deadline": "2026-11-30",
+      "source_quote": "tomorrow drop kids at school early"
+     },
+     {
+      "title": "Parent-teacher thing at 4",
+      "deadline": "2026-11-30",
+      "source_quote": "then the parent teacher thing at 4"
+     },
+     {
+      "title": "Pick up dry cleaning on the way home",
+      "deadline": "2026-11-30",
+      "source_quote": "and pick up the dry cleaning on the way home"
+     }
+    ]
+   },
+   "wall_s": 10.271,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 39,
+    "prompt_ms": 696.601,
+    "prompt_per_token_ms": 17.861564102564103,
+    "prompt_per_second": 55.98613840634739,
+    "predicted_n": 173,
+    "predicted_ms": 9326.747,
+    "predicted_per_token_ms": 54.22527325581395,
+    "predicted_per_second": 18.441585260112664
+   },
+   "usage": {
+    "completion_tokens": 173,
+    "prompt_tokens": 218,
+    "total_tokens": 391,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t18",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Send contract to legal by end of day\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"send the contract to legal by end of day\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Send contract to legal by end of day",
+      "deadline": "2026-11-30",
+      "source_quote": "send the contract to legal by end of day"
+     }
+    ]
+   },
+   "wall_s": 4.744,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 44,
+    "prompt_ms": 680.931,
+    "prompt_per_token_ms": 15.475704545454546,
+    "prompt_per_second": 64.61741351179488,
+    "predicted_n": 69,
+    "predicted_ms": 4027.174,
+    "predicted_per_token_ms": 59.22314705882353,
+    "predicted_per_second": 16.88528978385339
+   },
+   "usage": {
+    "completion_tokens": 69,
+    "prompt_tokens": 223,
+    "total_tokens": 292,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t19",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Book the van\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"for the move\"\n    },\n    {\n      \"title\": \"Get boxes\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"for the move\"\n    },\n    {\n      \"title\": \"Change address with the bank\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"for the move\"\n    },\n    {\n      \"title\": \"Dentist cleaning overdue\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"for the move\"\n    },\n    {\n      \"title\": \"Tell the post office to forward mail\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"for the move\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Book the van",
+      "deadline": "2026-11-30",
+      "source_quote": "for the move"
+     },
+     {
+      "title": "Get boxes",
+      "deadline": "2026-11-30",
+      "source_quote": "for the move"
+     },
+     {
+      "title": "Change address with the bank",
+      "deadline": "2026-11-30",
+      "source_quote": "for the move"
+     },
+     {
+      "title": "Dentist cleaning overdue",
+      "deadline": "2026-11-30",
+      "source_quote": "for the move"
+     },
+     {
+      "title": "Tell the post office to forward mail",
+      "deadline": "2026-11-30",
+      "source_quote": "for the move"
+     }
+    ]
+   },
+   "wall_s": 14.345,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 45,
+    "prompt_ms": 601.132,
+    "prompt_per_token_ms": 13.358488888888887,
+    "prompt_per_second": 74.858766460611,
+    "predicted_n": 240,
+    "predicted_ms": 13707.312,
+    "predicted_per_token_ms": 57.352769874476984,
+    "predicted_per_second": 17.43594951366103
+   },
+   "usage": {
+    "completion_tokens": 240,
+    "prompt_tokens": 224,
+    "total_tokens": 464,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t20",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Clear sink cabinet\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"the plumber is coming saturday so i need to clear under the sink before.\"\n    },\n    {\n      \"title\": \"Buy birthday card for nana\",\n      \"deadline\": \"2026-12-12\",\n      \"source_quote\": \"her birthday is the 12th\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Clear sink cabinet",
+      "deadline": "2026-12-03",
+      "source_quote": "the plumber is coming saturday so i need to clear under the sink before."
+     },
+     {
+      "title": "Buy birthday card for nana",
+      "deadline": "2026-12-12",
+      "source_quote": "her birthday is the 12th"
+     }
+    ]
+   },
+   "wall_s": 10.116,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 65,
+    "prompt_ms": 1110.911,
+    "prompt_per_token_ms": 17.090938461538464,
+    "prompt_per_second": 58.51053774784838,
+    "predicted_n": 121,
+    "predicted_ms": 8818.953,
+    "predicted_per_token_ms": 73.491275,
+    "predicted_per_second": 13.607057436409969
+   },
+   "usage": {
+    "completion_tokens": 121,
+    "prompt_tokens": 244,
+    "total_tokens": 365,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t21",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Update resume\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"update resume\"\n    },\n    {\n      \"title\": \"Apply to two jobs bookmarked\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"apply to the two jobs i bookmarked\"\n    },\n    {\n      \"title\": \"Follow up with sarah from the networking event\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"follow up with sarah from the networking event\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Update resume",
+      "deadline": "2026-11-30",
+      "source_quote": "update resume"
+     },
+     {
+      "title": "Apply to two jobs bookmarked",
+      "deadline": "2026-11-30",
+      "source_quote": "apply to the two jobs i bookmarked"
+     },
+     {
+      "title": "Follow up with sarah from the networking event",
+      "deadline": "2026-11-30",
+      "source_quote": "follow up with sarah from the networking event"
+     }
+    ]
+   },
+   "wall_s": 10.162,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 33,
+    "prompt_ms": 1008.586,
+    "prompt_per_token_ms": 30.56321212121212,
+    "prompt_per_second": 32.7190740303752,
+    "predicted_n": 164,
+    "predicted_ms": 8955.531,
+    "predicted_per_token_ms": 54.941907975460126,
+    "predicted_per_second": 18.201042461915435
+   },
+   "usage": {
+    "completion_tokens": 164,
+    "prompt_tokens": 212,
+    "total_tokens": 376,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t22",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Write essay intro\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"need to finish the essay for english\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Write essay intro",
+      "deadline": "2026-11-30",
+      "source_quote": "need to finish the essay for english"
+     }
+    ]
+   },
+   "wall_s": 3.915,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 53,
+    "prompt_ms": 715.503,
+    "prompt_per_token_ms": 13.500056603773587,
+    "prompt_per_second": 74.07376349225649,
+    "predicted_n": 62,
+    "predicted_ms": 3163.201,
+    "predicted_per_token_ms": 51.855754098360656,
+    "predicted_per_second": 19.284262998146495
+   },
+   "usage": {
+    "completion_tokens": 62,
+    "prompt_tokens": 232,
+    "total_tokens": 294,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t23",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Send RSVP for the wedding\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"by the 4th\"\n    },\n    {\n      \"title\": \"Renew car registration\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"by the 7th\"\n    },\n    {\n      \"title\": \"Clean the garage\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"sometime\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Send RSVP for the wedding",
+      "deadline": "2026-11-30",
+      "source_quote": "by the 4th"
+     },
+     {
+      "title": "Renew car registration",
+      "deadline": "2026-11-30",
+      "source_quote": "by the 7th"
+     },
+     {
+      "title": "Clean the garage",
+      "deadline": "2026-11-30",
+      "source_quote": "sometime"
+     }
+    ]
+   },
+   "wall_s": 8.115,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 40,
+    "prompt_ms": 623.121,
+    "prompt_per_token_ms": 15.578025,
+    "prompt_per_second": 64.19298980454839,
+    "predicted_n": 151,
+    "predicted_ms": 7457.311,
+    "predicted_per_token_ms": 49.71540666666667,
+    "predicted_per_second": 20.114488989395777
+   },
+   "usage": {
+    "completion_tokens": 151,
+    "prompt_tokens": 219,
+    "total_tokens": 370,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t24",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Finish website mockup\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"big week. finish the website mockup for the client by friday.\"\n    },\n    {\n      \"title\": \"Get standing desk\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"actually the client wants the mockup monday not friday, nice. the standing desk can wait honestly, not buying it.\"\n    },\n    {\n      \"title\": \"Invoice last project\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"also invoice the last project\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Finish website mockup",
+      "deadline": "2026-12-03",
+      "source_quote": "big week. finish the website mockup for the client by friday."
+     },
+     {
+      "title": "Get standing desk",
+      "deadline": "2026-12-03",
+      "source_quote": "actually the client wants the mockup monday not friday, nice. the standing desk can wait honestly, not buying it."
+     },
+     {
+      "title": "Invoice last project",
+      "deadline": "2026-12-03",
+      "source_quote": "also invoice the last project"
+     }
+    ]
+   },
+   "wall_s": 10.088,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 62,
+    "prompt_ms": 868.186,
+    "prompt_per_token_ms": 14.003,
+    "prompt_per_second": 71.41326858530314,
+    "predicted_n": 178,
+    "predicted_ms": 9157.35,
+    "predicted_per_token_ms": 51.7364406779661,
+    "predicted_per_second": 19.328735933430522
+   },
+   "usage": {
+    "completion_tokens": 178,
+    "prompt_tokens": 241,
+    "total_tokens": 419,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t25",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Call Mom\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"call mom back.\"\n    },\n    {\n      \"title\": \"Buy More Coffee\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"buy more coffee.\"\n    },\n    {\n      \"title\": \"Plan Vacation\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"i think i need a vacation.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Call Mom",
+      "deadline": "2026-11-30",
+      "source_quote": "call mom back."
+     },
+     {
+      "title": "Buy More Coffee",
+      "deadline": "2026-11-30",
+      "source_quote": "buy more coffee."
+     },
+     {
+      "title": "Plan Vacation",
+      "deadline": "2026-11-30",
+      "source_quote": "i think i need a vacation."
+     }
+    ]
+   },
+   "wall_s": 7.859,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 46,
+    "prompt_ms": 771.179,
+    "prompt_per_token_ms": 16.764760869565215,
+    "prompt_per_second": 59.64892716217636,
+    "predicted_n": 147,
+    "predicted_ms": 6981.211,
+    "predicted_per_token_ms": 47.81651369863014,
+    "predicted_per_second": 20.913277080437762
+   },
+   "usage": {
+    "completion_tokens": 147,
+    "prompt_tokens": 225,
+    "total_tokens": 372,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t26",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Send email to professor and TA regarding the extension\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"email the professor and the TA about the extension\"\n    },\n    {\n      \"title\": \"Register for spring classes by the 9th\",\n      \"deadline\": \"2026-11-09\",\n      \"source_quote\": \"register for spring classes by the 9th when registration closes\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Send email to professor and TA regarding the extension",
+      "deadline": "2026-11-30",
+      "source_quote": "email the professor and the TA about the extension"
+     },
+     {
+      "title": "Register for spring classes by the 9th",
+      "deadline": "2026-11-09",
+      "source_quote": "register for spring classes by the 9th when registration closes"
+     }
+    ]
+   },
+   "wall_s": 7.157,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 36,
+    "prompt_ms": 487.227,
+    "prompt_per_token_ms": 13.534083333333333,
+    "prompt_per_second": 73.88753086343738,
+    "predicted_n": 129,
+    "predicted_ms": 6634.689,
+    "predicted_per_token_ms": 51.8335078125,
+    "predicted_per_second": 19.2925395598799
+   },
+   "usage": {
+    "completion_tokens": 129,
+    "prompt_tokens": 215,
+    "total_tokens": 344,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t27",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Get the oil change\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"get the oil change.\"\n    },\n    {\n      \"title\": \"Return jake's drill\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"return jake's drill.\"\n    },\n    {\n      \"title\": \"Pick up the kids at 3 today\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"pick up the kids at 3 today.\"\n    },\n    {\n      \"title\": \"Return jake's drill by wednesday\",\n      \"deadline\": \"2026-11-31\",\n      \"source_quote\": \"return jake's drill by wednesday.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Get the oil change",
+      "deadline": "2026-11-30",
+      "source_quote": "get the oil change."
+     },
+     {
+      "title": "Return jake's drill",
+      "deadline": "2026-11-30",
+      "source_quote": "return jake's drill."
+     },
+     {
+      "title": "Pick up the kids at 3 today",
+      "deadline": "2026-11-30",
+      "source_quote": "pick up the kids at 3 today."
+     },
+     {
+      "title": "Return jake's drill by wednesday",
+      "deadline": "2026-11-31",
+      "source_quote": "return jake's drill by wednesday."
+     }
+    ]
+   },
+   "wall_s": 11.131,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 44,
+    "prompt_ms": 652.624,
+    "prompt_per_token_ms": 14.832363636363636,
+    "prompt_per_second": 67.42013778224522,
+    "predicted_n": 216,
+    "predicted_ms": 10447.847,
+    "predicted_per_token_ms": 48.59463720930233,
+    "predicted_per_second": 20.578402421092115
+   },
+   "usage": {
+    "completion_tokens": 216,
+    "prompt_tokens": 223,
+    "total_tokens": 439,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t28",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Start meal prepping on Sundays\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"start meal prepping on sundays.\"\n    },\n    {\n      \"title\": \"Fix the bike tire\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"fix the bike tire.\"\n    },\n    {\n      \"title\": \"Learn guitar\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"learn guitar?? lol no.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Start meal prepping on Sundays",
+      "deadline": "2026-11-30",
+      "source_quote": "start meal prepping on sundays."
+     },
+     {
+      "title": "Fix the bike tire",
+      "deadline": "2026-11-30",
+      "source_quote": "fix the bike tire."
+     },
+     {
+      "title": "Learn guitar",
+      "deadline": "2026-11-30",
+      "source_quote": "learn guitar?? lol no."
+     }
+    ]
+   },
+   "wall_s": 8.421,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 51,
+    "prompt_ms": 631.818,
+    "prompt_per_token_ms": 12.388588235294117,
+    "prompt_per_second": 80.7194476890497,
+    "predicted_n": 156,
+    "predicted_ms": 7723.971,
+    "predicted_per_token_ms": 49.832070967741934,
+    "predicted_per_second": 20.06739797443569
+   },
+   "usage": {
+    "completion_tokens": 156,
+    "prompt_tokens": 230,
+    "total_tokens": 386,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t29",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Schedule blood test\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"tomorrow morning: blood test.\"\n    },\n    {\n      \"title\": \"Prepare kids soccer snacks\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"saturday: kids soccer snacks.\"\n    },\n    {\n      \"title\": \"Prepare team presentation\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"monday: team presentation.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Schedule blood test",
+      "deadline": "2026-12-03",
+      "source_quote": "tomorrow morning: blood test."
+     },
+     {
+      "title": "Prepare kids soccer snacks",
+      "deadline": "2026-12-03",
+      "source_quote": "saturday: kids soccer snacks."
+     },
+     {
+      "title": "Prepare team presentation",
+      "deadline": "2026-12-03",
+      "source_quote": "monday: team presentation."
+     }
+    ]
+   },
+   "wall_s": 7.722,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 30,
+    "prompt_ms": 524.331,
+    "prompt_per_token_ms": 17.477700000000002,
+    "prompt_per_second": 57.21576637658273,
+    "predicted_n": 154,
+    "predicted_ms": 7139.993,
+    "predicted_per_token_ms": 46.66662091503268,
+    "predicted_per_second": 21.428592436995388
+   },
+   "usage": {
+    "completion_tokens": 154,
+    "prompt_tokens": 209,
+    "total_tokens": 363,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t30",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Reply to the landlord\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"reply to the landlord\"\n    },\n    {\n      \"title\": \"Order printer ink\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"order printer ink\"\n    },\n    {\n      \"title\": \"Finish the chapter 4 reading for thursday class\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"finish the chapter 4 reading for thursday class\"\n    },\n    {\n      \"title\": \"Why do I do this to myself?\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"why do i do this to myself\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Reply to the landlord",
+      "deadline": "2026-11-30",
+      "source_quote": "reply to the landlord"
+     },
+     {
+      "title": "Order printer ink",
+      "deadline": "2026-11-30",
+      "source_quote": "order printer ink"
+     },
+     {
+      "title": "Finish the chapter 4 reading for thursday class",
+      "deadline": "2026-11-30",
+      "source_quote": "finish the chapter 4 reading for thursday class"
+     },
+     {
+      "title": "Why do I do this to myself?",
+      "deadline": "2026-11-30",
+      "source_quote": "why do i do this to myself"
+     }
+    ]
+   },
+   "wall_s": 11.333,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 49,
+    "prompt_ms": 958.308,
+    "prompt_per_token_ms": 19.557306122448978,
+    "prompt_per_second": 51.13178644026764,
+    "predicted_n": 214,
+    "predicted_ms": 10118.917,
+    "predicted_per_token_ms": 47.506652582159624,
+    "predicted_per_second": 21.049683478973094
+   },
+   "usage": {
+    "completion_tokens": 214,
+    "prompt_tokens": 228,
+    "total_tokens": 442,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t31",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Create expense report\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"submit expense report\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Create expense report\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"submit expense report\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"book the conference hotel\"\n    },\n    {\n      \"title\": \"Book conference hotel\",\n      \"deadline\": \"2026-11-3",
+   "parsed": null,
+   "wall_s": 49.292,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 33,
+    "prompt_ms": 484.745,
+    "prompt_per_token_ms": 14.689242424242424,
+    "prompt_per_second": 68.07703019113141,
+    "predicted_n": 1024,
+    "predicted_ms": 48765.783,
+    "predicted_per_token_ms": 47.669387096774194,
+    "predicted_per_second": 20.977823733497726
+   },
+   "usage": {
+    "completion_tokens": 1024,
+    "prompt_tokens": 212,
+    "total_tokens": 1236,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t32",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Buy wine\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"buy wine\"\n    },\n    {\n      \"title\": \"Clean the apartment\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"clean the apartment\"\n    },\n    {\n      \"title\": \"Plan dinner\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"text ana about dinner plans\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Buy wine",
+      "deadline": "2026-11-30",
+      "source_quote": "buy wine"
+     },
+     {
+      "title": "Clean the apartment",
+      "deadline": "2026-11-30",
+      "source_quote": "clean the apartment"
+     },
+     {
+      "title": "Plan dinner",
+      "deadline": "2026-11-30",
+      "source_quote": "text ana about dinner plans"
+     }
+    ]
+   },
+   "wall_s": 7.825,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 38,
+    "prompt_ms": 568.543,
+    "prompt_per_token_ms": 14.961657894736842,
+    "prompt_per_second": 66.83751272990784,
+    "predicted_n": 145,
+    "predicted_ms": 7188.644,
+    "predicted_per_token_ms": 49.92113888888889,
+    "predicted_per_second": 20.031594275638074
+   },
+   "usage": {
+    "completion_tokens": 145,
+    "prompt_tokens": 217,
+    "total_tokens": 362,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t33",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Create Halloween costume idea\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"halloween costume idea for next year lol.\"\n    },\n    {\n      \"title\": \"Finish quarterly budget by 2026-12-08\",\n      \"deadline\": \"2026-12-08\",\n      \"source_quote\": \"finish the quarterly budget by the 10th.\"\n    },\n    {\n      \"title\": \"Sell old couch on marketplace\",\n      \"deadline\": \"2026-12-08\",\n      \"source_quote\": \"sell the old couch on marketplace.\"\n    },\n    {\n      \"title\": \"Forget costume thing\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"forget the costume thing obviously.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Create Halloween costume idea",
+      "deadline": "2026-12-03",
+      "source_quote": "halloween costume idea for next year lol."
+     },
+     {
+      "title": "Finish quarterly budget by 2026-12-08",
+      "deadline": "2026-12-08",
+      "source_quote": "finish the quarterly budget by the 10th."
+     },
+     {
+      "title": "Sell old couch on marketplace",
+      "deadline": "2026-12-08",
+      "source_quote": "sell the old couch on marketplace."
+     },
+     {
+      "title": "Forget costume thing",
+      "deadline": "2026-12-03",
+      "source_quote": "forget the costume thing obviously."
+     }
+    ]
+   },
+   "wall_s": 11.471,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 58,
+    "prompt_ms": 717.521,
+    "prompt_per_token_ms": 12.37105172413793,
+    "prompt_per_second": 80.8338710644009,
+    "predicted_n": 221,
+    "predicted_ms": 10652.246,
+    "predicted_per_token_ms": 48.4193,
+    "predicted_per_second": 20.652921459004986
+   },
+   "usage": {
+    "completion_tokens": 221,
+    "prompt_tokens": 237,
+    "total_tokens": 458,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t34",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Prepare holiday cards\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"write the holiday cards\"\n    },\n    {\n      \"title\": \"Wrap presents\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"wrap presents\"\n    },\n    {\n      \"title\": \"Mail package to grandma\",\n      \"deadline\": \"2026-11-14\",\n      \"source_quote\": \"mail the package to grandma by the 14th\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Prepare holiday cards",
+      "deadline": "2026-11-30",
+      "source_quote": "write the holiday cards"
+     },
+     {
+      "title": "Wrap presents",
+      "deadline": "2026-11-30",
+      "source_quote": "wrap presents"
+     },
+     {
+      "title": "Mail package to grandma",
+      "deadline": "2026-11-14",
+      "source_quote": "mail the package to grandma by the 14th"
+     }
+    ]
+   },
+   "wall_s": 9.499,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 32,
+    "prompt_ms": 813.189,
+    "prompt_per_token_ms": 25.41215625,
+    "prompt_per_second": 39.3512455284073,
+    "predicted_n": 154,
+    "predicted_ms": 8524.792,
+    "predicted_per_token_ms": 55.71759477124183,
+    "predicted_per_second": 17.947651977901632
+   },
+   "usage": {
+    "completion_tokens": 154,
+    "prompt_tokens": 211,
+    "total_tokens": 365,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t35",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Schedule eye exam\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"schedule the eye exam\"\n    },\n    {\n      \"title\": \"Return sweater to target\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"return the sweater to target\"\n    },\n    {\n      \"title\": \"Get eye exam insurance before Dec 31\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"insurance covers it only until dec 31\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Schedule eye exam",
+      "deadline": "2026-11-30",
+      "source_quote": "schedule the eye exam"
+     },
+     {
+      "title": "Return sweater to target",
+      "deadline": "2026-11-30",
+      "source_quote": "return the sweater to target"
+     },
+     {
+      "title": "Get eye exam insurance before Dec 31",
+      "deadline": "2026-11-30",
+      "source_quote": "insurance covers it only until dec 31"
+     }
+    ]
+   },
+   "wall_s": 10.534,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 59,
+    "prompt_ms": 1409.236,
+    "prompt_per_token_ms": 23.885355932203392,
+    "prompt_per_second": 41.866656826819636,
+    "predicted_n": 161,
+    "predicted_ms": 9106.46,
+    "predicted_per_token_ms": 56.915375,
+    "predicted_per_second": 17.569944852335595
+   },
+   "usage": {
+    "completion_tokens": 161,
+    "prompt_tokens": 238,
+    "total_tokens": 399,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t36",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Buy a treadmill\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"buy a treadmill?\"\n    },\n    {\n      \"title\": \"Clean the car\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"clean the car.\"\n    },\n    {\n      \"title\": \"Send photos to aunt Rita\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"send the photos to aunt Rita.\"\n    },\n    {\n      \"title\": \"Treadmill too big for apartment\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"treadmill no, way too big for the apartment\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Buy a treadmill",
+      "deadline": "2026-11-30",
+      "source_quote": "buy a treadmill?"
+     },
+     {
+      "title": "Clean the car",
+      "deadline": "2026-11-30",
+      "source_quote": "clean the car."
+     },
+     {
+      "title": "Send photos to aunt Rita",
+      "deadline": "2026-11-30",
+      "source_quote": "send the photos to aunt Rita."
+     },
+     {
+      "title": "Treadmill too big for apartment",
+      "deadline": "2026-11-30",
+      "source_quote": "treadmill no, way too big for the apartment"
+     }
+    ]
+   },
+   "wall_s": 10.664,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 38,
+    "prompt_ms": 565.836,
+    "prompt_per_token_ms": 14.890421052631579,
+    "prompt_per_second": 67.15726818371401,
+    "predicted_n": 206,
+    "predicted_ms": 10059.494,
+    "predicted_per_token_ms": 49.070702439024394,
+    "predicted_per_second": 20.378758613504814
+   },
+   "usage": {
+    "completion_tokens": 206,
+    "prompt_tokens": 217,
+    "total_tokens": 423,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t37",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Write the lab writeup\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"finish the lab writeup.\"\n    },\n    {\n      \"title\": \"Prepare office hours\",\n      \"deadline\": \"2026-12-04\",\n      \"source_quote\": \"tomorrow: office hours at 11.\"\n    },\n    {\n      \"title\": \"Prepare laundry and meal prep\",\n      \"deadline\": \"2026-12-05\",\n      \"source_quote\": \"sunday: laundry and meal prep.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Write the lab writeup",
+      "deadline": "2026-12-03",
+      "source_quote": "finish the lab writeup."
+     },
+     {
+      "title": "Prepare office hours",
+      "deadline": "2026-12-04",
+      "source_quote": "tomorrow: office hours at 11."
+     },
+     {
+      "title": "Prepare laundry and meal prep",
+      "deadline": "2026-12-05",
+      "source_quote": "sunday: laundry and meal prep."
+     }
+    ]
+   },
+   "wall_s": 8.393,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 35,
+    "prompt_ms": 557.494,
+    "prompt_per_token_ms": 15.928400000000002,
+    "prompt_per_second": 62.780944727656255,
+    "predicted_n": 162,
+    "predicted_ms": 7745.603,
+    "predicted_per_token_ms": 48.10933540372671,
+    "predicted_per_second": 20.785986578449734
+   },
+   "usage": {
+    "completion_tokens": 162,
+    "prompt_tokens": 214,
+    "total_tokens": 376,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t38",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Create a slide deck for the book club talk\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"The talk got pushed to the 16th.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Create a slide deck for the book club talk",
+      "deadline": "2026-11-30",
+      "source_quote": "The talk got pushed to the 16th."
+     }
+    ]
+   },
+   "wall_s": 5.22,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 49,
+    "prompt_ms": 1053.901,
+    "prompt_per_token_ms": 21.50818367346939,
+    "prompt_per_second": 46.49393064433946,
+    "predicted_n": 71,
+    "predicted_ms": 3983.513,
+    "predicted_per_token_ms": 56.90732857142857,
+    "predicted_per_second": 17.572429159889776
+   },
+   "usage": {
+    "completion_tokens": 71,
+    "prompt_tokens": 228,
+    "total_tokens": 299,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t39",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Buy stamps\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"pick up the package from the post office\"\n    },\n    {\n      \"title\": \"Finish scholarship form\",\n      \"deadline\": \"2026-11-15\",\n      \"source_quote\": \"finish the scholarship form by the 15th\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Buy stamps",
+      "deadline": "2026-11-30",
+      "source_quote": "pick up the package from the post office"
+     },
+     {
+      "title": "Finish scholarship form",
+      "deadline": "2026-11-15",
+      "source_quote": "finish the scholarship form by the 15th"
+     }
+    ]
+   },
+   "wall_s": 6.21,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 45,
+    "prompt_ms": 588.927,
+    "prompt_per_token_ms": 13.087266666666666,
+    "prompt_per_second": 76.41014930543173,
+    "predicted_n": 113,
+    "predicted_ms": 5602.187,
+    "predicted_per_token_ms": 50.019526785714284,
+    "predicted_per_second": 19.992192334886358
+   },
+   "usage": {
+    "completion_tokens": 113,
+    "prompt_tokens": 224,
+    "total_tokens": 337,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  },
+  {
+   "id": "t40",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Call the bank about the fraud charge\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"1 call the bank about the fraud charge.\"\n    },\n    {\n      \"title\": \"Pay the credit card\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"3 pay the credit card, due the 5th.\"\n    },\n    {\n      \"title\": \"Call the bank again\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"4 bank again, they close early on fridays so call by thursday.\"\n    },\n    {\n      \"title\": \"Redo the budget spreadsheet\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"2 maybe redo my whole budget spreadsheet.\"\n    },\n    {\n      \"title\": \"Check credit card due date\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"6 credit card is actually due the 3rd i checked.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Call the bank about the fraud charge",
+      "deadline": "2026-11-30",
+      "source_quote": "1 call the bank about the fraud charge."
+     },
+     {
+      "title": "Pay the credit card",
+      "deadline": "2026-11-30",
+      "source_quote": "3 pay the credit card, due the 5th."
+     },
+     {
+      "title": "Call the bank again",
+      "deadline": "2026-11-30",
+      "source_quote": "4 bank again, they close early on fridays so call by thursday."
+     },
+     {
+      "title": "Redo the budget spreadsheet",
+      "deadline": "2026-11-30",
+      "source_quote": "2 maybe redo my whole budget spreadsheet."
+     },
+     {
+      "title": "Check credit card due date",
+      "deadline": "2026-11-30",
+      "source_quote": "6 credit card is actually due the 3rd i checked."
+     }
+    ]
+   },
+   "wall_s": 16.828,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 87,
+    "prompt_ms": 1632.934,
+    "prompt_per_token_ms": 18.76935632183908,
+    "prompt_per_second": 53.278332130998564,
+    "predicted_n": 282,
+    "predicted_ms": 15061.725,
+    "predicted_per_token_ms": 53.60044483985765,
+    "predicted_per_second": 18.65656158242167
+   },
+   "usage": {
+    "completion_tokens": 282,
+    "prompt_tokens": 266,
+    "total_tokens": 548,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  }
+ ]
+}

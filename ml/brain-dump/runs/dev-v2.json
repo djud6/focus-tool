@@ -1,0 +1,169 @@
+{
+ "meta": {
+  "name": "dev-v2",
+  "model": "vendor/models/Qwen3.5-0.8B-Q4_K_M.gguf",
+  "model_sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+  "model_bytes": 532517120,
+  "llama_version": [
+   "version: 1.1.0-dev (build 12844, commit db1165480)",
+   "built with Clang 22.1.8 for Windows x86_64"
+  ],
+  "command": [
+   "C:\\Users\\David\\Documents\\vs code\\focus-tool\\ml\\brain-dump\\vendor\\llama.cpp\\llama-server.exe",
+   "-m",
+   "vendor/models/Qwen3.5-0.8B-Q4_K_M.gguf",
+   "-c",
+   "4096",
+   "-t",
+   "4",
+   "--temp",
+   "0",
+   "--seed",
+   "42",
+   "--port",
+   "8091",
+   "--jinja",
+   "--reasoning",
+   "off"
+  ],
+  "prompt_version": "v2",
+  "threads": 4,
+  "free_ram_mb_at_start": 487,
+  "load_s": 6.279,
+  "cold_first_answer_s": 19.405,
+  "peak_working_set_mb": 1076.2,
+  "peak_pagefile_mb": 810.4,
+  "run_at": "2026-11-30T14:23:12"
+ },
+ "results": [
+  {
+   "id": "d01",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"source_quote\": \"need to fix the leaking tap.\",\n      \"title\": \"Fix the leaking tap\",\n      \"deadline\": \"2026-11-30\"\n    },\n    {\n      \"source_quote\": \"renew my library card.\",\n      \"title\": \"Renew library card\",\n      \"deadline\": \"2026-11-30\"\n    },\n    {\n      \"source_quote\": \"finish the cover letter by wednesday.\",\n      \"title\": \"Finish cover letter\",\n      \"deadline\": \"2026-11-30\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "source_quote": "need to fix the leaking tap.",
+      "title": "Fix the leaking tap",
+      "deadline": "2026-11-30"
+     },
+     {
+      "source_quote": "renew my library card.",
+      "title": "Renew library card",
+      "deadline": "2026-11-30"
+     },
+     {
+      "source_quote": "finish the cover letter by wednesday.",
+      "title": "Finish cover letter",
+      "deadline": "2026-11-30"
+     }
+    ]
+   },
+   "wall_s": 13.126,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 330,
+    "prompt_ms": 4810.697,
+    "prompt_per_token_ms": 14.577869696969698,
+    "prompt_per_second": 68.59712844105542,
+    "predicted_n": 157,
+    "predicted_ms": 8292.232,
+    "predicted_per_token_ms": 53.15533333333333,
+    "predicted_per_second": 18.812787678878255
+   },
+   "usage": {
+    "completion_tokens": 157,
+    "prompt_tokens": 330,
+    "total_tokens": 487,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "id": "d02",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"source_quote\": \"book the hair appointment\",\n      \"title\": \"Book hair appointment\",\n      \"deadline\": \"2026-12-05\"\n    },\n    {\n      \"source_quote\": \"start running in the mornings\",\n      \"title\": \"Start running in the mornings\",\n      \"deadline\": \"2026-12-04\"\n    },\n    {\n      \"source_quote\": \"no\",\n      \"title\": \"Cancel running\",\n      \"deadline\": \"2026-12-04\"\n    },\n    {\n      \"source_quote\": \"no\",\n      \"title\": \"Cancel hair appointment\",\n      \"deadline\": \"2026-12-05\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "source_quote": "book the hair appointment",
+      "title": "Book hair appointment",
+      "deadline": "2026-12-05"
+     },
+     {
+      "source_quote": "start running in the mornings",
+      "title": "Start running in the mornings",
+      "deadline": "2026-12-04"
+     },
+     {
+      "source_quote": "no",
+      "title": "Cancel running",
+      "deadline": "2026-12-04"
+     },
+     {
+      "source_quote": "no",
+      "title": "Cancel hair appointment",
+      "deadline": "2026-12-05"
+     }
+    ]
+   },
+   "wall_s": 12.865,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 349,
+    "prompt_ms": 3286.906,
+    "prompt_per_token_ms": 9.41806876790831,
+    "prompt_per_second": 106.17888068597034,
+    "predicted_n": 189,
+    "predicted_ms": 9547.199,
+    "predicted_per_token_ms": 50.78297340425532,
+    "predicted_per_second": 19.691639401252658
+   },
+   "usage": {
+    "completion_tokens": 189,
+    "prompt_tokens": 349,
+    "total_tokens": 538,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "id": "d03",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"source_quote\": \"so tired of being tired.\",\n      \"title\": \"Pick up kids jackets from lost and found\",\n      \"deadline\": \"2026-11-30\"\n    },\n    {\n      \"source_quote\": \"email the coach about practice\",\n      \"title\": \"Email coach about practice\",\n      \"deadline\": \"2026-11-30\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "source_quote": "so tired of being tired.",
+      "title": "Pick up kids jackets from lost and found",
+      "deadline": "2026-11-30"
+     },
+     {
+      "source_quote": "email the coach about practice",
+      "title": "Email coach about practice",
+      "deadline": "2026-11-30"
+     }
+    ]
+   },
+   "wall_s": 6.125,
+   "timings": {
+    "cache_n": 299,
+    "prompt_n": 33,
+    "prompt_ms": 529.842,
+    "prompt_per_token_ms": 16.055818181818182,
+    "prompt_per_second": 62.28271824430679,
+    "predicted_n": 112,
+    "predicted_ms": 5562.659,
+    "predicted_per_token_ms": 50.11404504504504,
+    "predicted_per_second": 19.95448579537232
+   },
+   "usage": {
+    "completion_tokens": 112,
+    "prompt_tokens": 332,
+    "total_tokens": 444,
+    "prompt_tokens_details": {
+     "cached_tokens": 299
+    }
+   }
+  }
+ ]
+}

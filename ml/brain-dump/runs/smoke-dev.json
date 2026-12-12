@@ -1,0 +1,154 @@
+{
+ "meta": {
+  "name": "smoke-dev",
+  "model": "vendor/models/Qwen3.5-0.8B-Q4_K_M.gguf",
+  "model_sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+  "model_bytes": 532517120,
+  "llama_version": [
+   "version: 1.1.0-dev (build 12844, commit db1165480)",
+   "built with Clang 22.1.8 for Windows x86_64"
+  ],
+  "command": [
+   "C:\\Users\\David\\Documents\\vs code\\focus-tool\\ml\\brain-dump\\vendor\\llama.cpp\\llama-server.exe",
+   "-m",
+   "vendor/models/Qwen3.5-0.8B-Q4_K_M.gguf",
+   "-c",
+   "4096",
+   "-t",
+   "4",
+   "--temp",
+   "0",
+   "--seed",
+   "42",
+   "--port",
+   "8091",
+   "--jinja",
+   "--chat-template-kwargs",
+   "{\"enable_thinking\":false}"
+  ],
+  "prompt_version": "v1",
+  "threads": 4,
+  "free_ram_mb_at_start": 441,
+  "load_s": 6.721,
+  "cold_first_answer_s": 18.238,
+  "peak_working_set_mb": 843.9,
+  "peak_pagefile_mb": 806.8,
+  "run_at": "2026-11-30T14:21:30"
+ },
+ "results": [
+  {
+   "id": "d01",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Fix leaking tap\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"need to fix the leaking tap.\"\n    },\n    {\n      \"title\": \"Renew library card\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"need to renew my library card.\"\n    },\n    {\n      \"title\": \"Finish cover letter\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"finish the cover letter by wednesday.\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Fix leaking tap",
+      "deadline": "2026-11-30",
+      "source_quote": "need to fix the leaking tap."
+     },
+     {
+      "title": "Renew library card",
+      "deadline": "2026-11-30",
+      "source_quote": "need to renew my library card."
+     },
+     {
+      "title": "Finish cover letter",
+      "deadline": "2026-11-30",
+      "source_quote": "finish the cover letter by wednesday."
+     }
+    ]
+   },
+   "wall_s": 11.517,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 210,
+    "prompt_ms": 3333.808,
+    "prompt_per_token_ms": 15.87527619047619,
+    "prompt_per_second": 62.99103007731699,
+    "predicted_n": 157,
+    "predicted_ms": 8124.265,
+    "predicted_per_token_ms": 52.0786217948718,
+    "predicted_per_second": 19.201737018671842
+   },
+   "usage": {
+    "completion_tokens": 157,
+    "prompt_tokens": 210,
+    "total_tokens": 367,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "id": "d02",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Book hair appointment for Tuesday\",\n      \"deadline\": \"2026-12-03\",\n      \"source_quote\": \"book the hair appointment for saturday. ugh running isnt realistic right now, no. actually the salon is full saturday so book it for tuesday\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Book hair appointment for Tuesday",
+      "deadline": "2026-12-03",
+      "source_quote": "book the hair appointment for saturday. ugh running isnt realistic right now, no. actually the salon is full saturday so book it for tuesday"
+     }
+    ]
+   },
+   "wall_s": 6.624,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 229,
+    "prompt_ms": 2221.516,
+    "prompt_per_token_ms": 9.700943231441048,
+    "prompt_per_second": 103.08275970103298,
+    "predicted_n": 88,
+    "predicted_ms": 4361.375,
+    "predicted_per_token_ms": 50.13074712643678,
+    "predicted_per_second": 19.947837551230975
+   },
+   "usage": {
+    "completion_tokens": 88,
+    "prompt_tokens": 229,
+    "total_tokens": 317,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   }
+  },
+  {
+   "id": "d03",
+   "raw": "{\n  \"tasks\": [\n    {\n      \"title\": \"Collect kids jackets from lost and found\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"so tired of being tired.\"\n    },\n    {\n      \"title\": \"Email coach about practice\",\n      \"deadline\": \"2026-11-30\",\n      \"source_quote\": \"pick up the kids jackets from lost and found and email the coach about practice\"\n    }\n  ]\n}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Collect kids jackets from lost and found",
+      "deadline": "2026-11-30",
+      "source_quote": "so tired of being tired."
+     },
+     {
+      "title": "Email coach about practice",
+      "deadline": "2026-11-30",
+      "source_quote": "pick up the kids jackets from lost and found and email the coach about practice"
+     }
+    ]
+   },
+   "wall_s": 6.936,
+   "timings": {
+    "cache_n": 179,
+    "prompt_n": 33,
+    "prompt_ms": 563.169,
+    "prompt_per_token_ms": 17.065727272727273,
+    "prompt_per_second": 58.59697533067339,
+    "predicted_n": 121,
+    "predicted_ms": 6341.325,
+    "predicted_per_token_ms": 52.844375,
+    "predicted_per_second": 18.923489964636726
+   },
+   "usage": {
+    "completion_tokens": 121,
+    "prompt_tokens": 212,
+    "total_tokens": 333,
+    "prompt_tokens_details": {
+     "cached_tokens": 179
+    }
+   }
+  }
+ ]
+}

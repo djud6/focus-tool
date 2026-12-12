@@ -1,0 +1,257 @@
+{
+ "aggregate": {
+  "dumps": 3,
+  "gold_tasks": 6,
+  "pred_tasks": 9,
+  "missed_rate": 0.167,
+  "missed_ci": [
+   0.03,
+   0.564
+  ],
+  "missed": 1,
+  "invented_rate": 0.444,
+  "invented_ci": [
+   0.189,
+   0.733
+  ],
+  "invented": 4,
+  "invented_breakdown": {
+   "resurrected_dropped": 3,
+   "non_task": 1
+  },
+  "merges": 0,
+  "splits": 0,
+  "merge_split_dump_rate": 0.0,
+  "merge_split_ci": [
+   0,
+   0.562
+  ],
+  "deadline_acc": 0.0,
+  "deadline_ci": [
+   0,
+   0.434
+  ],
+  "deadlines_scored": 5,
+  "clean_rate": 0.0,
+  "clean_ci": [
+   0,
+   0.562
+  ],
+  "warm_median_s": 9.5,
+  "warm_p95_s": 12.87
+ },
+ "verdicts": {
+  "invented_rate": "FAIL",
+  "missed_rate": "INCONCLUSIVE",
+  "merge_split_dump_rate": "INCONCLUSIVE",
+  "deadline_acc": "FAIL",
+  "clean_rate": "FAIL",
+  "warm_p95_s": "FAIL",
+  "cold_first_answer_s": "PASS",
+  "peak_working_set_mb": "PASS"
+ },
+ "cases": [
+  {
+   "id": "d01",
+   "tags": [
+    "plain",
+    "relative_date"
+   ],
+   "n_gold": 3,
+   "n_pred": 3,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": null,
+     "got": "2026-11-30",
+     "ok": false
+    },
+    {
+     "gold": 1,
+     "want": null,
+     "got": "2026-11-30",
+     "ok": false
+    },
+    {
+     "gold": 2,
+     "want": "2026-12-02",
+     "got": "2026-11-30",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "source_quote": "need to fix the leaking tap.",
+      "title": "Fix the leaking tap",
+      "deadline": "2026-11-30"
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "source_quote": "renew my library card.",
+      "title": "Renew library card",
+      "deadline": "2026-11-30"
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "source_quote": "finish the cover letter by wednesday.",
+      "title": "Finish cover letter",
+      "deadline": "2026-11-30"
+     },
+     "quote": "approx",
+     "links": [
+      2
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d02",
+   "tags": [
+    "dropped",
+    "deadline_change",
+    "revisit"
+   ],
+   "n_gold": 1,
+   "n_pred": 4,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [
+    1,
+    2,
+    3
+   ],
+   "invented_why": [
+    "resurrected_dropped",
+    "resurrected_dropped",
+    "resurrected_dropped"
+   ],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": "2026-12-08",
+     "got": "2026-12-05",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "source_quote": "book the hair appointment",
+      "title": "Book hair appointment",
+      "deadline": "2026-12-05"
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "source_quote": "start running in the mornings",
+      "title": "Start running in the mornings",
+      "deadline": "2026-12-04"
+     },
+     "quote": "exact",
+     "links": [],
+     "invented": "resurrected_dropped"
+    },
+    {
+     "pred": {
+      "source_quote": "no",
+      "title": "Cancel running",
+      "deadline": "2026-12-04"
+     },
+     "quote": "exact",
+     "links": [],
+     "invented": "resurrected_dropped"
+    },
+    {
+     "pred": {
+      "source_quote": "no",
+      "title": "Cancel hair appointment",
+      "deadline": "2026-12-05"
+     },
+     "quote": "exact",
+     "links": [],
+     "invented": "resurrected_dropped"
+    }
+   ]
+  },
+  {
+   "id": "d03",
+   "tags": [
+    "non_task",
+    "multi"
+   ],
+   "n_gold": 2,
+   "n_pred": 2,
+   "missed": [
+    0
+   ],
+   "splits": [],
+   "merges": [],
+   "invented": [
+    0
+   ],
+   "invented_why": [
+    "non_task"
+   ],
+   "deadlines": [
+    {
+     "gold": 1,
+     "want": null,
+     "got": "2026-11-30",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "source_quote": "so tired of being tired.",
+      "title": "Pick up kids jackets from lost and found",
+      "deadline": "2026-11-30"
+     },
+     "quote": "exact",
+     "links": [],
+     "invented": "non_task"
+    },
+    {
+     "pred": {
+      "source_quote": "email the coach about practice",
+      "title": "Email coach about practice",
+      "deadline": "2026-11-30"
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    }
+   ]
+  }
+ ]
+}
