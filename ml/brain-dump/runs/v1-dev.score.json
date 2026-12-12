@@ -1,0 +1,936 @@
+{
+ "aggregate": {
+  "dumps": 15,
+  "gold_tasks": 34,
+  "pred_tasks": 35,
+  "missed_rate": 0.147,
+  "missed_ci": [
+   0.064,
+   0.301
+  ],
+  "missed": 5,
+  "invented_rate": 0.143,
+  "invented_ci": [
+   0.063,
+   0.294
+  ],
+  "invented": 5,
+  "invented_breakdown": {
+   "non_task": 3,
+   "resurrected_dropped": 2
+  },
+  "merges": 1,
+  "splits": 2,
+  "merge_split_dump_rate": 0.2,
+  "merge_split_ci": [
+   0.07,
+   0.452
+  ],
+  "deadline_acc": 0.08,
+  "deadline_ci": [
+   0.022,
+   0.25
+  ],
+  "deadlines_scored": 25,
+  "clean_rate": 0.0,
+  "clean_ci": [
+   0,
+   0.204
+  ],
+  "correct": 0,
+  "incorrect": 15,
+  "invalid": 0,
+  "warm_median_s": 7.99,
+  "warm_p95_s": 10.52
+ },
+ "verdicts": {
+  "invented_rate": "FAIL",
+  "missed_rate": "INCONCLUSIVE",
+  "merge_split_dump_rate": "INCONCLUSIVE",
+  "deadline_acc": "FAIL",
+  "clean_rate": "FAIL",
+  "warm_p95_s": "FAIL",
+  "cold_first_answer_s": "PASS",
+  "peak_working_set_mb": "PASS"
+ },
+ "cases": [
+  {
+   "id": "d01",
+   "tags": [
+    "plain",
+    "relative_date"
+   ],
+   "n_gold": 3,
+   "n_pred": 3,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": null,
+     "got": "2026-11-30",
+     "ok": false
+    },
+    {
+     "gold": 1,
+     "want": null,
+     "got": "2026-11-30",
+     "ok": false
+    },
+    {
+     "gold": 2,
+     "want": "2026-12-02",
+     "got": "2026-11-30",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Fix leaking tap",
+      "deadline": "2026-11-30",
+      "source_quote": "need to fix the leaking tap."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Renew library card",
+      "deadline": "2026-11-30",
+      "source_quote": "need to renew my library card."
+     },
+     "quote": "approx",
+     "links": [
+      1
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Finish cover letter",
+      "deadline": "2026-11-30",
+      "source_quote": "finish the cover letter by wednesday."
+     },
+     "quote": "approx",
+     "links": [
+      2
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d02",
+   "tags": [
+    "dropped",
+    "deadline_change",
+    "revisit"
+   ],
+   "n_gold": 1,
+   "n_pred": 1,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": "2026-12-08",
+     "got": "2026-12-03",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Book hair appointment for Tuesday",
+      "deadline": "2026-12-03",
+      "source_quote": "book the hair appointment for saturday. ugh running isnt realistic right now, no. actually the salon is full saturday so book it for tuesday"
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d03",
+   "tags": [
+    "non_task",
+    "multi"
+   ],
+   "n_gold": 2,
+   "n_pred": 2,
+   "missed": [
+    0
+   ],
+   "splits": [],
+   "merges": [],
+   "invented": [
+    0
+   ],
+   "invented_why": [
+    "non_task"
+   ],
+   "deadlines": [
+    {
+     "gold": 1,
+     "want": null,
+     "got": "2026-11-30",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Collect kids jackets from lost and found",
+      "deadline": "2026-11-30",
+      "source_quote": "so tired of being tired."
+     },
+     "quote": "exact",
+     "links": [],
+     "invented": "non_task"
+    },
+    {
+     "pred": {
+      "title": "Email coach about practice",
+      "deadline": "2026-11-30",
+      "source_quote": "pick up the kids jackets from lost and found and email the coach about practice"
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d04",
+   "tags": [
+    "plain",
+    "relative_date"
+   ],
+   "n_gold": 3,
+   "n_pred": 3,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": "2026-12-02",
+     "got": "2026-12-02",
+     "ok": true
+    },
+    {
+     "gold": 1,
+     "want": "2026-12-04",
+     "got": "2026-12-05",
+     "ok": false
+    },
+    {
+     "gold": 2,
+     "want": null,
+     "got": "2026-12-05",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Water the plants tomorrow",
+      "deadline": "2026-12-02",
+      "source_quote": "remember to water the plants tomorrow."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Return the drill to Sam by Friday",
+      "deadline": "2026-12-05",
+      "source_quote": "need to return the drill to sam by friday."
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Order printer ink",
+      "deadline": "2026-12-05",
+      "source_quote": "also order printer ink"
+     },
+     "quote": "exact",
+     "links": [
+      2
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d05",
+   "tags": [
+    "deadline_change",
+    "revisit"
+   ],
+   "n_gold": 2,
+   "n_pred": 2,
+   "missed": [
+    1
+   ],
+   "splits": [
+    0
+   ],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Book flights home for Christmas",
+      "deadline": "2026-12-02",
+      "source_quote": "the report for linda is due monday. oh wait she said she needs it sunday now since shes flying out."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Prepare report for linda",
+      "deadline": "2026-12-02",
+      "source_quote": "the report for linda is due monday."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d06",
+   "tags": [
+    "dropped",
+    "non_task"
+   ],
+   "n_gold": 1,
+   "n_pred": 3,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [
+    1,
+    2
+   ],
+   "invented_why": [
+    "resurrected_dropped",
+    "non_task"
+   ],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": "2026-12-01",
+     "got": "2026-11-30",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Pay rent by the 1st",
+      "deadline": "2026-11-30",
+      "source_quote": "pay rent by the 1st."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Paint the hallway",
+      "deadline": "2026-11-30",
+      "source_quote": "not happening"
+     },
+     "quote": "exact",
+     "links": [],
+     "invented": "resurrected_dropped"
+    },
+    {
+     "pred": {
+      "title": "Get back in shape",
+      "deadline": "2026-11-30",
+      "source_quote": "my back hurts"
+     },
+     "quote": "exact",
+     "links": [],
+     "invented": "non_task"
+    }
+   ]
+  },
+  {
+   "id": "d07",
+   "tags": [
+    "multi",
+    "relative_date"
+   ],
+   "n_gold": 3,
+   "n_pred": 2,
+   "missed": [],
+   "splits": [],
+   "merges": [
+    0
+   ],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 2,
+     "want": "2026-12-07",
+     "got": "2026-12-04",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Wash and vacuum the car",
+      "deadline": "2026-12-04",
+      "source_quote": "tonight wash the car and vacuum the inside."
+     },
+     "quote": "exact",
+     "links": [
+      0,
+      1
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Send contract to lawyer",
+      "deadline": "2026-12-04",
+      "source_quote": "on monday send the contract to the lawyer"
+     },
+     "quote": "exact",
+     "links": [
+      2
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d08",
+   "tags": [
+    "non_task",
+    "plain"
+   ],
+   "n_gold": 2,
+   "n_pred": 2,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": null,
+     "got": "2026-12-01",
+     "ok": false
+    },
+    {
+     "gold": 1,
+     "want": null,
+     "got": "2026-12-01",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Clear laptop space",
+      "deadline": "2026-12-01",
+      "source_quote": "need to clear space on the laptop."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Call the bank about the weird charge",
+      "deadline": "2026-12-01",
+      "source_quote": "call the bank about the weird charge"
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d09",
+   "tags": [
+    "revisit"
+   ],
+   "n_gold": 3,
+   "n_pred": 3,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": null,
+     "got": "2026-12-03",
+     "ok": false
+    },
+    {
+     "gold": 1,
+     "want": null,
+     "got": "2026-12-03",
+     "ok": false
+    },
+    {
+     "gold": 2,
+     "want": null,
+     "got": "2026-12-03",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Create cover page for group project",
+      "deadline": "2026-12-03",
+      "source_quote": "The cover page needs the logo from the website, dont forget that."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Create text about rides",
+      "deadline": "2026-12-03",
+      "source_quote": "and text jordan about rides."
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Create groceries list",
+      "deadline": "2026-12-03",
+      "source_quote": "groceries too"
+     },
+     "quote": "exact",
+     "links": [
+      2
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d10",
+   "tags": [
+    "deadline_change",
+    "relative_date"
+   ],
+   "n_gold": 2,
+   "n_pred": 1,
+   "missed": [
+    0
+   ],
+   "splits": [],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 1,
+     "want": "2026-12-11",
+     "got": "2026-12-07",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Print tickets for Saturday's show by Friday",
+      "deadline": "2026-12-07",
+      "source_quote": "dentist checkup is thursday at 3. hmm actually i moved it to wednesday. need to print the tickets for saturday's show by friday"
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d11",
+   "tags": [
+    "dropped",
+    "multi"
+   ],
+   "n_gold": 2,
+   "n_pred": 3,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [
+    2
+   ],
+   "invented_why": [
+    "resurrected_dropped"
+   ],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": null,
+     "got": "2026-12-02",
+     "ok": false
+    },
+    {
+     "gold": 1,
+     "want": null,
+     "got": "2026-12-02",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Cancel gym membership",
+      "deadline": "2026-12-02",
+      "source_quote": "cancel the gym membership"
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Call insurance people",
+      "deadline": "2026-12-02",
+      "source_quote": "call the insurance people"
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Start a podcast",
+      "deadline": "2026-12-02",
+      "source_quote": "start a podcast"
+     },
+     "quote": "exact",
+     "links": [],
+     "invented": "resurrected_dropped"
+    }
+   ]
+  },
+  {
+   "id": "d12",
+   "tags": [
+    "plain",
+    "relative_date"
+   ],
+   "n_gold": 3,
+   "n_pred": 2,
+   "missed": [
+    0
+   ],
+   "splits": [],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 1,
+     "want": null,
+     "got": "2026-12-09",
+     "ok": false
+    },
+    {
+     "gold": 2,
+     "want": "2026-12-06",
+     "got": "2026-12-06",
+     "ok": true
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Buy batteries for the remote",
+      "deadline": "2026-12-09",
+      "source_quote": "buy batteries for the remote."
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Pick up mom from the airport tomorrow morning",
+      "deadline": "2026-12-06",
+      "source_quote": "pick up mom from the airport tomorrow morning."
+     },
+     "quote": "approx",
+     "links": [
+      2
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d13",
+   "tags": [
+    "non_task",
+    "revisit"
+   ],
+   "n_gold": 1,
+   "n_pred": 2,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [
+    1
+   ],
+   "invented_why": [
+    "non_task"
+   ],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": null,
+     "got": "2026-11-30",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Write a polite email to the landlord regarding the heating issue",
+      "deadline": "2026-11-30",
+      "source_quote": "reply to the landlord about the heater."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Draft a vacation plan",
+      "deadline": "2026-11-30",
+      "source_quote": "kind of want a vacation"
+     },
+     "quote": "exact",
+     "links": [],
+     "invented": "non_task"
+    }
+   ]
+  },
+  {
+   "id": "d14",
+   "tags": [
+    "deadline_change",
+    "revisit"
+   ],
+   "n_gold": 3,
+   "n_pred": 3,
+   "missed": [
+    1
+   ],
+   "splits": [
+    0
+   ],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 2,
+     "want": null,
+     "got": "2026-12-08",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Send essay draft to tutor",
+      "deadline": "2026-12-08",
+      "source_quote": "by friday send the essay draft to the tutor."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Renew parking permit",
+      "deadline": "2026-12-08",
+      "source_quote": "no wait the tutor wants it thursday."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Book a table for anna's birthday",
+      "deadline": "2026-12-08",
+      "source_quote": "also renew the parking permit and book a table for anna's birthday"
+     },
+     "quote": "exact",
+     "links": [
+      2
+     ],
+     "invented": null
+    }
+   ]
+  },
+  {
+   "id": "d15",
+   "tags": [
+    "plain"
+   ],
+   "n_gold": 3,
+   "n_pred": 3,
+   "missed": [],
+   "splits": [],
+   "merges": [],
+   "invented": [],
+   "invented_why": [],
+   "deadlines": [
+    {
+     "gold": 0,
+     "want": null,
+     "got": "2026-12-04",
+     "ok": false
+    },
+    {
+     "gold": 1,
+     "want": null,
+     "got": "2026-12-04",
+     "ok": false
+    },
+    {
+     "gold": 2,
+     "want": null,
+     "got": "2026-12-04",
+     "ok": false
+    }
+   ],
+   "clean": false,
+   "preds": [
+    {
+     "pred": {
+      "title": "Plan spring break flights",
+      "deadline": "2026-12-04",
+      "source_quote": "look up flights for spring break."
+     },
+     "quote": "exact",
+     "links": [
+      1
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Fix the bike tire",
+      "deadline": "2026-12-04",
+      "source_quote": "fix the bike tire"
+     },
+     "quote": "exact",
+     "links": [
+      2
+     ],
+     "invented": null
+    },
+    {
+     "pred": {
+      "title": "Plan vet appointment",
+      "deadline": "2026-12-04",
+      "source_quote": "schedule the vet appointment for biscuit."
+     },
+     "quote": "exact",
+     "links": [
+      0
+     ],
+     "invented": null
+    }
+   ]
+  }
+ ]
+}

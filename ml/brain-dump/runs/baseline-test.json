@@ -1,0 +1,790 @@
+{
+ "meta": {
+  "name": "baseline-test",
+  "system": "baseline",
+  "rules_version": "b2",
+  "data": "C:\\Users\\David\\Documents\\vs code\\focus-tool\\ml\\brain-dump\\data\\test.json",
+  "cold_first_answer_s": 0.0011,
+  "peak_working_set_mb": 24.5,
+  "run_at": "2026-12-11T19:18:59"
+ },
+ "results": [
+  {
+   "id": "t01",
+   "raw": "{\"tasks\": [{\"title\": \"Call the dentist at some point to move my appointment\", \"deadline\": null, \"source_quote\": \"ok so i need to call the dentist at some point to move my appointment\"}, {\"title\": \"Pay the electric bill by thursday or they charge a late fee\", \"deadline\": \"2026-12-03\", \"source_quote\": \"also pay the electric bill by thursday or they charge a late fee\"}, {\"title\": \"Buy dog food tonight we're almost out\", \"deadline\": \"2026-11-30\", \"source_quote\": \"and buy dog food tonight we're almost out\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Call the dentist at some point to move my appointment",
+      "deadline": null,
+      "source_quote": "ok so i need to call the dentist at some point to move my appointment"
+     },
+     {
+      "title": "Pay the electric bill by thursday or they charge a late fee",
+      "deadline": "2026-12-03",
+      "source_quote": "also pay the electric bill by thursday or they charge a late fee"
+     },
+     {
+      "title": "Buy dog food tonight we're almost out",
+      "deadline": "2026-11-30",
+      "source_quote": "and buy dog food tonight we're almost out"
+     }
+    ]
+   },
+   "wall_s": 0.0011
+  },
+  {
+   "id": "t02",
+   "raw": "{\"tasks\": [{\"title\": \"Finish the slides for the client meeting\", \"deadline\": null, \"source_quote\": \"need to finish the slides for the client meeting\"}, {\"title\": \"Laundry\", \"deadline\": null, \"source_quote\": \"and laundry\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Finish the slides for the client meeting",
+      "deadline": null,
+      "source_quote": "need to finish the slides for the client meeting"
+     },
+     {
+      "title": "Laundry",
+      "deadline": null,
+      "source_quote": "and laundry"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t03",
+   "raw": "{\"tasks\": [{\"title\": \"The landlord inspection is wednesday so i have to clean the bathroom before then\", \"deadline\": \"2026-12-04\", \"source_quote\": \"the landlord inspection is wednesday so i have to clean the bathroom before then\"}, {\"title\": \"Return the library books\", \"deadline\": null, \"source_quote\": \"also return the library books\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "The landlord inspection is wednesday so i have to clean the bathroom before then",
+      "deadline": "2026-12-04",
+      "source_quote": "the landlord inspection is wednesday so i have to clean the bathroom before then"
+     },
+     {
+      "title": "Return the library books",
+      "deadline": null,
+      "source_quote": "also return the library books"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t04",
+   "raw": "{\"tasks\": [{\"title\": \"Thinking i should start learning spanish again\", \"deadline\": null, \"source_quote\": \"thinking i should start learning spanish again\"}, {\"title\": \"Book the car service, the light came on\", \"deadline\": null, \"source_quote\": \"and book the car service, the light came on\"}, {\"title\": \"Reply to marcus about saturday too\", \"deadline\": \"2026-12-05\", \"source_quote\": \"need to reply to marcus about saturday too\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Thinking i should start learning spanish again",
+      "deadline": null,
+      "source_quote": "thinking i should start learning spanish again"
+     },
+     {
+      "title": "Book the car service, the light came on",
+      "deadline": null,
+      "source_quote": "and book the car service, the light came on"
+     },
+     {
+      "title": "Reply to marcus about saturday too",
+      "deadline": "2026-12-05",
+      "source_quote": "need to reply to marcus about saturday too"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t05",
+   "raw": "{\"tasks\": [{\"title\": \"Guess the main thing is the tax form for work, due december 15\", \"deadline\": \"2026-12-15\", \"source_quote\": \"i guess the main thing is the tax form for work, due december 15\"}, {\"title\": \"Pick up prescription from cvs\", \"deadline\": null, \"source_quote\": \"pick up prescription from cvs\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Guess the main thing is the tax form for work, due december 15",
+      "deadline": "2026-12-15",
+      "source_quote": "i guess the main thing is the tax form for work, due december 15"
+     },
+     {
+      "title": "Pick up prescription from cvs",
+      "deadline": null,
+      "source_quote": "pick up prescription from cvs"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t06",
+   "raw": "{\"tasks\": [{\"title\": \"Tomorrow call mom\", \"deadline\": \"2026-12-01\", \"source_quote\": \"tomorrow call mom\"}, {\"title\": \"Send the invoice to dan\", \"deadline\": \"2026-12-01\", \"source_quote\": \"and send the invoice to dan\"}, {\"title\": \"Groceries: eggs, milk, the good bread\", \"deadline\": null, \"source_quote\": \"groceries: eggs, milk, the good bread\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Tomorrow call mom",
+      "deadline": "2026-12-01",
+      "source_quote": "tomorrow call mom"
+     },
+     {
+      "title": "Send the invoice to dan",
+      "deadline": "2026-12-01",
+      "source_quote": "and send the invoice to dan"
+     },
+     {
+      "title": "Groceries: eggs, milk, the good bread",
+      "deadline": null,
+      "source_quote": "groceries: eggs, milk, the good bread"
+     }
+    ]
+   },
+   "wall_s": 0.0004
+  },
+  {
+   "id": "t07",
+   "raw": "{\"tasks\": [{\"title\": \"The q4 report draft is due thursday\", \"deadline\": \"2026-12-02\", \"source_quote\": \"the q4 report draft is due thursday\"}, {\"title\": \"Book flights for christmas before prices go up\", \"deadline\": null, \"source_quote\": \"need to book flights for christmas before prices go up\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "The q4 report draft is due thursday",
+      "deadline": "2026-12-02",
+      "source_quote": "the q4 report draft is due thursday"
+     },
+     {
+      "title": "Book flights for christmas before prices go up",
+      "deadline": null,
+      "source_quote": "need to book flights for christmas before prices go up"
+     }
+    ]
+   },
+   "wall_s": 0.0003
+  },
+  {
+   "id": "t08",
+   "raw": "{\"tasks\": [{\"title\": \"Friday: submit timesheet\", \"deadline\": \"2026-12-04\", \"source_quote\": \"friday: submit timesheet\"}, {\"title\": \"Saturday morning take the car for the oil change\", \"deadline\": \"2026-12-05\", \"source_quote\": \"saturday morning take the car for the oil change\"}, {\"title\": \"Sunday finish reading the book club book before it meets\", \"deadline\": \"2026-12-06\", \"source_quote\": \"sunday finish reading the book club book before it meets\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Friday: submit timesheet",
+      "deadline": "2026-12-04",
+      "source_quote": "friday: submit timesheet"
+     },
+     {
+      "title": "Saturday morning take the car for the oil change",
+      "deadline": "2026-12-05",
+      "source_quote": "saturday morning take the car for the oil change"
+     },
+     {
+      "title": "Sunday finish reading the book club book before it meets",
+      "deadline": "2026-12-06",
+      "source_quote": "sunday finish reading the book club book before it meets"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t09",
+   "raw": "{\"tasks\": []}",
+   "parsed": {
+    "tasks": []
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t10",
+   "raw": "{\"tasks\": [{\"title\": \"Pay rent\", \"deadline\": null, \"source_quote\": \"pay rent\"}, {\"title\": \"Text jess back\", \"deadline\": null, \"source_quote\": \"text jess back\"}, {\"title\": \"Schedule the vet for luna's shots\", \"deadline\": null, \"source_quote\": \"schedule the vet for luna's shots\"}, {\"title\": \"Cancel the gym membership by the 9th, it renews on the 10th\", \"deadline\": \"2026-12-10\", \"source_quote\": \"cancel the gym membership by the 9th, it renews on the 10th\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Pay rent",
+      "deadline": null,
+      "source_quote": "pay rent"
+     },
+     {
+      "title": "Text jess back",
+      "deadline": null,
+      "source_quote": "text jess back"
+     },
+     {
+      "title": "Schedule the vet for luna's shots",
+      "deadline": null,
+      "source_quote": "schedule the vet for luna's shots"
+     },
+     {
+      "title": "Cancel the gym membership by the 9th, it renews on the 10th",
+      "deadline": "2026-12-10",
+      "source_quote": "cancel the gym membership by the 9th, it renews on the 10th"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t11",
+   "raw": "{\"tasks\": [{\"title\": \"Study for the stats exam on friday and also make flashcards for it\", \"deadline\": \"2026-12-04\", \"source_quote\": \"study for the stats exam on friday and also make flashcards for it\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Study for the stats exam on friday and also make flashcards for it",
+      "deadline": "2026-12-04",
+      "source_quote": "study for the stats exam on friday and also make flashcards for it"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t12",
+   "raw": "{\"tasks\": [{\"title\": \"Order the cake for dads party on saturday\", \"deadline\": \"2026-12-06\", \"source_quote\": \"order the cake for dads party on saturday\"}, {\"title\": \"Make the playlist\", \"deadline\": null, \"source_quote\": \"make the playlist\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Order the cake for dads party on saturday",
+      "deadline": "2026-12-06",
+      "source_quote": "order the cake for dads party on saturday"
+     },
+     {
+      "title": "Make the playlist",
+      "deadline": null,
+      "source_quote": "make the playlist"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t13",
+   "raw": "{\"tasks\": [{\"title\": \"Tonight: answer the 3 emails from school\", \"deadline\": \"2026-11-30\", \"source_quote\": \"tonight: answer the 3 emails from school\"}, {\"title\": \"Tomorrow: get gas\", \"deadline\": \"2026-12-01\", \"source_quote\": \"tomorrow: get gas\"}, {\"title\": \"Drop off amazon return\", \"deadline\": \"2026-12-01\", \"source_quote\": \"drop off amazon return\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Tonight: answer the 3 emails from school",
+      "deadline": "2026-11-30",
+      "source_quote": "tonight: answer the 3 emails from school"
+     },
+     {
+      "title": "Tomorrow: get gas",
+      "deadline": "2026-12-01",
+      "source_quote": "tomorrow: get gas"
+     },
+     {
+      "title": "Drop off amazon return",
+      "deadline": "2026-12-01",
+      "source_quote": "drop off amazon return"
+     }
+    ]
+   },
+   "wall_s": 0.0003
+  },
+  {
+   "id": "t14",
+   "raw": "{\"tasks\": [{\"title\": \"Call the insurance company about the claim\", \"deadline\": null, \"source_quote\": \"call the insurance company about the claim\"}, {\"title\": \"Clean out the fridge\", \"deadline\": null, \"source_quote\": \"clean out the fridge\"}, {\"title\": \"Water the plants\", \"deadline\": null, \"source_quote\": \"also water the plants\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Call the insurance company about the claim",
+      "deadline": null,
+      "source_quote": "call the insurance company about the claim"
+     },
+     {
+      "title": "Clean out the fridge",
+      "deadline": null,
+      "source_quote": "clean out the fridge"
+     },
+     {
+      "title": "Water the plants",
+      "deadline": null,
+      "source_quote": "also water the plants"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t15",
+   "raw": "{\"tasks\": [{\"title\": \"Grant application due the 18th\", \"deadline\": \"2026-12-18\", \"source_quote\": \"grant application due the 18th\"}, {\"title\": \"Ask her today\", \"deadline\": \"2026-12-03\", \"source_quote\": \"ask her today\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Grant application due the 18th",
+      "deadline": "2026-12-18",
+      "source_quote": "grant application due the 18th"
+     },
+     {
+      "title": "Ask her today",
+      "deadline": "2026-12-03",
+      "source_quote": "ask her today"
+     }
+    ]
+   },
+   "wall_s": 0.0003
+  },
+  {
+   "id": "t16",
+   "raw": "{\"tasks\": [{\"title\": \"Fix the squeaky door\", \"deadline\": null, \"source_quote\": \"fix the squeaky door\"}, {\"title\": \"Buy a new winter coat\", \"deadline\": null, \"source_quote\": \"buy a new winter coat\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Fix the squeaky door",
+      "deadline": null,
+      "source_quote": "fix the squeaky door"
+     },
+     {
+      "title": "Buy a new winter coat",
+      "deadline": null,
+      "source_quote": "buy a new winter coat"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t17",
+   "raw": "{\"tasks\": [{\"title\": \"Tomorrow drop kids at school early, then the parent teacher thing at 4, and pick up the dry cleaning on the way home\", \"deadline\": \"2026-12-01\", \"source_quote\": \"tomorrow drop kids at school early, then the parent teacher thing at 4, and pick up the dry cleaning on the way home\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Tomorrow drop kids at school early, then the parent teacher thing at 4, and pick up the dry cleaning on the way home",
+      "deadline": "2026-12-01",
+      "source_quote": "tomorrow drop kids at school early, then the parent teacher thing at 4, and pick up the dry cleaning on the way home"
+     }
+    ]
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t18",
+   "raw": "{\"tasks\": []}",
+   "parsed": {
+    "tasks": []
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t19",
+   "raw": "{\"tasks\": [{\"title\": \"For the move: book the van\", \"deadline\": null, \"source_quote\": \"for the move: book the van\"}, {\"title\": \"Get boxes\", \"deadline\": null, \"source_quote\": \"get boxes\"}, {\"title\": \"Change address with the bank\", \"deadline\": null, \"source_quote\": \"change address with the bank\"}, {\"title\": \"For the move also tell the post office to forward mail\", \"deadline\": null, \"source_quote\": \"oh for the move also tell the post office to forward mail\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "For the move: book the van",
+      "deadline": null,
+      "source_quote": "for the move: book the van"
+     },
+     {
+      "title": "Get boxes",
+      "deadline": null,
+      "source_quote": "get boxes"
+     },
+     {
+      "title": "Change address with the bank",
+      "deadline": null,
+      "source_quote": "change address with the bank"
+     },
+     {
+      "title": "For the move also tell the post office to forward mail",
+      "deadline": null,
+      "source_quote": "oh for the move also tell the post office to forward mail"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t20",
+   "raw": "{\"tasks\": [{\"title\": \"Clear the sink cabinet sunday night\", \"deadline\": \"2026-12-06\", \"source_quote\": \"ok so clear the sink cabinet sunday night\"}, {\"title\": \"Buy a birthday card for nana, her birthday is the 12th\", \"deadline\": \"2026-12-12\", \"source_quote\": \"also need to buy a birthday card for nana, her birthday is the 12th\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Clear the sink cabinet sunday night",
+      "deadline": "2026-12-06",
+      "source_quote": "ok so clear the sink cabinet sunday night"
+     },
+     {
+      "title": "Buy a birthday card for nana, her birthday is the 12th",
+      "deadline": "2026-12-12",
+      "source_quote": "also need to buy a birthday card for nana, her birthday is the 12th"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t21",
+   "raw": "{\"tasks\": [{\"title\": \"Update resume\", \"deadline\": null, \"source_quote\": \"update resume\"}, {\"title\": \"Apply to the two jobs i bookmarked\", \"deadline\": null, \"source_quote\": \"apply to the two jobs i bookmarked\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Update resume",
+      "deadline": null,
+      "source_quote": "update resume"
+     },
+     {
+      "title": "Apply to the two jobs i bookmarked",
+      "deadline": null,
+      "source_quote": "apply to the two jobs i bookmarked"
+     }
+    ]
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t22",
+   "raw": "{\"tasks\": [{\"title\": \"Maybe sign up for that pottery class\", \"deadline\": null, \"source_quote\": \"maybe sign up for that pottery class\"}, {\"title\": \"Finish the essay for english, due wednesday\", \"deadline\": \"2026-12-02\", \"source_quote\": \"need to finish the essay for english, due wednesday\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Maybe sign up for that pottery class",
+      "deadline": null,
+      "source_quote": "maybe sign up for that pottery class"
+     },
+     {
+      "title": "Finish the essay for english, due wednesday",
+      "deadline": "2026-12-02",
+      "source_quote": "need to finish the essay for english, due wednesday"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t23",
+   "raw": "{\"tasks\": [{\"title\": \"By the 4th: send rsvp for the wedding\", \"deadline\": \"2026-12-04\", \"source_quote\": \"by the 4th: send rsvp for the wedding\"}, {\"title\": \"By the 7th: renew car registration\", \"deadline\": \"2026-12-07\", \"source_quote\": \"by the 7th: renew car registration\"}, {\"title\": \"Sometime: clean the garage\", \"deadline\": null, \"source_quote\": \"sometime: clean the garage\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "By the 4th: send rsvp for the wedding",
+      "deadline": "2026-12-04",
+      "source_quote": "by the 4th: send rsvp for the wedding"
+     },
+     {
+      "title": "By the 7th: renew car registration",
+      "deadline": "2026-12-07",
+      "source_quote": "by the 7th: renew car registration"
+     },
+     {
+      "title": "Sometime: clean the garage",
+      "deadline": null,
+      "source_quote": "sometime: clean the garage"
+     }
+    ]
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t24",
+   "raw": "{\"tasks\": [{\"title\": \"Finish the website mockup for the client by friday\", \"deadline\": \"2026-12-04\", \"source_quote\": \"finish the website mockup for the client by friday\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Finish the website mockup for the client by friday",
+      "deadline": "2026-12-04",
+      "source_quote": "finish the website mockup for the client by friday"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t25",
+   "raw": "{\"tasks\": [{\"title\": \"Therapist said to write things down so here goes\", \"deadline\": null, \"source_quote\": \"therapist said to write things down so here goes\"}, {\"title\": \"Call mom back\", \"deadline\": null, \"source_quote\": \"call mom back\"}, {\"title\": \"Buy more coffee\", \"deadline\": null, \"source_quote\": \"buy more coffee\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Therapist said to write things down so here goes",
+      "deadline": null,
+      "source_quote": "therapist said to write things down so here goes"
+     },
+     {
+      "title": "Call mom back",
+      "deadline": null,
+      "source_quote": "call mom back"
+     },
+     {
+      "title": "Buy more coffee",
+      "deadline": null,
+      "source_quote": "buy more coffee"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t26",
+   "raw": "{\"tasks\": [{\"title\": \"Email the professor and the ta about the extension, and\", \"deadline\": null, \"source_quote\": \"email the professor and the TA about the extension, and\"}, {\"title\": \"Register for spring classes by the 9th when registration closes\", \"deadline\": \"2026-12-09\", \"source_quote\": \"also register for spring classes by the 9th when registration closes\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Email the professor and the ta about the extension, and",
+      "deadline": null,
+      "source_quote": "email the professor and the TA about the extension, and"
+     },
+     {
+      "title": "Register for spring classes by the 9th when registration closes",
+      "deadline": "2026-12-09",
+      "source_quote": "also register for spring classes by the 9th when registration closes"
+     }
+    ]
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t27",
+   "raw": "{\"tasks\": [{\"title\": \"Get the oil change\", \"deadline\": null, \"source_quote\": \"get the oil change\"}, {\"title\": \"Return jake's drill\", \"deadline\": \"2026-12-02\", \"source_quote\": \"return jake's drill\"}, {\"title\": \"Pick up the kids at 3 today\", \"deadline\": \"2026-11-30\", \"source_quote\": \"pick up the kids at 3 today\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Get the oil change",
+      "deadline": null,
+      "source_quote": "get the oil change"
+     },
+     {
+      "title": "Return jake's drill",
+      "deadline": "2026-12-02",
+      "source_quote": "return jake's drill"
+     },
+     {
+      "title": "Pick up the kids at 3 today",
+      "deadline": "2026-11-30",
+      "source_quote": "pick up the kids at 3 today"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t28",
+   "raw": "{\"tasks\": [{\"title\": \"Fix the bike tire\", \"deadline\": null, \"source_quote\": \"fix the bike tire\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Fix the bike tire",
+      "deadline": null,
+      "source_quote": "fix the bike tire"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t29",
+   "raw": "{\"tasks\": []}",
+   "parsed": {
+    "tasks": []
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t30",
+   "raw": "{\"tasks\": [{\"title\": \"Reply to the landlord\", \"deadline\": null, \"source_quote\": \"reply to the landlord\"}, {\"title\": \"Order printer ink\", \"deadline\": null, \"source_quote\": \"order printer ink\"}, {\"title\": \"Finish the chapter 4 reading for thursday class\", \"deadline\": \"2026-12-03\", \"source_quote\": \"finish the chapter 4 reading for thursday class\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Reply to the landlord",
+      "deadline": null,
+      "source_quote": "reply to the landlord"
+     },
+     {
+      "title": "Order printer ink",
+      "deadline": null,
+      "source_quote": "order printer ink"
+     },
+     {
+      "title": "Finish the chapter 4 reading for thursday class",
+      "deadline": "2026-12-03",
+      "source_quote": "finish the chapter 4 reading for thursday class"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t31",
+   "raw": "{\"tasks\": [{\"title\": \"Submit expense report\", \"deadline\": null, \"source_quote\": \"submit expense report\"}, {\"title\": \"Book the conference hotel both by friday\", \"deadline\": \"2026-12-04\", \"source_quote\": \"and book the conference hotel both by friday\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Submit expense report",
+      "deadline": null,
+      "source_quote": "submit expense report"
+     },
+     {
+      "title": "Book the conference hotel both by friday",
+      "deadline": "2026-12-04",
+      "source_quote": "and book the conference hotel both by friday"
+     }
+    ]
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t32",
+   "raw": "{\"tasks\": [{\"title\": \"Clean the apartment before the guests come\", \"deadline\": null, \"source_quote\": \"clean the apartment before the guests come\"}, {\"title\": \"Text ana about dinner plans\", \"deadline\": null, \"source_quote\": \"text ana about dinner plans\"}, {\"title\": \"Buy wine\", \"deadline\": null, \"source_quote\": \"buy wine\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Clean the apartment before the guests come",
+      "deadline": null,
+      "source_quote": "clean the apartment before the guests come"
+     },
+     {
+      "title": "Text ana about dinner plans",
+      "deadline": null,
+      "source_quote": "text ana about dinner plans"
+     },
+     {
+      "title": "Buy wine",
+      "deadline": null,
+      "source_quote": "buy wine"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t33",
+   "raw": "{\"tasks\": [{\"title\": \"Finish the quarterly budget by the 10th\", \"deadline\": \"2026-12-08\", \"source_quote\": \"finish the quarterly budget by the 10th\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Finish the quarterly budget by the 10th",
+      "deadline": "2026-12-08",
+      "source_quote": "finish the quarterly budget by the 10th"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t34",
+   "raw": "{\"tasks\": [{\"title\": \"Wrap presents\", \"deadline\": null, \"source_quote\": \"wrap presents\"}, {\"title\": \"Mail the package to grandma by the 14th, and write the holiday cards\", \"deadline\": \"2026-12-14\", \"source_quote\": \"mail the package to grandma by the 14th, and write the holiday cards\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Wrap presents",
+      "deadline": null,
+      "source_quote": "wrap presents"
+     },
+     {
+      "title": "Mail the package to grandma by the 14th, and write the holiday cards",
+      "deadline": "2026-12-14",
+      "source_quote": "mail the package to grandma by the 14th, and write the holiday cards"
+     }
+    ]
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t35",
+   "raw": "{\"tasks\": [{\"title\": \"Schedule the eye exam\", \"deadline\": \"2026-12-31\", \"source_quote\": \"need to schedule the eye exam\"}, {\"title\": \"Return the sweater to target\", \"deadline\": null, \"source_quote\": \"also return the sweater to target\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Schedule the eye exam",
+      "deadline": "2026-12-31",
+      "source_quote": "need to schedule the eye exam"
+     },
+     {
+      "title": "Return the sweater to target",
+      "deadline": null,
+      "source_quote": "also return the sweater to target"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t36",
+   "raw": "{\"tasks\": [{\"title\": \"Buy a treadmill\", \"deadline\": null, \"source_quote\": \"buy a treadmill\"}, {\"title\": \"Clean the car\", \"deadline\": null, \"source_quote\": \"clean the car\"}, {\"title\": \"Send the photos to aunt rita\", \"deadline\": null, \"source_quote\": \"send the photos to aunt rita\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Buy a treadmill",
+      "deadline": null,
+      "source_quote": "buy a treadmill"
+     },
+     {
+      "title": "Clean the car",
+      "deadline": null,
+      "source_quote": "clean the car"
+     },
+     {
+      "title": "Send the photos to aunt rita",
+      "deadline": null,
+      "source_quote": "send the photos to aunt rita"
+     }
+    ]
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t37",
+   "raw": "{\"tasks\": [{\"title\": \"Today: finish the lab writeup\", \"deadline\": \"2026-12-03\", \"source_quote\": \"today: finish the lab writeup\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Today: finish the lab writeup",
+      "deadline": "2026-12-03",
+      "source_quote": "today: finish the lab writeup"
+     }
+    ]
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t38",
+   "raw": "{\"tasks\": [{\"title\": \"Make slides for my book club talk on the 9th\", \"deadline\": \"2026-12-16\", \"source_quote\": \"need to make slides for my book club talk on the 9th\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Make slides for my book club talk on the 9th",
+      "deadline": "2026-12-16",
+      "source_quote": "need to make slides for my book club talk on the 9th"
+     }
+    ]
+   },
+   "wall_s": 0.0001
+  },
+  {
+   "id": "t39",
+   "raw": "{\"tasks\": [{\"title\": \"Pick up the package from the post office\", \"deadline\": null, \"source_quote\": \"pick up the package from the post office\"}, {\"title\": \"Buy stamps while im there\", \"deadline\": null, \"source_quote\": \"and buy stamps while im there\"}, {\"title\": \"Finish the scholarship form by the 15th\", \"deadline\": \"2026-12-15\", \"source_quote\": \"finish the scholarship form by the 15th\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Pick up the package from the post office",
+      "deadline": null,
+      "source_quote": "pick up the package from the post office"
+     },
+     {
+      "title": "Buy stamps while im there",
+      "deadline": null,
+      "source_quote": "and buy stamps while im there"
+     },
+     {
+      "title": "Finish the scholarship form by the 15th",
+      "deadline": "2026-12-15",
+      "source_quote": "finish the scholarship form by the 15th"
+     }
+    ]
+   },
+   "wall_s": 0.0002
+  },
+  {
+   "id": "t40",
+   "raw": "{\"tasks\": [{\"title\": \"1 call the bank about the fraud charge\", \"deadline\": \"2026-12-03\", \"source_quote\": \"1 call the bank about the fraud charge\"}, {\"title\": \"3 pay the credit card, due the 5th\", \"deadline\": \"2026-12-03\", \"source_quote\": \"3 pay the credit card, due the 5th\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "1 call the bank about the fraud charge",
+      "deadline": "2026-12-03",
+      "source_quote": "1 call the bank about the fraud charge"
+     },
+     {
+      "title": "3 pay the credit card, due the 5th",
+      "deadline": "2026-12-03",
+      "source_quote": "3 pay the credit card, due the 5th"
+     }
+    ]
+   },
+   "wall_s": 0.0003
+  }
+ ]
+}

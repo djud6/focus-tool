@@ -146,6 +146,7 @@ def aggregate(scored):
     dl = [d for s in scored for d in s["deadlines"]]
     dl_ok = sum(d["ok"] for d in dl)
     clean = sum(s["clean"] for s in scored)
+    invalid = sum(s.get("invalid", False) for s in scored)
     why = {}
     for s in scored:
         for w in s["invented_why"]:
@@ -159,6 +160,8 @@ def aggregate(scored):
         "merge_split_dump_rate": round(ms_dumps / len(scored), 3), "merge_split_ci": wilson(ms_dumps, len(scored)),
         "deadline_acc": round(dl_ok / len(dl), 3) if dl else None, "deadline_ci": wilson(dl_ok, len(dl)), "deadlines_scored": len(dl),
         "clean_rate": round(clean / len(scored), 3), "clean_ci": wilson(clean, len(scored)),
+        # per-dump outcome (PREREG-2.md): correct = clean, invalid = no usable output, incorrect = the rest
+        "correct": clean, "incorrect": len(scored) - clean - invalid, "invalid": invalid,
     }
 
 
@@ -238,7 +241,10 @@ def main():
     scored = []
     for r in run["results"]:
         tasks = (r["parsed"] or {}).get("tasks", [])
-        scored.append(score_case(by_id[r["id"]], tasks))
+        s = score_case(by_id[r["id"]], tasks)
+        if r["parsed"] is None:
+            s["invalid"], s["clean"] = True, False
+        scored.append(s)
     agg = aggregate(scored)
     verdict = verdicts(agg, run["meta"], run["results"])
     base = pathlib.Path(args.run).with_suffix("")
