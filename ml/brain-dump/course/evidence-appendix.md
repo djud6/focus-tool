@@ -6,8 +6,8 @@ and checked by the project author. Git commits record the order the work was don
 
 | Record | Version / ID | Source | Captured |
 |---|---|---|---|
-| Original plan | `PREREG.md` | written by the team | 2026-11-30, commit `7477ccb` |
-| Addendum: baseline, fresh set, decision rule | `PREREG-2.md` | written by the team | 2026-12-11, commit `0f7cd8d` (before any fresh run) |
+| Original plan | `PREREG.md` | drafted with Claude, approved by the project author | 2026-11-30, commit `7477ccb` |
+| Addendum: baseline, fresh set, decision rule | `PREREG-2.md` | drafted with Claude, approved by the project author | 2026-12-11, commit `0f7cd8d` (before any fresh run) |
 | Frozen systems | baseline b2, prompt v3, safeguard s2 | `baseline.py`, `run_bench.py`, `safeguard.py` | commit `16d6879` |
 | Raw outputs | `runs/<name>.json` | actual runs | timestamps in each file's `meta.run_at` |
 | Scores | `runs/<name>.score.json`, `.report.md` | `score.py` | regenerated from raw outputs |
