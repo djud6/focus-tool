@@ -43,6 +43,9 @@
   0.004,
   0.129
  ],
+ "correct": 1,
+ "incorrect": 38,
+ "invalid": 1,
  "warm_median_s": 10.27,
  "warm_p95_s": 49.29,
  "verdicts": {

@@ -36,6 +36,9 @@
    0,
    0.562
   ],
+  "correct": 0,
+  "incorrect": 3,
+  "invalid": 0,
   "warm_median_s": 6.78,
   "warm_p95_s": 6.94
  },
