@@ -8,7 +8,7 @@ without running a model.
 pip install psutil
 python score.py runs/baseline-fresh.json --data data/fresh.json
 python score.py runs/v3-fresh.json --data data/fresh.json
-python make_appendix.py            # rebuilds course/appendix-tables.md
+python make_appendix.py            # rebuilds course/records.md (appendices B-F)
 ```
 `runs/<name>.json` holds each system's raw output for every case. `score.py` turns it into `runs/<name>.score.json`
 and a readable `runs/<name>.report.md`.

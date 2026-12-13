@@ -1,4 +1,4 @@
-# Evidence appendix: brain dump → task list, rule baseline vs on-device AI
+# Appendix A. Evidence appendix: brain dump → task list, rule baseline vs on-device AI
 
 All paths are relative to `ml/brain-dump/`. **Provenance:** every AI output is a real run of Qwen3.5-0.8B on the
 first test PC; nothing is simulated. All test dumps are **synthetic**: fictional text written by Claude (an LLM)

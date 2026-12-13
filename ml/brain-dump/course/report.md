@@ -68,6 +68,15 @@ into a JSON schema the app can read.
 **Why this design.** Running on the device keeps private plans off any server and costs nothing per use. We tried
 the stock model with a prompt first, as the cheapest option.
 
+| Component | Key specification (full text in Appendix B) |
+|---|---|
+| AI prompt v1 (original) | "deadline: a date as YYYY-MM-DD only when a specific day is given… A weekday means the next one after today." Today's date is given in the prompt. |
+| AI prompt v3 (final) | "when: copy the exact words that say which day the task is due. If the writer changes the day, copy the newest words. Most tasks have no day: then null. Never write a date yourself." |
+| Other prompt rules (all versions) | one task per action, even if mentioned twice; leave out cancelled ideas; feelings are not tasks; a shopping list is one task; copy the exact source words |
+| Model settings | Qwen3.5-0.8B Q4_K_M, llama.cpp b12844, temperature 0, seed 42, JSON schema, 512 output tokens (v3) |
+| Baseline rules | ~90 action verbs; cancel phrases ("forget it", "scratch that", "nah", "never mind", "can wait"); feeling words ("tired", "stressed", "wish", "ugh"); key-word match for revisits |
+| Date code | today/tonight = today; tomorrow = +1; weekday = next one after today; "december 15", "the 1st" = that date; the last day named wins |
+
 **Implemented, simulated, proposed.** The baseline, the AI pipeline, the safeguard, the scoring and a side-by-side
 demo page (`demo.py`) are implemented; no results are simulated. The brain-dump screen inside the app is
 *proposed*; it exists only in the design prototype.
@@ -94,7 +103,20 @@ We used three sets:
 
 Expected outputs, scoring rules (`score.py`) and the decision rule (`PREREG-2.md`) were committed before the fresh
 run: *Proceed* if the AI met every criterion and beat the baseline, *Modify* if it only beat the baseline, *Decline*
-otherwise. Both systems got identical inputs and the same scorer; raw outputs and settings are in `runs/`.
+otherwise. Both systems got identical inputs and the same scorer. Every case, expected result and raw output is in
+Appendices D–F.
+
+**Worked example: tracing the conflicting-instruction case f16 through both systems.**
+
+| Step | What happens |
+|---|---|
+| Input (Monday Dec 7) | "book the restaurant for wednesday. maybe a movie after, eh skip the movie. actually make the restaurant booking for thursday instead" |
+| Expected | one task, *Book the restaurant*, due **Thu Dec 10**; "maybe a movie after" was cancelled |
+| Baseline | finds "book the restaurant for wednesday"; "skip the movie" is a cancel phrase, so the movie is dropped; the third clause shares "restaurant", so it updates the date to Thursday → **Thu Dec 10. Correct.** |
+| AI v1 raw | `{"title":"Book restaurant for Thursday","deadline":"2026-12-07"}`, `{"title":"Skip the movie","deadline":"2026-12-07"}` → wrong date, cancelled idea kept. **Incorrect.** |
+| AI v3 raw | `{"title":"Book restaurant for Thursday","when":"Thursday","source_quote":"book the restaurant for thursday instead"}`; date code → Thu Dec 10 |
+| Safeguard S3 | the quote is a paraphrase; its closest match is the *first* sentence, which does not contain "Thursday", so the date is removed → **no date. Incorrect.** |
+| Score reasoning | the task is linked to the expected task (its quote overlaps the evidence), so it is not missed or invented; the only error is the date (expected 2026-12-10, got none), so the dump is not clean |
 
 **Results on the reserved fresh set (20 dumps):**
 
@@ -132,9 +154,15 @@ calculating. *Revision:* the model now copies the deadline words, and code does 
 
 We also removed the example words from the prompt (v3).
 
-*Tested change (fresh set):* deadline accuracy rose from 44% to 92%, and correct dumps from 4/20 to 11/20. S3
-removed 25 made-up deadlines and S2 correctly flagged one cancelled idea. Our first version of S2 also checked the
-next sentence; on dev case d11 it hid real tasks, so we narrowed it.
+*Tested change:* on the fresh set, deadline accuracy rose from 44% to 92%. S3 removed 25 made-up deadlines and
+S2 correctly flagged one cancelled idea. Our first version of S2 also checked the next sentence; on dev case d11 it
+hid real tasks, so we narrowed it.
+
+| AI v3, same raw outputs | Correct without safeguard | Correct with safeguard | Dumps fixed | Dumps broken |
+|---|---|---|---|---|
+| Dev (15) | 4 | 5 | 1 (d11) | 0 |
+| Test (40) | 8 | 9 | 4 | 3 (t20, t22, t35) |
+| Fresh (20) | 4 | 11 | 8 | 1 (f16) |
 
 **Human authority.** Only the user can save a task. The system proposes and explains; it never schedules on its
 own.
@@ -209,3 +237,8 @@ safeguards, shared work), one thing a specific result taught them, and what they
 **[Member 2]:** Contribution: … Reflection: …
 
 **[Member 3, if any]:** Contribution: … Reflection: …
+
+**Appendices** (submitted as separate documents): **A.** Evidence appendix: plan, checkpoints, failure record,
+revision, results. **B.** System specifications: settings, prompts, schemas, full source code, plans as written.
+**C.** Result totals. **D–F.** Every fresh, test and dev case with its expected result, every system's raw output,
+and its score and explanation. **Screenshots 01–05.**
