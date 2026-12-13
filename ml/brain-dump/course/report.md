@@ -58,12 +58,13 @@ into a JSON schema the app can read.
 
 **Input-to-output flow (final version):**
 
-1. The user types a dump; the app adds today's date.
-2. The model reads the prompt and the dump and returns, for each task, a title, `when` (the exact deadline words,
-   or null) and a source quote.
-3. `dates.py` turns `when` into a date.
-4. The safeguard (Section 5) checks each task.
-5. The review screen shows the tasks. Flagged tasks start unticked, with the reason shown. The user decides.
+| Stage | Input | Output |
+|---|---|---|
+| 1. Capture | the user's typed dump | dump text + today's date |
+| 2. Model (prompt v3) | prompt + dump | per task: title, `when` (exact deadline words or null), source quote |
+| 3. Date code | `when` + today's date | a calendar date or none |
+| 4. Safeguard S1–S3 (Section 5) | tasks + dump | tasks shown ticked, shown unticked with a reason, or withheld |
+| 5. Review screen | proposed tasks | only the tasks the user ticks are saved |
 
 **Why this design.** Running on the device keeps private plans off any server and costs nothing per use. We tried
 the stock model with a prompt first, as the cheapest option.
@@ -79,27 +80,27 @@ the stock model with a prompt first, as the cheapest option.
 
 **Implemented, simulated, proposed.** The baseline, the AI pipeline, the safeguard, the scoring and a side-by-side
 demo page (`demo.py`) are implemented; no results are simulated. The brain-dump screen inside the app is
-*proposed*; it exists only in the design prototype.
+*proposed*; it exists only in the design prototype. Appendix A explains how to open and run the prototype.
 
 # 4. Evaluation method and results
 
-**Cases.** Each dump is tagged with the failure conditions it tests:
+**Cases.** Each dump is tagged with the conditions it tests:
 
-- **ordinary use:** plain tasks;
-- **relative dates:** "by thursday";
-- **conflicting instructions:** the deadline changes mid-dump;
-- **cancelled ideas;**
-- **feelings that are not tasks;**
-- **revisits:** the same task mentioned twice;
-- **several actions in one sentence.**
-
-We used three sets:
+| Condition | Example |
+|---|---|
+| Ordinary use | "fix the bike tire" |
+| Relative dates | "pay the water bill by december 10" |
+| Conflicting instructions | "by friday… no wait, the tutor wants it thursday" |
+| Cancelled ideas | "maybe learn guitar… nah guitar can wait" |
+| Feelings, not tasks | "stressed about money again" |
+| Revisits (one task mentioned twice) | "update my resume… for the resume add the internship" |
+| Several actions in one sentence | "fold the laundry and put away the dishes" |
 
 | Set | Dumps | Role |
 |---|---|---|
 | Dev | 15 | building and tuning both systems |
-| Test | 40 | finding the AI's first failure; one run of each final system |
-| Fresh (reserved) | 20 | committed to git before any system ran on it; one run each |
+| Test | 40 | the stock run's failures here shaped the revision, so this is **not** a held-out set; one run of each final system |
+| Fresh (reserved) | 20 | committed to git before any system ran on it; one run each; the only clean held-out evidence |
 
 Expected outputs, scoring rules (`score.py`) and the decision rule (`PREREG-2.md`) were committed before the fresh
 run: *Proceed* if the AI met every criterion and beat the baseline, *Modify* if it only beat the baseline, *Decline*
@@ -127,7 +128,7 @@ Appendices D–F.
 | AI, revised, no safeguard | 4/20 | 16/20 | 0/20 | 44% (17/39) | 3/48 |
 | AI, revised + safeguard | 11/20 | 9/20 | 0/20 | 92% (36/39) | 2/47 |
 
-On the 40-dump test set: baseline 19/40 correct, final AI 9/40 (1 invalid). The AI missed fewer tasks (13/100 against
+On the test set, which is not held out and so favours the revised AI: baseline 19/40 correct, final AI 9/40 (1 invalid). The AI missed fewer tasks (13/100 against
 20/100) but invented far more (20/115 against 4/84). It took 6.5 s per dump (95th percentile 8.6 s) and 1.0–1.4 GB
 of memory; the baseline took under 2 ms.
 
@@ -146,13 +147,13 @@ calculating. *Revision:* the model now copies the deadline words, and code does 
 **Failure B.** The model invented deadline words (dev case d01). For "fix the leaking tap" it returned
 `when: "by thursday"`, words that appear in our prompt's examples but not in the dump.
 
-*Safeguard:* code now checks every task before the user sees it.
+*Safeguard:* code checks every task before the user sees it. We also removed the example words from the prompt (v3).
 
-- **S1** withholds a task whose quote is not in the dump.
-- **S2** shows a task unticked as "possibly cancelled" when a cancel word follows it in the same sentence.
-- **S3** removes a deadline unless its words appear in the task's own sentence.
-
-We also removed the example words from the prompt (v3).
+| Check | Rule | Effect |
+|---|---|---|
+| S1 | the task's quote is not in the dump | task withheld |
+| S2 | a cancel word follows the quote in the same sentence | task shown unticked, "possibly cancelled" |
+| S3 | the deadline words are not in the task's own sentence | deadline removed |
 
 *Tested change:* on the fresh set, deadline accuracy rose from 44% to 92%. S3 removed 25 made-up deadlines and
 S2 correctly flagged one cancelled idea. Our first version of S2 also checked the next sentence; on dev case d11 it
@@ -184,13 +185,12 @@ flags, and show progress during the 7-second wait.
 The pre-registered rule gives **Decline**: the AI was correct on 11/20 fresh dumps against the rules' 17/20, while
 costing 587 MB of disk, about 1 GB of memory and several seconds per dump.
 
-**Operating conditions.** The rules are the default. An AI feature returns only if it beats them on a fresh set of
-*real*, consented user dumps, with invented tasks at 5% or less.
-
-**Stop conditions.** Stop if invented tasks exceed 5% in user corrections, if any task is ever saved without a tick,
-or if memory exceeds 1.5 GB on an 8 GB machine.
-
-**When it fails.** The user unticks or edits the task, and the rules' output stays available.
+| Condition | Rule |
+|---|---|
+| Default | the rules convert every dump |
+| Reconsider AI only if | it beats the rules on a fresh set of *real*, consented user dumps, with invented tasks ≤ 5% |
+| Stop the AI if | invented tasks exceed 5% of user corrections; any task is saved without a tick; memory exceeds 1.5 GB on an 8 GB machine |
+| When it fails | the user unticks or edits the task; the rules' output stays available |
 
 **A belief the evidence changed:** we expected a language model to handle casual writing far better than
 hand-written rules. On short dumps, rules plus good date code won, and the model's main contribution was new
@@ -200,7 +200,7 @@ kinds of errors.
 
 # 7. Limitations, constraints and costs
 
-One test laptop (i7-8665U, 8 GB RAM, no GPU); short synthetic dumps from one author; one model size; a prepared
+One test laptop (i7-8665U, 8 GB RAM, no GPU); short synthetic dumps, all written with Claude; one model size; a prepared
 LoRA fine-tuning notebook was not run. There is no per-use fee; the costs are disk, memory, battery and waiting time.
 
 # 8. Tools, sources and disclosure
@@ -215,7 +215,7 @@ All AI outputs are real runs. Nothing is simulated or illustrative except the in
 prototype.
 
 **Material reused:** the Follow-Through app and its design prototype, and the November 30 plan and 40-dump test set,
-from an earlier personal project.
+from an earlier project by [TEAM: member name].
 
 **Added for this course:** the baseline, the date code, prompts v2 and v3, the safeguard, the dev and fresh sets,
 all comparison runs, and the demo.
@@ -229,8 +229,10 @@ all comparison runs, and the demo.
 
 # 9. Contributions and reflections
 
-[TEAM: each member writes ~100 words in their own words: their role (test cases, workflow, checking results,
-safeguards, shared work), one thing a specific result taught them, and what they would improve.]
+[TEAM: the rest of the report is ~1,330 words, so reflections can total ~450 (about 140 each for three members,
+or 200 each for two) and stay under 1,800. Each member writes in their own words: their role in preparing test
+cases, building the workflow, checking results and developing safeguards (including shared work); one thing a
+specific result taught them; and what they would improve.]
 
 **[Member 1]:** Contribution: … Reflection: …
 

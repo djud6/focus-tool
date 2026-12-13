@@ -12,7 +12,7 @@ import run_bench
 
 HERE = pathlib.Path(__file__).parent
 SETS = {"fresh": "data/fresh.json", "test": "data/test.json", "dev": "data/dev.json"}
-SET_TITLES = {"fresh": "reserved final evaluation", "test": "failure discovery and second check", "dev": "development"}
+SET_TITLES = {"fresh": "reserved final evaluation", "test": "used during development, not held out", "dev": "development"}
 # per set: (label, run name) in the order they are shown; the first AI run is the original, the last the final system
 SYSTEMS = {
     "fresh": [("Baseline (rules b2)", "baseline-fresh"), ("AI v1 (original)", "v1-fresh"),
@@ -90,7 +90,8 @@ def section_specs(lines):
     for fname, title in SOURCES:
         lines += [f"### {fname}: {title}", "", "```python", (HERE / fname).read_text(encoding="utf-8").rstrip(), "```", ""]
     lines += ["## B5. Plans as written before evaluation (verbatim)", "",
-              "`PREREG.md` (2026-11-30, before any test output) and `PREREG-2.md` (2026-12-11, before any fresh run).", ""]
+              "`PREREG.md` (2026-11-30, before any test output) and `PREREG-2.md` (2026-12-11, before any fresh run). "
+              "They are reproduced unedited; \"project author\" in them means the team member who built the app.", ""]
     for fname in ("PREREG.md", "PREREG-2.md"):
         body = (HERE / fname).read_text(encoding="utf-8").replace("\n# ", "\n#### ").replace("\n## ", "\n#### ")
         lines += [f"### {fname}", "", body.split("\n", 1)[1].strip(), ""]

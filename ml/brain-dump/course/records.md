@@ -1003,7 +1003,7 @@ if __name__ == "__main__":
 
 ## B5. Plans as written before evaluation (verbatim)
 
-`PREREG.md` (2026-11-30, before any test output) and `PREREG-2.md` (2026-12-11, before any fresh run).
+`PREREG.md` (2026-11-30, before any test output) and `PREREG-2.md` (2026-12-11, before any fresh run). They are reproduced unedited; "project author" in them means the team member who built the app.
 
 ### PREREG.md
 
@@ -1849,7 +1849,7 @@ Each record gives the input, the expected result, every system's output and its 
 - Shown ticked: Write thank you cards — due none · when: "tomorrow" — quote: "write the thank you cards." *(S3: deadline words 'tomorrow' are not next to this task)*
 - Shown ticked: Ask about flea meds — due none · when: "tomorrow" — quote: "ask about the flea meds too" *(S3: deadline words 'tomorrow' are not next to this task)*
 
-# Appendix E. Test set: 40 dumps (failure discovery and second check)
+# Appendix E. Test set: 40 dumps (used during development, not held out)
 
 Source: `data/test.json`. Expected results were written before the systems were run on this set. Scores are per dump.
 

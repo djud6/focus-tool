@@ -1,13 +1,27 @@
 # Appendix A. Evidence appendix: brain dump → task list, rule baseline vs on-device AI
 
-All paths are relative to `ml/brain-dump/`. **Provenance:** every AI output is a real run of Qwen3.5-0.8B on the
-first test PC; nothing is simulated. All test dumps are **synthetic**: fictional text written by Claude (an LLM)
-and checked by the project author. Git commits record the order the work was done in (`git log -- ml/brain-dump`).
+**Provenance:** every AI output is a real run of Qwen3.5-0.8B on the first test PC; nothing is simulated. All
+test dumps are **synthetic**: fictional text written by Claude (an LLM) and checked by the team. Git commits record
+the order the work was done in. File names below (`PREREG.md`, `runs/…`) are in the prototype folder; their full
+contents are reproduced in Appendices B–F, so nothing has to be opened separately.
+
+**How to inspect the prototype.** The prototype is the `prototype/` folder in the submission zip (code, test cases,
+every raw output and score; the 533 MB model is not included). With Python 3 and `pip install psutil`, from inside it:
+
+| Command | What it shows | Needs the model? |
+|---|---|---|
+| `python score.py --check-data --data data/fresh.json` | every expected-result quote is an exact part of its dump | no |
+| `python score.py runs/v3-fresh.json --data data/fresh.json` | re-scores the saved AI outputs: 11/20 correct | no |
+| `python baseline.py --name check --data data/fresh.json` | re-runs the rules; same output as `runs/baseline-fresh.json` | no |
+| `python demo.py`, then open http://127.0.0.1:8000 | type any dump and see the rules and the AI side by side | yes (533 MB) |
+| `python run_bench.py --model <gguf> --name v3-fresh --data data/fresh.json --prompt v3` | re-runs the AI on the fresh set | yes |
+
+Model download steps and a file map are in `course/REPRODUCE.md`.
 
 | Record | Version / ID | Source | Captured |
 |---|---|---|---|
-| Original plan | `PREREG.md` | drafted with Claude, approved by the project author | 2026-11-30, commit `7477ccb` |
-| Addendum: baseline, fresh set, decision rule | `PREREG-2.md` | drafted with Claude, approved by the project author | 2026-12-11, commit `0f7cd8d` (before any fresh run) |
+| Original plan | `PREREG.md` | drafted with Claude, approved by the team | 2026-11-30, commit `7477ccb` |
+| Addendum: baseline, fresh set, decision rule | `PREREG-2.md` | drafted with Claude, approved by the team | 2026-12-11, commit `0f7cd8d` (before any fresh run) |
 | Frozen systems | baseline b2, prompt v3, safeguard s2 | `baseline.py`, `run_bench.py`, `safeguard.py` | commit `16d6879` |
 | Raw outputs | `runs/<name>.json` | actual runs | timestamps in each file's `meta.run_at` |
 | Scores | `runs/<name>.score.json`, `.report.md` | `score.py` | regenerated from raw outputs |
@@ -17,9 +31,8 @@ and checked by the project author. Git commits record the order the work was don
 
 ## Checkpoint 1: Initial plan and expected outcomes
 
-**Problem.** People who struggle to start planning (the app's users: students and people with ADHD-like
-follow-through problems) can write a messy "brain dump" easily, but turning it into a clean list of tasks is
-the step where they stall.
+**Problem.** Students who struggle to start planning can write a messy "brain dump" easily, but turning it into
+a clean list of tasks is the step where they stall.
 
 **System under test.** The user types a dump; the system proposes tasks (title, deadline or none, source quote);
 the user reviews them on the "Review tasks" screen. Nothing is saved until the user ticks it.
@@ -158,8 +171,9 @@ guitar"), feelings turned into tasks (stock t05 "Address feelings of being overw
 | **AI v3 + s2 (frozen)** | **5/15** | **0/15** | **92%** | **3/33** |
 | Baseline b2 (frozen) | 15/15 | 0/15 | 100% | 0/34 |
 
-v3 was chosen over v2 before the fresh run because it made fewer invented dates *before* the safeguard
-(4 vs 2 correct) and had no invalid outputs; with the safeguard the two differ by one dump.
+v3 was chosen over v2 before the fresh run. Without the safeguard it had more correct dumps (4/15 vs 2/15),
+higher deadline accuracy (54% vs 40%) and no invalid outputs (0 vs 1), though it invented slightly more tasks
+(5/35 vs 4/33). With the safeguard the two differ by one dump (5 vs 6), within noise on 15 cases.
 The baseline's 15/15 is expected: its rules were written while looking at these same 15 dumps.
 
 ---
@@ -173,7 +187,8 @@ The baseline's 15/15 is expected: its rules were written while looking at these 
 | AI v3, no safeguard | 4/20 | 16/20 | 0/20 | 3/45 | 3/48 | 44% (17/39) |
 | **AI v3 + safeguard** | **11/20** | 9/20 | 0/20 | 3/45 | 2/47 | 92% (36/39) |
 
-**Test set (40 dumps)** as a second check: baseline **19/40** correct; AI v1 1/40; AI v3 + safeguard **9/40**
+**Test set (40 dumps).** This is *not* a clean held-out set: the stock run's failures on it (Failure A) shaped the
+v1 → v2 change, so its results lean towards the revised AI. Baseline **19/40** correct; AI v1 1/40; AI v3 + safeguard **9/40**
 (1 invalid). On this set the AI missed fewer tasks than the baseline (13/100 vs 20/100), but it invented far more
 (20/115 vs 4/84).
 
