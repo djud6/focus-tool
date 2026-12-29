@@ -1,0 +1,964 @@
+{
+ "meta": {
+  "name": "tuned-v3fix-q4-dev",
+  "model": "vendor/models/tuned-v3-q4_k_m.gguf",
+  "model_sha256": "abb2acd1451e7ce037f6a41d8c443f9448280dcd59d2cd130cd09ea1c603f0d2",
+  "model_bytes": 534701696,
+  "llama_version": [
+   "version: 1.1.0-dev (build 12844, commit db1165480)",
+   "built with Clang 22.1.8 for Windows x86_64"
+  ],
+  "command": [
+   "C:\\Users\\David\\Documents\\vs code\\focus-tool\\ml\\brain-dump\\vendor\\llama.cpp\\llama-server.exe",
+   "-m",
+   "vendor/models/tuned-v3-q4_k_m.gguf",
+   "-c",
+   "4096",
+   "-t",
+   "4",
+   "--temp",
+   "0",
+   "--seed",
+   "42",
+   "--port",
+   "8091",
+   "--jinja",
+   "--reasoning",
+   "off"
+  ],
+  "prompt_version": "v3",
+  "safeguard": "s2",
+  "data": "data/dev.json",
+  "threads": 4,
+  "free_ram_mb_at_start": 780,
+  "load_s": 7.36,
+  "cold_first_answer_s": 14.505,
+  "peak_working_set_mb": 978.4,
+  "peak_pagefile_mb": 735.1,
+  "run_at": "2026-12-29T17:52:09"
+ },
+ "results": [
+  {
+   "id": "d01",
+   "raw": "{\"tasks\":[{\"title\":\"Fix the leaking tap\",\"when\":null,\"source_quote\":\"need to fix the leaking tap\"},{\"title\":\"Renew library card\",\"when\":null,\"source_quote\":\"renew my library card\"},{\"title\":\"Finish the cover letter\",\"when\":\"wednesday\",\"source_quote\":\"finish the cover letter by wednesday\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Fix the leaking tap",
+      "deadline": null,
+      "when": null,
+      "source_quote": "need to fix the leaking tap"
+     },
+     {
+      "title": "Renew library card",
+      "deadline": null,
+      "when": null,
+      "source_quote": "renew my library card"
+     },
+     {
+      "title": "Finish the cover letter",
+      "deadline": "2026-12-02",
+      "when": "wednesday",
+      "source_quote": "finish the cover letter by wednesday"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 7.145,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 198,
+    "prompt_ms": 2654.207,
+    "prompt_per_token_ms": 13.405085858585858,
+    "prompt_per_second": 74.59855241132286,
+    "predicted_n": 69,
+    "predicted_ms": 4467.831,
+    "predicted_per_token_ms": 65.70339705882353,
+    "predicted_per_second": 15.21991319725388
+   },
+   "usage": {
+    "completion_tokens": 69,
+    "prompt_tokens": 198,
+    "total_tokens": 267,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Fix the leaking tap",
+     "deadline": null,
+     "when": null,
+     "source_quote": "need to fix the leaking tap"
+    },
+    {
+     "title": "Renew library card",
+     "deadline": null,
+     "when": null,
+     "source_quote": "renew my library card"
+    },
+    {
+     "title": "Finish the cover letter",
+     "deadline": "2026-12-02",
+     "when": "wednesday",
+     "source_quote": "finish the cover letter by wednesday"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d02",
+   "raw": "{\"tasks\":[{\"title\":\"Book the hair appointment\",\"when\":\"tuesday\",\"source_quote\":\"book the hair appointment for saturday\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Book the hair appointment",
+      "deadline": null,
+      "when": "tuesday",
+      "source_quote": "book the hair appointment for saturday",
+      "note": "S3: deadline words 'tuesday' are not next to this task"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 2.18,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 50,
+    "prompt_ms": 630.242,
+    "prompt_per_token_ms": 12.60484,
+    "prompt_per_second": 79.33460480259964,
+    "predicted_n": 28,
+    "predicted_ms": 1537.566,
+    "predicted_per_token_ms": 56.94688888888889,
+    "predicted_per_second": 17.560221805112757
+   },
+   "usage": {
+    "completion_tokens": 28,
+    "prompt_tokens": 217,
+    "total_tokens": 245,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Book the hair appointment",
+     "deadline": "2026-12-08",
+     "when": "tuesday",
+     "source_quote": "book the hair appointment for saturday"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d03",
+   "raw": "{\"tasks\":[{\"title\":\"Pick up kids jackets from lost and found\",\"when\":null,\"source_quote\":\"pick up the kids jackets from lost and found\"},{\"title\":\"Email the coach about practice\",\"when\":null,\"source_quote\":\"email the coach about practice\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Pick up kids jackets from lost and found",
+      "deadline": null,
+      "when": null,
+      "source_quote": "pick up the kids jackets from lost and found"
+     },
+     {
+      "title": "Email the coach about practice",
+      "deadline": null,
+      "when": null,
+      "source_quote": "email the coach about practice"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 3.904,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 33,
+    "prompt_ms": 454.133,
+    "prompt_per_token_ms": 13.76160606060606,
+    "prompt_per_second": 72.6659370712985,
+    "predicted_n": 54,
+    "predicted_ms": 3440.641,
+    "predicted_per_token_ms": 64.91775471698114,
+    "predicted_per_second": 15.404106385990286
+   },
+   "usage": {
+    "completion_tokens": 54,
+    "prompt_tokens": 200,
+    "total_tokens": 254,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Pick up kids jackets from lost and found",
+     "deadline": null,
+     "when": null,
+     "source_quote": "pick up the kids jackets from lost and found"
+    },
+    {
+     "title": "Email the coach about practice",
+     "deadline": null,
+     "when": null,
+     "source_quote": "email the coach about practice"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d04",
+   "raw": "{\"tasks\":[{\"title\":\"Water the plants\",\"when\":\"tomorrow\",\"source_quote\":\"water the plants tomorrow\"},{\"title\":\"Return the drill to Sam\",\"when\":\"friday\",\"source_quote\":\"return the drill to sam by friday\"},{\"title\":\"Order printer ink\",\"when\":null,\"source_quote\":\"order printer ink\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Water the plants",
+      "deadline": "2026-12-02",
+      "when": "tomorrow",
+      "source_quote": "water the plants tomorrow"
+     },
+     {
+      "title": "Return the drill to Sam",
+      "deadline": "2026-12-04",
+      "when": "friday",
+      "source_quote": "return the drill to sam by friday"
+     },
+     {
+      "title": "Order printer ink",
+      "deadline": null,
+      "when": null,
+      "source_quote": "order printer ink"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 4.719,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 33,
+    "prompt_ms": 591.878,
+    "prompt_per_token_ms": 17.93569696969697,
+    "prompt_per_second": 55.7547332389445,
+    "predicted_n": 65,
+    "predicted_ms": 4103.842,
+    "predicted_per_token_ms": 64.12253125,
+    "predicted_per_second": 15.595142308110304
+   },
+   "usage": {
+    "completion_tokens": 65,
+    "prompt_tokens": 200,
+    "total_tokens": 265,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Water the plants",
+     "deadline": "2026-12-02",
+     "when": "tomorrow",
+     "source_quote": "water the plants tomorrow"
+    },
+    {
+     "title": "Return the drill to Sam",
+     "deadline": "2026-12-04",
+     "when": "friday",
+     "source_quote": "return the drill to sam by friday"
+    },
+    {
+     "title": "Order printer ink",
+     "deadline": null,
+     "when": null,
+     "source_quote": "order printer ink"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d05",
+   "raw": "{\"tasks\":[{\"title\":\"Finish Linda's report\",\"when\":\"sunday\",\"source_quote\":\"the report for linda is due monday\"},{\"title\":\"Book flights home\",\"when\":\"christmas\",\"source_quote\":\"book flights home for christmas\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Finish Linda's report",
+      "deadline": null,
+      "when": "sunday",
+      "source_quote": "the report for linda is due monday",
+      "note": "S3: deadline words 'sunday' are not next to this task"
+     },
+     {
+      "title": "Book flights home",
+      "deadline": null,
+      "when": "christmas",
+      "source_quote": "book flights home for christmas"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 3.242,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 42,
+    "prompt_ms": 557.241,
+    "prompt_per_token_ms": 13.267642857142857,
+    "prompt_per_second": 75.37133843346056,
+    "predicted_n": 48,
+    "predicted_ms": 2659.511,
+    "predicted_per_token_ms": 56.58534042553192,
+    "predicted_per_second": 17.672421734672277
+   },
+   "usage": {
+    "completion_tokens": 48,
+    "prompt_tokens": 209,
+    "total_tokens": 257,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Finish Linda's report",
+     "deadline": "2026-12-06",
+     "when": "sunday",
+     "source_quote": "the report for linda is due monday"
+    },
+    {
+     "title": "Book flights home",
+     "deadline": null,
+     "when": "christmas",
+     "source_quote": "book flights home for christmas"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d06",
+   "raw": "{\"tasks\":[{\"title\":\"Pay the rent\",\"when\":\"the 1st\",\"source_quote\":\"pay rent by the 1st\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Pay the rent",
+      "deadline": "2026-12-01",
+      "when": "the 1st",
+      "source_quote": "pay rent by the 1st"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 2.487,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 49,
+    "prompt_ms": 590.84,
+    "prompt_per_token_ms": 12.05795918367347,
+    "prompt_per_second": 82.93277367815313,
+    "predicted_n": 29,
+    "predicted_ms": 1884.113,
+    "predicted_per_token_ms": 67.28975,
+    "predicted_per_second": 14.861104402973707
+   },
+   "usage": {
+    "completion_tokens": 29,
+    "prompt_tokens": 216,
+    "total_tokens": 245,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Pay the rent",
+     "deadline": "2026-12-01",
+     "when": "the 1st",
+     "source_quote": "pay rent by the 1st"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d07",
+   "raw": "{\"tasks\":[{\"title\":\"Wash the car\",\"when\":\"tonight\",\"source_quote\":\"tonight wash the car\"},{\"title\":\"Vacuum the inside\",\"when\":null,\"source_quote\":\"vacuum the inside\"},{\"title\":\"Send the contract to the lawyer\",\"when\":\"monday\",\"source_quote\":\"monday send the contract to the lawyer\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Wash the car",
+      "deadline": "2026-12-04",
+      "when": "tonight",
+      "source_quote": "tonight wash the car"
+     },
+     {
+      "title": "Vacuum the inside",
+      "deadline": null,
+      "when": null,
+      "source_quote": "vacuum the inside"
+     },
+     {
+      "title": "Send the contract to the lawyer",
+      "deadline": "2026-12-07",
+      "when": "monday",
+      "source_quote": "monday send the contract to the lawyer"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 5.354,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 30,
+    "prompt_ms": 509.898,
+    "prompt_per_token_ms": 16.9966,
+    "prompt_per_second": 58.83529647105892,
+    "predicted_n": 71,
+    "predicted_ms": 4832.265,
+    "predicted_per_token_ms": 69.03235714285715,
+    "predicted_per_second": 14.485960517479896
+   },
+   "usage": {
+    "completion_tokens": 71,
+    "prompt_tokens": 197,
+    "total_tokens": 268,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Wash the car",
+     "deadline": "2026-12-04",
+     "when": "tonight",
+     "source_quote": "tonight wash the car"
+    },
+    {
+     "title": "Vacuum the inside",
+     "deadline": null,
+     "when": null,
+     "source_quote": "vacuum the inside"
+    },
+    {
+     "title": "Send the contract to the lawyer",
+     "deadline": "2026-12-07",
+     "when": "monday",
+     "source_quote": "monday send the contract to the lawyer"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d08",
+   "raw": "{\"tasks\":[{\"title\":\"Clear space on the laptop\",\"when\":null,\"source_quote\":\"need to clear space on the laptop\"},{\"title\":\"Call the bank about the weird charge\",\"when\":null,\"source_quote\":\"call the bank about the weird charge\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Clear space on the laptop",
+      "deadline": null,
+      "when": null,
+      "source_quote": "need to clear space on the laptop"
+     },
+     {
+      "title": "Call the bank about the weird charge",
+      "deadline": null,
+      "when": null,
+      "source_quote": "call the bank about the weird charge"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 3.814,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 42,
+    "prompt_ms": 516.51,
+    "prompt_per_token_ms": 12.297857142857143,
+    "prompt_per_second": 81.31497938084452,
+    "predicted_n": 53,
+    "predicted_ms": 3266.151,
+    "predicted_per_token_ms": 62.81059615384615,
+    "predicted_per_second": 15.920880571657587
+   },
+   "usage": {
+    "completion_tokens": 53,
+    "prompt_tokens": 209,
+    "total_tokens": 262,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Clear space on the laptop",
+     "deadline": null,
+     "when": null,
+     "source_quote": "need to clear space on the laptop"
+    },
+    {
+     "title": "Call the bank about the weird charge",
+     "deadline": null,
+     "when": null,
+     "source_quote": "call the bank about the weird charge"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d09",
+   "raw": "{\"tasks\":[{\"title\":\"Write the group project cover page\",\"when\":null,\"source_quote\":\"have to write the cover page for the group project\"},{\"title\":\"Text Jordan about rides\",\"when\":null,\"source_quote\":\"text jordan about rides\"},{\"title\":\"Buy groceries\",\"when\":null,\"source_quote\":\"groceries too\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Write the group project cover page",
+      "deadline": null,
+      "when": null,
+      "source_quote": "have to write the cover page for the group project"
+     },
+     {
+      "title": "Text Jordan about rides",
+      "deadline": null,
+      "when": null,
+      "source_quote": "text jordan about rides"
+     },
+     {
+      "title": "Buy groceries",
+      "deadline": null,
+      "when": null,
+      "source_quote": "groceries too"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 8.471,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 48,
+    "prompt_ms": 628.07,
+    "prompt_per_token_ms": 13.084791666666668,
+    "prompt_per_second": 76.42460235324089,
+    "predicted_n": 68,
+    "predicted_ms": 7817.852,
+    "predicted_per_token_ms": 116.68435820895522,
+    "predicted_per_second": 8.5701289817203
+   },
+   "usage": {
+    "completion_tokens": 68,
+    "prompt_tokens": 215,
+    "total_tokens": 283,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Write the group project cover page",
+     "deadline": null,
+     "when": null,
+     "source_quote": "have to write the cover page for the group project"
+    },
+    {
+     "title": "Text Jordan about rides",
+     "deadline": null,
+     "when": null,
+     "source_quote": "text jordan about rides"
+    },
+    {
+     "title": "Buy groceries",
+     "deadline": null,
+     "when": null,
+     "source_quote": "groceries too"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d10",
+   "raw": "{\"tasks\":[{\"title\":\"Dentist checkup\",\"when\":\"wednesday\",\"source_quote\":\"dentist checkup is thursday at 3\"},{\"title\":\"Print tickets for saturday's show\",\"when\":\"friday\",\"source_quote\":\"print the tickets for saturday's show by friday\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Dentist checkup",
+      "deadline": null,
+      "when": "wednesday",
+      "source_quote": "dentist checkup is thursday at 3",
+      "note": "S3: deadline words 'wednesday' are not next to this task"
+     },
+     {
+      "title": "Print tickets for saturday's show",
+      "deadline": "2026-12-11",
+      "when": "friday",
+      "source_quote": "print the tickets for saturday's show by friday"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 8.184,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 44,
+    "prompt_ms": 1856.909,
+    "prompt_per_token_ms": 42.20247727272727,
+    "prompt_per_second": 23.695291476318978,
+    "predicted_n": 61,
+    "predicted_ms": 6308.925,
+    "predicted_per_token_ms": 105.14875,
+    "predicted_per_second": 9.510336547034557
+   },
+   "usage": {
+    "completion_tokens": 61,
+    "prompt_tokens": 211,
+    "total_tokens": 272,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Dentist checkup",
+     "deadline": "2026-12-09",
+     "when": "wednesday",
+     "source_quote": "dentist checkup is thursday at 3"
+    },
+    {
+     "title": "Print tickets for saturday's show",
+     "deadline": "2026-12-11",
+     "when": "friday",
+     "source_quote": "print the tickets for saturday's show by friday"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d11",
+   "raw": "{\"tasks\":[{\"title\":\"Cancel the gym membership\",\"when\":null,\"source_quote\":\"cancel the gym membership\"},{\"title\":\"Call the insurance people\",\"when\":null,\"source_quote\":\"call the insurance people\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Cancel the gym membership",
+      "deadline": null,
+      "when": null,
+      "source_quote": "cancel the gym membership"
+     },
+     {
+      "title": "Call the insurance people",
+      "deadline": null,
+      "when": null,
+      "source_quote": "call the insurance people"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 3.686,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 36,
+    "prompt_ms": 698.253,
+    "prompt_per_token_ms": 19.39591666666667,
+    "prompt_per_second": 51.55724357790084,
+    "predicted_n": 43,
+    "predicted_ms": 2955.056,
+    "predicted_per_token_ms": 70.3584761904762,
+    "predicted_per_second": 14.212928621318852
+   },
+   "usage": {
+    "completion_tokens": 43,
+    "prompt_tokens": 203,
+    "total_tokens": 246,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Cancel the gym membership",
+     "deadline": null,
+     "when": null,
+     "source_quote": "cancel the gym membership"
+    },
+    {
+     "title": "Call the insurance people",
+     "deadline": null,
+     "when": null,
+     "source_quote": "call the insurance people"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d12",
+   "raw": "{\"tasks\":[{\"title\":\"Submit the timesheet\",\"when\":\"december 9\",\"source_quote\":\"submit the timesheet by december 9\"},{\"title\":\"Buy remote batteries\",\"when\":null,\"source_quote\":\"buy batteries for the remote\"},{\"title\":\"Pick up mom from the airport\",\"when\":\"tomorrow morning\",\"source_quote\":\"pick up mom from the airport tomorrow morning\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Submit the timesheet",
+      "deadline": "2026-12-09",
+      "when": "december 9",
+      "source_quote": "submit the timesheet by december 9"
+     },
+     {
+      "title": "Buy remote batteries",
+      "deadline": null,
+      "when": null,
+      "source_quote": "buy batteries for the remote"
+     },
+     {
+      "title": "Pick up mom from the airport",
+      "deadline": "2026-12-06",
+      "when": "tomorrow morning",
+      "source_quote": "pick up mom from the airport tomorrow morning"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 5.93,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 35,
+    "prompt_ms": 697.424,
+    "prompt_per_token_ms": 19.9264,
+    "prompt_per_second": 50.1846796210053,
+    "predicted_n": 77,
+    "predicted_ms": 5216.428,
+    "predicted_per_token_ms": 68.63721052631578,
+    "predicted_per_second": 14.569356655550502
+   },
+   "usage": {
+    "completion_tokens": 77,
+    "prompt_tokens": 202,
+    "total_tokens": 279,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Submit the timesheet",
+     "deadline": "2026-12-09",
+     "when": "december 9",
+     "source_quote": "submit the timesheet by december 9"
+    },
+    {
+     "title": "Buy remote batteries",
+     "deadline": null,
+     "when": null,
+     "source_quote": "buy batteries for the remote"
+    },
+    {
+     "title": "Pick up mom from the airport",
+     "deadline": "2026-12-06",
+     "when": "tomorrow morning",
+     "source_quote": "pick up mom from the airport tomorrow morning"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d13",
+   "raw": "{\"tasks\":[{\"title\":\"Reply to the landlord about the heater\",\"when\":null,\"source_quote\":\"reply to the landlord about the heater\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Reply to the landlord about the heater",
+      "deadline": null,
+      "when": null,
+      "source_quote": "reply to the landlord about the heater"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 2.466,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 43,
+    "prompt_ms": 492.284,
+    "prompt_per_token_ms": 11.448465116279069,
+    "prompt_per_second": 87.34795362026797,
+    "predicted_n": 30,
+    "predicted_ms": 1962.503,
+    "predicted_per_token_ms": 67.67251724137931,
+    "predicted_per_second": 14.777047474577108
+   },
+   "usage": {
+    "completion_tokens": 30,
+    "prompt_tokens": 210,
+    "total_tokens": 240,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Reply to the landlord about the heater",
+     "deadline": null,
+     "when": null,
+     "source_quote": "reply to the landlord about the heater"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d14",
+   "raw": "{\"tasks\":[{\"title\":\"Send the essay draft to the tutor\",\"when\":\"thursday\",\"source_quote\":\"by friday send the essay draft to the tutor\"},{\"title\":\"Renew the parking permit\",\"when\":null,\"source_quote\":\"renew the parking permit\"},{\"title\":\"Book Annan's birthday table\",\"when\":null,\"source_quote\":\"book a table for anna's birthday\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Send the essay draft to the tutor",
+      "deadline": null,
+      "when": "thursday",
+      "source_quote": "by friday send the essay draft to the tutor",
+      "note": "S3: deadline words 'thursday' are not next to this task"
+     },
+     {
+      "title": "Renew the parking permit",
+      "deadline": null,
+      "when": null,
+      "source_quote": "renew the parking permit"
+     },
+     {
+      "title": "Book Annan's birthday table",
+      "deadline": null,
+      "when": null,
+      "source_quote": "book a table for anna's birthday"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 7.834,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 45,
+    "prompt_ms": 592.221,
+    "prompt_per_token_ms": 13.160466666666666,
+    "prompt_per_second": 75.98514743651441,
+    "predicted_n": 79,
+    "predicted_ms": 7230.859,
+    "predicted_per_token_ms": 92.70332051282051,
+    "predicted_per_second": 10.787100121852742
+   },
+   "usage": {
+    "completion_tokens": 79,
+    "prompt_tokens": 212,
+    "total_tokens": 291,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Send the essay draft to the tutor",
+     "deadline": "2026-12-10",
+     "when": "thursday",
+     "source_quote": "by friday send the essay draft to the tutor"
+    },
+    {
+     "title": "Renew the parking permit",
+     "deadline": null,
+     "when": null,
+     "source_quote": "renew the parking permit"
+    },
+    {
+     "title": "Book Annan's birthday table",
+     "deadline": null,
+     "when": null,
+     "source_quote": "book a table for anna's birthday"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  },
+  {
+   "id": "d15",
+   "raw": "{\"tasks\":[{\"title\":\"Schedule the vet appointment\",\"when\":null,\"source_quote\":\"schedule the vet appointment for biscuit\"},{\"title\":\"Look up flights for spring break\",\"when\":null,\"source_quote\":\"look up flights for spring break\"},{\"title\":\"Fix the bike tire\",\"when\":null,\"source_quote\":\"fix the bike tire\"}]}",
+   "parsed": {
+    "tasks": [
+     {
+      "title": "Schedule the vet appointment",
+      "deadline": null,
+      "when": null,
+      "source_quote": "schedule the vet appointment for biscuit"
+     },
+     {
+      "title": "Look up flights for spring break",
+      "deadline": null,
+      "when": null,
+      "source_quote": "look up flights for spring break"
+     },
+     {
+      "title": "Fix the bike tire",
+      "deadline": null,
+      "when": null,
+      "source_quote": "fix the bike tire"
+     }
+    ]
+   },
+   "error": null,
+   "finish_reason": "stop",
+   "wall_s": 5.073,
+   "timings": {
+    "cache_n": 167,
+    "prompt_n": 31,
+    "prompt_ms": 457.806,
+    "prompt_per_token_ms": 14.767935483870968,
+    "prompt_per_second": 67.71427198420291,
+    "predicted_n": 69,
+    "predicted_ms": 4602.643,
+    "predicted_per_token_ms": 67.68592647058824,
+    "predicted_per_second": 14.774120000182503
+   },
+   "usage": {
+    "completion_tokens": 69,
+    "prompt_tokens": 198,
+    "total_tokens": 267,
+    "prompt_tokens_details": {
+     "cached_tokens": 167
+    }
+   },
+   "model_tasks": [
+    {
+     "title": "Schedule the vet appointment",
+     "deadline": null,
+     "when": null,
+     "source_quote": "schedule the vet appointment for biscuit"
+    },
+    {
+     "title": "Look up flights for spring break",
+     "deadline": null,
+     "when": null,
+     "source_quote": "look up flights for spring break"
+    },
+    {
+     "title": "Fix the bike tire",
+     "deadline": null,
+     "when": null,
+     "source_quote": "fix the bike tire"
+    }
+   ],
+   "flagged": [],
+   "withheld": []
+  }
+ ]
+}

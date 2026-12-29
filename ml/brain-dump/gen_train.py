@@ -9,7 +9,7 @@ import datetime as dt
 import json
 import random
 
-from run_bench import SYSTEM_PROMPT
+from run_bench import SYSTEM_PROMPT_V3
 
 # (phrase as written in the dump, title, short name used when the writer comes back to it)
 TASKS = [
@@ -134,14 +134,14 @@ def attach(phrase, dl, rng):
 
 def make_dump(rng):
     ref = dt.date(2026, 12, 1) + dt.timedelta(days=rng.randint(0, 120))
-    n = rng.randint(1, 5)
+    n = rng.choice([0, 1, 1, 2, 2, 3, 3, 4, 5])
     picked = rng.sample(TASKS, n)
     gold, beats, later = [], [], []
     for phrase, title, short in picked:
         has_dl = rng.random() < 0.4
         dl = deadline_phrase(ref, rng) if has_dl else None
         quote = attach(phrase, dl, rng) if dl else phrase
-        item = {"title": title, "deadline": dl[1] if dl else None, "source_quote": quote}
+        item = {"title": title, "when": dl[0] if dl else None, "source_quote": quote}
         gold.append(item)
         beats.append(quote)
         r = rng.random()
@@ -150,10 +150,10 @@ def make_dump(rng):
         elif r < 0.35:
             new = deadline_phrase(ref, rng)
             later.append(rng.choice(CHANGE).format(s=short, d=new[0]))
-            item["deadline"] = new[1]
+            item["when"] = new[0]
     if rng.random() < 0.25:
         quote = rng.choice(SHOPPING)
-        gold.append({"title": "Buy groceries", "deadline": None, "source_quote": quote})
+        gold.append({"title": "Buy groceries", "when": None, "source_quote": quote})
         beats.append(quote)
     if rng.random() < 0.35:
         idea, short, drops = rng.choice(DROPS)
@@ -170,7 +170,7 @@ def make_dump(rng):
     text = sep.join(beats)
     if rng.random() < 0.15:
         text = "\n".join(f"{i + 1} {b}" for i, b in enumerate(beats))
-    if gold == [] or not text:
+    if not text:
         return None
     # Gold tasks are listed in order of first mention.
     gold.sort(key=lambda g: text.find(g["source_quote"]))
@@ -181,7 +181,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=400)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--out", default="data/train.jsonl")
+    ap.add_argument("--out", default="data/train-v3.jsonl")
     args = ap.parse_args()
     rng = random.Random(args.seed)
     rows = []
@@ -191,7 +191,8 @@ def main():
             continue
         ref, text, gold = made
         assert all(g["source_quote"] in text for g in gold)
-        system = SYSTEM_PROMPT.format(weekday=ref.strftime("%A"), date=ref.isoformat())
+        assert all(g["when"] is None or g["when"] in text for g in gold)
+        system = SYSTEM_PROMPT_V3
         rows.append({
             "prompt": [{"role": "system", "content": system}, {"role": "user", "content": text}],
             "completion": [{"role": "assistant", "content": json.dumps({"tasks": gold}, separators=(",", ":"))}],

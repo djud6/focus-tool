@@ -72,3 +72,7 @@ local-state/
 extension/node_modules/
 extension/dist/
 
+
+# --- Brain dump ML: local models and vendored deps ---
+*.gguf
+ml/brain-dump/.deps/

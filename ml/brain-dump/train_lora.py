@@ -14,7 +14,7 @@ from transformers import AutoTokenizer
 from huggingface_hub import snapshot_download
 
 BASE = "Qwen/Qwen3.5-0.8B"
-ON_KAGGLE = os.path.exists("/kaggle")
+ON_KAGGLE = os.path.isdir("/kaggle/working") and not os.path.isdir("/content")
 OUT = "/kaggle/working" if ON_KAGGLE else "/content"
 TRAIN = (glob.glob("/kaggle/input/**/train.jsonl", recursive=True) + glob.glob("/content/**/train.jsonl", recursive=True))[0]
 rows = [json.loads(l) for l in open(TRAIN)]
@@ -44,7 +44,7 @@ from trl import SFTConfig, SFTTrainer
 lora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM")
 cfg = SFTConfig(
     output_dir="out", num_train_epochs=2, per_device_train_batch_size=8, gradient_accumulation_steps=2,
-    learning_rate=2e-4, lr_scheduler_type="cosine", warmup_ratio=0.05, logging_steps=5,
+    learning_rate=2e-4, lr_scheduler_type="cosine", warmup_steps=4, logging_steps=5,
     fp16=True, max_length=1024, completion_only_loss=True, report_to="none", save_strategy="no", seed=0,
 )
 trainer = SFTTrainer(model=model, args=cfg, train_dataset=ds, processing_class=tok, peft_config=lora)
